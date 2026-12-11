@@ -25,8 +25,7 @@ for b, k in zip(bars, xs):
             ha="center", va="bottom", fontsize=8)
 ax.set_xlabel("solution length (moves, half-turn metric)")
 ax.set_ylabel("cubes")
-ax.set_title(f"1000 random 20-move scrambles, solved with two-phase IDA*\n"
-             f"min {min(ok)} · median {median} · mean {mean:.2f} · max {max(ok)}"
+ax.set_title("1000 random 20-move scrambles, solved with two-phase IDA*"
              + (f" · {failed} failures" if failed else ""))
 ax.legend()
 ax.set_xticks(xs)
