@@ -490,16 +490,18 @@ function showTurnArrow(mv){
   arrowMv = mv;
   placeTurnArrow();
   // dark halo under a white stroke so the arrow reads on any sticker colour
-  const svg = '<svg viewBox="0 0 100 100">'+
-    '<path d="M 50 14 A 36 36 0 1 1 14 50" fill="none" stroke="rgba(8,10,16,.9)" stroke-width="13" stroke-linecap="round"/>'+
-    '<path d="M 50 14 A 36 36 0 1 1 14 50" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'+
-    '<polygon points="14,36 2,58 26,58" fill="rgba(8,10,16,.9)"/>'+
-    '<polygon points="14,44 8,56 20,56" fill="#fff"/></svg>';
+  const arc = '<path d="M 50 14 A 36 36 0 1 1 14 50" fill="none" stroke="rgba(8,10,16,.9)" stroke-width="14" stroke-linecap="round"/>'+
+    '<path d="M 50 14 A 36 36 0 1 1 14 50" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>';
+  const head  = '<polygon points="14,24 0,56 28,56" fill="rgba(8,10,16,.9)"/>'+
+    '<polygon points="14,35 4,54 24,54" fill="#fff"/>';
+  // same head mirrored through the centre: 180 turns read as either direction
+  const head2 = '<polygon points="86,76 100,44 72,44" fill="rgba(8,10,16,.9)"/>'+
+    '<polygon points="86,65 96,46 76,46" fill="#fff"/>';
+  const svg = head => '<svg viewBox="0 0 100 100">'+arc+head+'</svg>';
   // facing away (x-ray) mirrors the apparent turn direction
   const cw = ((mv.angle*mv.layer) > 0) === faceVisible(mv.axis,mv.layer);
-  // 180 turns have no single direction: show two opposed arrows
-  arrowEl.innerHTML = Math.abs(mv.angle)===180 ? svg+'<span style="transform:rotate(180deg)">'+svg+'</span>'
-    : cw ? svg : '<span style="transform:scaleX(-1)">'+svg+'</span>';
+  arrowEl.innerHTML = Math.abs(mv.angle)===180 ? svg(head+head2)
+    : cw ? svg(head) : '<span style="transform:scaleX(-1)">'+svg(head)+'</span>';
   arrowEl.classList.add("on");
   arrowOn = true;
 }
