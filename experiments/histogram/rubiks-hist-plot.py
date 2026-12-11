@@ -19,7 +19,6 @@ mean = sum(ok) / len(ok)
 srt = sorted(ok)
 median = srt[len(srt) // 2]
 ax.axvline(mean, color="#cc3311", ls="--", lw=1.2, label=f"mean {mean:.2f}")
-ax.axvline(median, color="#228833", ls="--", lw=1.2, label=f"median {median}")
 for b, k in zip(bars, xs):
     ax.text(b.get_x() + b.get_width() / 2, b.get_height(), str(c[k]),
             ha="center", va="bottom", fontsize=8)
