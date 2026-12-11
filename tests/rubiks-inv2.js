@@ -6,6 +6,7 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
   await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
   await page.waitForSelector('#movepad button');
   const out = await page.evaluate(() => {
+    const vecEq = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
     const sums = () => {
       const st = stateFromCubies();
       let tw = 0, fl = 0;
