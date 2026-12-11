@@ -2,6 +2,10 @@
 
 A self-contained Rubik's cube in one HTML file: scramble, turn it by hand, solve any state with a two-phase IDA* search, or photograph three faces and let it solve from the photo.
 
+**Live:** https://kennedyjohnson.github.io/rubiks-cube-solver/
+
+![demo](demo.gif)
+
 Open `index.html` in a browser — no server, no dependencies.
 
 ## What it does
