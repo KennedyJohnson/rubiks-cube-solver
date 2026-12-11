@@ -30,7 +30,7 @@
     /* fixed height sized to the cube's projected bounds (~345px at any rotation):
        a vh-based height collapses below the cube on short viewports and lets it
        spill over the header and controls; flex:none stops the body flex shrinking it */
-    width:min(92vw,460px); height:360px; flex:none;
+    position:relative; width:min(92vw,460px); height:360px; flex:none;
     display:flex; align-items:center; justify-content:center;
     perspective:1300px; touch-action:none; cursor:grab; margin-top:6px;
   }
@@ -101,6 +101,15 @@
     transition:background .12s, color .12s, transform .12s;
   }
   .movepad button:hover:not(:disabled){ color:#fff; background:#232c40; border-color:#3a4661; }
+  .turnarrow{
+    position:absolute; left:0; top:0; width:84px; height:84px; display:none;
+    transform:translate(-50%,-50%); z-index:3;
+    pointer-events:none;
+    filter:drop-shadow(0 2px 6px rgba(0,0,0,.55));
+  }
+  .turnarrow.on{ display:block; }
+  .turnarrow svg{ width:100%; height:100%; display:block; }
+  .turnarrow span{ display:block; width:100%; height:100%; }
   .movepad button:active:not(:disabled){ transform:scale(.94); }
   .movepad button:disabled{ opacity:.4; cursor:default; }
 
@@ -250,9 +259,10 @@ function applyTransform(c){
 cubies.forEach(applyTransform);
 
 // ---------- view (drag to rotate) ----------
-let viewRX=-24, viewRY=-32;
+let viewRX=-24, viewRY=-32, arrowOn=false;
 const sceneEl=document.getElementById("scene");
-function applyView(){ cubeEl.style.transform = `rotateX(${viewRX}deg) rotateY(${viewRY}deg)`; }
+function applyView(){ cubeEl.style.transform = `rotateX(${viewRX}deg) rotateY(${viewRY}deg)`;
+  if(arrowOn) placeTurnArrow(); }
 applyView();
 let dragging=false, lastX=0, lastY=0;
 sceneEl.addEventListener("pointerdown", e=>{
@@ -447,6 +457,54 @@ function setHighlight(axis,layer,on){
   cubeEl.classList.toggle("xray", on && !faceVisible(axis,layer));
 }
 
+// ---------- hover arrow: the direction the highlighted layer turns ----------
+// Right-handed in-plane bases (t1 x t2 = outward normal), one per face side.
+// With the element's front facing out, local +x is right and +y is down, so
+// a CW angle*layer move reads clockwise in this frame.
+// screen-space overlay: the layer's face centre projected through the same
+// rotation as applyView, so the arrow always faces the camera and never hides
+// behind cubies or goes edge-on
+const arrowEl = document.createElement("div");
+arrowEl.className = "turnarrow";
+sceneEl.appendChild(arrowEl);
+let arrowMv = null;
+function projectToScreen(p){
+  const rx=viewRX*Math.PI/180, ry=viewRY*Math.PI/180;
+  const cr=Math.cos(ry), sr=Math.sin(ry), cx=Math.cos(rx), sx=Math.sin(rx);
+  const y0=p[1], z0=-p[0]*sr+p[2]*cr;
+  const x=p[0]*cr+z0*sr;
+  const y=y0*cx-z0*sx, z=y0*sx+z0*cx;
+  const s=1300/(1300-z);              // .scene perspective:1300px
+  return [x*s, y*s];
+}
+function placeTurnArrow(){
+  if(!arrowMv) return;
+  const n=[0,0,0]; n[arrowMv.axis]=arrowMv.layer;
+  const c=projectToScreen([0,1,2].map(i=>n[i]*(SPACING+SIZE/2)));
+  const d=Math.hypot(c[0],c[1])||1;   // push a little toward the rim
+  const cx=sceneEl.clientWidth/2, cy=sceneEl.clientHeight/2;
+  arrowEl.style.left = (cx+c[0]+c[0]/d*14)+"px";
+  arrowEl.style.top  = (cy+c[1]+c[1]/d*14)+"px";
+}
+function showTurnArrow(mv){
+  arrowMv = mv;
+  placeTurnArrow();
+  // dark halo under a white stroke so the arrow reads on any sticker colour
+  const svg = '<svg viewBox="0 0 100 100">'+
+    '<path d="M 50 14 A 36 36 0 1 1 14 50" fill="none" stroke="rgba(8,10,16,.9)" stroke-width="13" stroke-linecap="round"/>'+
+    '<path d="M 50 14 A 36 36 0 1 1 14 50" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'+
+    '<polygon points="14,36 2,58 26,58" fill="rgba(8,10,16,.9)"/>'+
+    '<polygon points="14,44 8,56 20,56" fill="#fff"/></svg>';
+  // facing away (x-ray) mirrors the apparent turn direction
+  const cw = ((mv.angle*mv.layer) > 0) === faceVisible(mv.axis,mv.layer);
+  // 180 turns have no single direction: show two opposed arrows
+  arrowEl.innerHTML = Math.abs(mv.angle)===180 ? svg+'<span style="transform:rotate(180deg)">'+svg+'</span>'
+    : cw ? svg : '<span style="transform:scaleX(-1)">'+svg+'</span>';
+  arrowEl.classList.add("on");
+  arrowOn = true;
+}
+function hideTurnArrow(){ arrowEl.classList.remove("on"); arrowOn = false; }
+
 // ---------- manual turn pad + Solve/Reset ----------
 const solveBtn=document.getElementById("solve");
 const resetBtn=document.getElementById("reset");
@@ -458,8 +516,8 @@ for(const name of FACE_NAMES){
     const b=document.createElement("button");
     b.textContent=name+suf;
     b.addEventListener("click",()=>manualMove(mv));
-    for(const ev of ["pointerenter","focus"]) b.addEventListener(ev,()=>setHighlight(mv.axis,mv.layer,true));
-    for(const ev of ["pointerleave","blur"])  b.addEventListener(ev,()=>setHighlight(mv.axis,mv.layer,false));
+    for(const ev of ["pointerenter","focus"]) b.addEventListener(ev,()=>{ setHighlight(mv.axis,mv.layer,true); showTurnArrow(mv); });
+    for(const ev of ["pointerleave","blur"])  b.addEventListener(ev,()=>{ setHighlight(mv.axis,mv.layer,false); hideTurnArrow(); });
     movepadEl.appendChild(b);
     MOVE_BTNS.push(b);
   }
