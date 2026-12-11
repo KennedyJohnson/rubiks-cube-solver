@@ -1,0 +1,1229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's Cube — Scramble &amp; Solve</title>
+<style>
+  :root{
+    --bg1:#0c1018; --bg2:#161d2b;
+    --ink:#e8ecf3; --muted:#8b94a7;
+    --accent:#ff8a1e; --accent2:#ff5f1f;
+    --c-w:#f7f9fb; --c-y:#ffd60a; --c-o:#ff8b00;
+    --c-r:#e23127; --c-g:#21ba45; --c-b:#2e6fe8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1200px 800px at 50% 20%, var(--bg2), var(--bg1) 70%);
+    color:var(--ink);
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100%; overflow-x:hidden;
+    -webkit-user-select:none; user-select:none;
+  }
+  header{ text-align:center; margin-top:28px; }
+  h1{ font-size:22px; font-weight:650; letter-spacing:.3px; }
+  header p{ color:var(--muted); font-size:13px; margin-top:4px; }
+
+  .scene{
+    /* fixed height sized to the cube's projected bounds (~345px at any rotation):
+       a vh-based height collapses below the cube on short viewports and lets it
+       spill over the header and controls; flex:none stops the body flex shrinking it */
+    width:min(92vw,460px); height:360px; flex:none;
+    display:flex; align-items:center; justify-content:center;
+    perspective:1300px; touch-action:none; cursor:grab; margin-top:6px;
+  }
+  .scene:active{ cursor:grabbing; }
+  .cube{ position:relative; width:0; height:0; transform-style:preserve-3d; }
+  .cubie{
+    position:absolute; left:-33px; top:-33px; width:66px; height:66px;
+    transform-style:preserve-3d;
+  }
+  .face{
+    position:absolute; inset:0; border-radius:13%;
+    background:#14161d;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+    backface-visibility:hidden;
+  }
+  .face.st{
+    border-radius:16%;
+    box-shadow:
+      inset 0 2px 3px rgba(255,255,255,.35),
+      inset 0 -4px 8px rgba(0,0,0,.22),
+      0 0 10px rgba(0,0,0,.25);
+  }
+  .face{ transition:opacity .18s; }
+  .face.hl{
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.95), 0 0 16px rgba(255,255,255,.45);
+    filter:brightness(1.25);
+  }
+  /* x-ray: hovering a turn button for a face you can't see makes the whole
+     cube translucent; the turned layer stays solid and shows through even
+     when its stickers face away from the camera */
+  .cube.xray .face{ opacity:.22; }
+  .cube.xray .face.hl{ opacity:1; backface-visibility:visible; }
+  .shadow{
+    width:230px; height:34px; border-radius:50%;
+    background:radial-gradient(closest-side, rgba(0,0,0,.55), transparent 75%);
+    margin-top:-16px; filter:blur(2px);
+  }
+
+  .controls{ display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:14px; }
+  #go{
+    font:inherit; font-size:17px; font-weight:650; color:#fff;
+    background:linear-gradient(160deg,var(--accent),var(--accent2));
+    border:0; border-radius:14px; padding:13px 34px; cursor:pointer;
+    box-shadow:0 6px 20px rgba(255,110,20,.35), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  }
+  #go:hover:not(:disabled){ transform:translateY(-1px); box-shadow:0 9px 26px rgba(255,110,20,.45), inset 0 1px 0 rgba(255,255,255,.35); }
+  #go:active:not(:disabled){ transform:translateY(1px) scale(.98); }
+  #go:disabled{ filter:grayscale(.55) brightness(.75); cursor:default; }
+  #status{ font-size:14px; color:var(--muted); min-height:20px; }
+  #status.done{ color:#5ad06e; font-weight:600; }
+  #status.err{ color:#e2836b; }
+
+  .row{ display:flex; gap:8px; }
+  .chip{
+    font:inherit; font-size:13px; font-weight:600; color:var(--ink);
+    background:#1c2333; border:1px solid #2a3347; border-radius:10px;
+    padding:8px 18px; cursor:pointer;
+  }
+  .chip:hover:not(:disabled){ background:#232c40; }
+  .chip:active:not(:disabled){ transform:scale(.97); }
+  .chip:disabled{ opacity:.45; cursor:default; }
+  .movepad{ display:grid; grid-template-columns:repeat(3,58px); gap:6px; margin-top:2px; }
+  .movepad button{
+    font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; color:#9aa5bb;
+    background:#161d2b; border:1px solid #2a3347; border-radius:9px;
+    padding:12px 0; cursor:pointer;
+    transition:background .12s, color .12s, transform .12s;
+  }
+  .movepad button:hover:not(:disabled){ color:#fff; background:#232c40; border-color:#3a4661; }
+  .movepad button:active:not(:disabled){ transform:scale(.94); }
+  .movepad button:disabled{ opacity:.4; cursor:default; }
+
+  .tape{ display:flex; flex-direction:column; gap:6px; align-items:center; max-width:92vw; min-height:24px; margin-top:2px; }
+  .trow{ display:flex; flex-wrap:wrap; gap:5px; justify-content:center; align-items:center; }
+  .steps{
+    min-height:18px; margin-top:6px; font-size:13px; color:var(--muted);
+    font-variant-numeric:tabular-nums; transition:color .2s;
+  }
+  .steps.mile{ color:#5ad06e; font-weight:600; }
+  .photoov{ position:fixed; inset:0; background:rgba(8,10,16,.93); display:flex; align-items:center; justify-content:center; z-index:50; }
+  .photoov[hidden]{ display:none; }
+  .photobox{ display:flex; flex-direction:column; gap:10px; align-items:center; max-width:94vw; }
+  #photoinst{ color:var(--ink); font-size:14px; margin:0; text-align:center; }
+  #photocanvas{ max-width:92vw; max-height:58vh; border-radius:12px; cursor:crosshair; touch-action:manipulation; }
+  .photostack{ position:relative; line-height:0; }
+  #photomark{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .photoread{ display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center; }
+  .readface{ display:flex; flex-direction:column; gap:4px; align-items:center; }
+  .readlabel{ font-size:12px; color:var(--muted); }
+  .readgrid{ display:grid; grid-template-columns:repeat(3,26px); gap:3px; }
+  .readgrid div{ width:26px; height:26px; border-radius:5px; }
+  .tape span{
+    font:600 12px/20px ui-monospace,Menlo,Consolas,monospace;
+    min-width:26px; text-align:center; border-radius:6px;
+    background:#1c2333; color:#9aa5bb; padding:1px 5px;
+    transition:background .15s, color .15s, transform .15s;
+  }
+  .tape span.now{ background:var(--accent); color:#fff; transform:scale(1.12); }
+  .tape span.lbl{ background:none; color:var(--muted); min-width:0; padding:0 6px 0 0; font-size:11px; }
+  .hint{ color:#5c6577; font-size:12px; margin:10px 0 4px; }
+  .src{ color:#5c6577; font-size:12px; margin:0 0 24px; text-align:center; max-width:92vw; line-height:1.5; }
+  .src a{ color:#7d8aa5; }
+  .src a:hover{ color:var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Rubik's Cube</h1>
+  <p>scramble by hand or at random; a two-phase search solves any state</p>
+</header>
+
+<div class="scene" id="scene">
+  <div class="cube" id="cube"></div>
+</div>
+<div class="shadow"></div>
+
+<div class="controls">
+  <button id="go">Scramble &amp; Solve</button>
+  <div class="row">
+    <button id="solve" class="chip">Solve</button>
+    <button id="reset" class="chip">Reset</button>
+    <button id="photo" class="chip">Photo</button>
+  </div>
+  <div id="status">Solved — scramble by hand or click above</div>
+  <div class="movepad" id="movepad" aria-label="face turns"></div>
+  <div class="tape" id="tape"></div>
+  <div class="steps" id="steps" aria-live="polite"></div>
+</div>
+<p class="hint">drag the cube to rotate the view · turns use standard face notation</p>
+<p class="src">Solver: two-phase IDA* with pattern databases (Kociemba's algorithm);
+  phase-2 move set and table design adapted from
+  <a href="https://github.com/cs0x7f/min2phase.js">min2phase.js</a> and
+  <a href="https://github.com/daniel-j/node-two-phase-algorithm">node-two-phase-algorithm</a>.
+  Background: <a href="https://www.cube20.org/">cube20.org</a> (God's Number is 20 — the
+  2010 proof and the distance distribution of all 4.3·10¹⁹ positions),
+  <a href="https://arxiv.org/html/2501.00144v1">A Demigod's Number for the Rubik's Cube</a>
+  (500k random states, mean 18.3 moves) and
+  <a href="https://rubiks-cube-solver.com/">rubiks-cube-solver.com</a>.</p>
+
+<div class="photoov" id="photoov" hidden>
+  <div class="photobox">
+    <p id="photoinst">click the centre of each of the 3 visible faces</p>
+    <div class="photostack">
+      <canvas id="photocanvas"></canvas>
+      <canvas id="photomark"></canvas>
+    </div>
+    <div class="photoread" id="photoread" hidden></div>
+    <button id="photocancel" class="chip">Cancel</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------- config ----------
+const SIZE = 66, SPACING = 70;           // cubie size and center-to-center spacing
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SCRAMBLE_DUR = REDUCED ? 1 : 170; // ms per move
+const SOLVE_DUR    = REDUCED ? 1 : 240;
+const MANUAL_DUR   = REDUCED ? 1 : 160;
+const GAP_MS       = REDUCED ? 0  : 55;
+
+// Face moves in CSS coords (x right, y down, z toward viewer).
+const FACES = {
+  R:{axis:0, layer: 1, dir: 1},
+  L:{axis:0, layer:-1, dir:-1},
+  U:{axis:1, layer:-1, dir:-1},
+  D:{axis:1, layer: 1, dir: 1},
+  F:{axis:2, layer: 1, dir: 1},
+  B:{axis:2, layer:-1, dir:-1},
+};
+const FACE_NAMES = Object.keys(FACES);
+
+// ---------- matrix helpers ----------
+function identity(){ return [[1,0,0],[0,1,0],[0,0,1]]; }
+function matMul(A,B){
+  const C=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+    let s=0; for(let k=0;k<3;k++) s+=A[i][k]*B[k][j];
+    C[i][j]=s;
+  }
+  return C;
+}
+function matVec(A,v){
+  return [
+    A[0][0]*v[0]+A[0][1]*v[1]+A[0][2]*v[2],
+    A[1][0]*v[0]+A[1][1]*v[1]+A[1][2]*v[2],
+    A[2][0]*v[0]+A[2][1]*v[1]+A[2][2]*v[2],
+  ];
+}
+function rotMat(axis, ang){ // axis 0=x,1=y,2=z ; ang in radians
+  let c=Math.cos(ang), s=Math.sin(ang);
+  // snap near-exact values so 90/180-degree matrices are exact integers
+  if(Math.abs(c)<1e-6) c=0; else if(Math.abs(Math.abs(c)-1)<1e-6) c=c<0?-1:1;
+  if(Math.abs(s)<1e-6) s=0; else if(Math.abs(Math.abs(s)-1)<1e-6) s=s<0?-1:1;
+  if(axis===0) return [[1,0,0],[0,c,-s],[0,s,c]];
+  if(axis===1) return [[c,0,s],[0,1,0],[-s,0,c]];
+  return [[c,-s,0],[s,c,0],[0,0,1]];
+}
+
+// ---------- cube build ----------
+const cubeEl = document.getElementById("cube");
+const cubies = [];
+const COLOR = { w:"var(--c-w)", y:"var(--c-y)", o:"var(--c-o)", r:"var(--c-r)", g:"var(--c-g)", b:"var(--c-b)" };
+const FACE_XFORM = {
+  top:   "rotateX(90deg)  translateZ("+(SIZE/2)+"px)",
+  bottom:"rotateX(-90deg) translateZ("+(SIZE/2)+"px)",
+  right: "rotateY(90deg)  translateZ("+(SIZE/2)+"px)",
+  left:  "rotateY(-90deg) translateZ("+(SIZE/2)+"px)",
+  front: "translateZ("+(SIZE/2)+"px)",
+  back:  "rotateY(180deg) translateZ("+(SIZE/2)+"px)",
+};
+for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+  const el=document.createElement("div");
+  el.className="cubie";
+  const facesEl=[];
+  const stickers = {
+    top:   y===-1 ? COLOR.w : null,
+    bottom:y=== 1 ? COLOR.y : null,
+    left:  x===-1 ? COLOR.o : null,
+    right: x=== 1 ? COLOR.r : null,
+    front: z=== 1 ? COLOR.g : null,
+    back:  z===-1 ? COLOR.b : null,
+  };
+  const COLOR_KEY={top:"w",bottom:"y",right:"r",left:"o",front:"g",back:"b"};
+  for(const name of ["top","bottom","right","left","front","back"]){
+    const f=document.createElement("div");
+    f.className = "face" + (stickers[name] ? " st" : "");
+    if(stickers[name]){ f.style.background = stickers[name]; f.dataset.c = COLOR_KEY[name]; }
+    f.style.transform = FACE_XFORM[name];
+    el.appendChild(f);
+    facesEl.push(f);
+  }
+  cubeEl.appendChild(el);
+  cubies.push({ el, faces:facesEl, home:[x,y,z], pos:[x,y,z], rot:identity() });
+}
+function applyTransform(c){
+  const r=c.rot, t=[c.pos[0]*SPACING, c.pos[1]*SPACING, c.pos[2]*SPACING];
+  c.el.style.transform =
+    `matrix3d(${r[0][0]},${r[1][0]},${r[2][0]},0,`+
+    `${r[0][1]},${r[1][1]},${r[2][1]},0,`+
+    `${r[0][2]},${r[1][2]},${r[2][2]},0,`+
+    `${t[0]},${t[1]},${t[2]},1)`;
+}
+cubies.forEach(applyTransform);
+
+// ---------- view (drag to rotate) ----------
+let viewRX=-24, viewRY=-32;
+const sceneEl=document.getElementById("scene");
+function applyView(){ cubeEl.style.transform = `rotateX(${viewRX}deg) rotateY(${viewRY}deg)`; }
+applyView();
+let dragging=false, lastX=0, lastY=0;
+sceneEl.addEventListener("pointerdown", e=>{
+  dragging=true; lastX=e.clientX; lastY=e.clientY;
+  sceneEl.setPointerCapture(e.pointerId);
+});
+sceneEl.addEventListener("pointermove", e=>{
+  if(!dragging) return;
+  viewRY += (e.clientX-lastX)*0.4;
+  viewRX  = Math.max(-85, Math.min(85, viewRX - (e.clientY-lastY)*0.4));
+  lastX=e.clientX; lastY=e.clientY;
+  applyView();
+});
+sceneEl.addEventListener("pointerup",   ()=>dragging=false);
+sceneEl.addEventListener("pointercancel",()=>dragging=false);
+
+const statusEl=document.getElementById("status");
+const tapeEl=document.getElementById("tape");
+const goBtn=document.getElementById("go");
+function easeInOutCubic(t){ return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+// splitAt = index where the scramble section ends and the solve section
+// starts (moves before it are the scramble, after it the solution)
+function setTape(moves,idx,splitAt){
+  tapeEl.innerHTML="";
+  const cut=splitAt||0;
+  const showS=cut>0, showV=cut>0&&cut<moves.length;
+  // one row per section: scramble on its own row, solve on its own row
+  const row=()=>{ const d=document.createElement("div"); d.className="trow"; tapeEl.appendChild(d); return d; };
+  const lbl=t=>{ const s=document.createElement("span"); s.className="lbl"; s.textContent=t; return s; };
+  const chip=(m,i)=>{ const s=document.createElement("span"); s.textContent=m.label; if(i===idx) s.className="now"; return s; };
+  if(showS||showV){
+    if(showS){ const r=row(); r.appendChild(lbl("scramble")); for(let i=0;i<cut;i++) r.appendChild(chip(moves[i],i)); }
+    if(showV){ const r=row(); r.appendChild(lbl("solve")); for(let i=cut;i<moves.length;i++) r.appendChild(chip(moves[i],i)); }
+  }else{
+    const r=row();
+    moves.forEach((m,i)=>r.appendChild(chip(m,i)));
+  }
+}
+function animateMove(move){ // move = {axis, layer, angle, label}
+  return new Promise(resolve=>{
+    const group=cubies.filter(c=>c.pos[move.axis]===move.layer);
+    const dur=move.dur||SOLVE_DUR;
+    const start=performance.now();
+    function frame(now){
+      const t=Math.min(1,(now-start)/dur);
+      const e=easeInOutCubic(t);
+      const delta=rotMat(move.axis,move.angle*Math.PI/180*e);
+      for(const c of group){
+        c._pos=matVec(delta,c.pos);
+        c._rot=matMul(delta,c.rot);
+        c.el.style.transform=`matrix3d(${c._rot[0][0]},${c._rot[1][0]},${c._rot[2][0]},0,`+
+          `${c._rot[0][1]},${c._rot[1][1]},${c._rot[2][1]},0,`+
+          `${c._rot[0][2]},${c._rot[1][2]},${c._rot[2][2]},0,`+
+          `${c._pos[0]*SPACING},${c._pos[1]*SPACING},${c._pos[2]*SPACING},1)`;
+      }
+      if(t<1){ requestAnimationFrame(frame); }
+      else{
+        for(const c of group){
+          c.pos=c._pos.map(v=>Math.round(v));
+          c.rot=c._rot.map(row=>row.map(v=>Math.round(v)));
+          applyTransform(c);
+        }
+        resolve();
+      }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+async function playSequence(moves,dur,statusText){
+  statusEl.classList.remove("done","err");
+  statusEl.textContent=statusText;
+  setTape(moves,-1);
+  for(let i=0;i<moves.length;i++){
+    setTape(moves,i);
+    await animateMove({...moves[i],dur});
+    if(i<moves.length-1) await sleep(GAP_MS);
+  }
+}
+
+// ---------- live solve progress ----------
+const stepsEl=document.getElementById("steps");
+const FACE_TARGET={"1,-1":"w","1,1":"y","0,-1":"o","0,1":"r","2,1":"g","2,-1":"b"};
+const FACE_NAME={w:"white",y:"yellow",o:"orange",r:"red",g:"green",b:"blue"};
+function faceStats(){
+  const stats={};
+  for(const c of cubies){
+    for(let i=0;i<6;i++){
+      const f=c.faces[i];
+      if(!f.dataset.c) continue;            // inner face, not on the surface
+      const w=matVec(c.rot,FACE_DIR[i]);    // outward normal: one component is ±1
+      const axis=w[0]?0:w[1]?1:2;
+      const key=axis+","+w[axis];
+      const s=stats[key]||(stats[key]={ok:0,n:0});
+      s.n++; if(f.dataset.c===FACE_TARGET[key]) s.ok++;
+    }
+  }
+  return stats;
+}
+function stepsLine(left,stats,doneNames){
+  let correct=0, done=0;
+  for(const k in stats){ correct+=stats[k].ok; if(stats[k].ok===9) done++; }
+  let t=`${left} moves left · ${correct}/54 stickers correct · ${done}/6 faces done`;
+  if(doneNames.length) t="✓ "+doneNames.join(", ")+" done · "+t;
+  return t;
+}
+async function playSolution(moves,dur,prefix){
+  statusEl.classList.remove("done","err");
+  statusEl.textContent="Solving…";
+  const tape=(prefix||[]).concat(moves);
+  const off=tape.length-moves.length;
+  setTape(tape,-1,off);
+  stepsEl.classList.remove("mile");
+  stepsEl.textContent="";
+  const seen=new Set(), doneNames=[];
+  for(let i=0;i<moves.length;i++){
+    setTape(tape,off+i,off);
+    await animateMove({...moves[i],dur});
+    const stats=faceStats();
+    let newFace=false;
+    for(const k in stats){
+      if(stats[k].ok===9&&!seen.has(k)){ seen.add(k); doneNames.push(FACE_NAME[FACE_TARGET[k]]); newFace=true; }
+    }
+    stepsEl.textContent=stepsLine(moves.length-i-1,stats,doneNames);
+    if(newFace){
+      stepsEl.classList.add("mile");
+      setTimeout(()=>stepsEl.classList.remove("mile"),900);
+    }
+    if(i<moves.length-1) await sleep(GAP_MS);
+  }
+}
+function parseMove(tok){
+  const face=tok[0], prime=tok.endsWith("'"), dbl=tok.endsWith("2");
+  const f=FACES[face];
+  return {axis:f.axis, layer:f.layer,
+          angle: dbl ? f.dir*180 : (prime?-f.dir:f.dir)*90, label:tok};
+}
+function randomScramble(n){
+  const moves=[]; let prev=null;
+  while(moves.length<n){
+    const face=FACE_NAMES[Math.floor(Math.random()*6)];
+    if(face===prev) continue;
+    prev=face;
+    moves.push(parseMove(face+(Math.random()<0.5?"'":"")));
+  }
+  return moves;
+}
+function reverseScramble(sc){
+  return [...sc].reverse().map(m=>{
+    const label = m.label.endsWith("2") ? m.label
+                : m.label.endsWith("'") ? m.label.slice(0,-1)
+                : m.label+"'";
+    return {axis:m.axis, layer:m.layer, angle:-m.angle, label};
+  });
+}
+function applyMoveInstant(move){
+  const Rm=rotMat(move.axis,move.angle*Math.PI/180);
+  for(const c of cubies){
+    if(c.pos[move.axis]===move.layer){
+      c.pos=matVec(Rm,c.pos).map(v=>Math.round(v));
+      c.rot=matMul(Rm,c.rot).map(row=>row.map(v=>Math.round(v)));
+      applyTransform(c);
+    }
+  }
+}
+
+// ---------- hover highlight: show which face a turn button acts on ----------
+// face-div order in each cubie, with the local normal they point along
+const FACE_DIR=[[0,-1,0],[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]];
+// is this layer's outward face pointing at the camera in the current view?
+// (same rotation as applyView: rotateX(rx) then rotateY(ry); camera looks
+// down -z, so a face with screen-z <= 0 faces away)
+function faceVisible(axis,layer){
+  const n=[0,0,0]; n[axis]=layer;
+  const rx=viewRX*Math.PI/180, ry=viewRY*Math.PI/180;
+  const z=n[1]*Math.sin(rx) + (-n[0]*Math.sin(ry)+n[2]*Math.cos(ry))*Math.cos(rx);
+  return z>0.02;
+}
+function setHighlight(axis,layer,on){
+  for(const c of cubies){
+    if(c.pos[axis]!==layer) continue;   // cubies in the turned layer
+    for(let i=0;i<6;i++){
+      const d=FACE_DIR[i], r=c.rot;
+      // world normal of this face; the outward one faces the layer side
+      const w0=r[0][0]*d[0]+r[0][1]*d[1]+r[0][2]*d[2];
+      const w1=r[1][0]*d[0]+r[1][1]*d[1]+r[1][2]*d[2];
+      const w2=r[2][0]*d[0]+r[2][1]*d[1]+r[2][2]*d[2];
+      const a=[w0,w1,w2]; a[axis]===layer && c.faces[i].classList.toggle("hl",on);
+    }
+  }
+  // see through the cube when the layer being turned is on the far side
+  cubeEl.classList.toggle("xray", on && !faceVisible(axis,layer));
+}
+
+// ---------- manual turn pad + Solve/Reset ----------
+const solveBtn=document.getElementById("solve");
+const resetBtn=document.getElementById("reset");
+const movepadEl=document.getElementById("movepad");
+const MOVE_BTNS=[];
+for(const name of FACE_NAMES){
+  for(const suf of ["","'","2"]){
+    const mv=parseMove(name+suf);
+    const b=document.createElement("button");
+    b.textContent=name+suf;
+    b.addEventListener("click",()=>manualMove(mv));
+    for(const ev of ["pointerenter","focus"]) b.addEventListener(ev,()=>setHighlight(mv.axis,mv.layer,true));
+    for(const ev of ["pointerleave","blur"])  b.addEventListener(ev,()=>setHighlight(mv.axis,mv.layer,false));
+    movepadEl.appendChild(b);
+    MOVE_BTNS.push(b);
+  }
+}
+let userMoves=[];
+let busy=false;
+function setBusy(b){
+  busy=b;
+  for(const x of [goBtn,solveBtn,resetBtn,photoBtn].concat(MOVE_BTNS)) x.disabled=b;
+}
+async function manualMove(m){
+  if(busy) return;
+  setBusy(true);
+  statusEl.classList.remove("done","err");
+  stepsEl.textContent="";
+  userMoves.push(m);
+  setTape(userMoves,userMoves.length-1,userMoves.length);
+  await animateMove({...m,dur:MANUAL_DUR});
+  if(window.__rubiks.isSolved()){
+    statusEl.textContent="Solved ✨ — "+userMoves.length+" turns";
+    statusEl.classList.add("done");
+    setTape(userMoves,-1,userMoves.length);   // keep the turns that solved it
+    userMoves=[];
+  }else{
+    statusEl.textContent=`${userMoves.length} turn${userMoves.length>1?"s":""} in — press Solve`;
+  }
+  setBusy(false);
+}
+async function doSolve(){
+  if(busy) return;
+  setBusy(true);
+  statusEl.classList.remove("done","err");
+  if(!tablesReady){ statusEl.textContent="Preparing solver tables…"; await tablesPromise; }
+  statusEl.textContent="Solving…";
+  stepsEl.textContent="";
+  let sol=null;
+  try{ sol=solveCube(); }catch(e){ sol=null; }
+  if(!sol){
+    statusEl.classList.add("err");
+    statusEl.textContent="Solver gave up";
+  }else if(sol.length===0){
+    statusEl.textContent="Already solved ✨";
+    statusEl.classList.add("done");
+  }else{
+    const sc=userMoves.slice();
+    await playSolution(sol,SOLVE_DUR,sc);
+    statusEl.textContent=`Solved ✨ — ${sol.length} moves`;
+    statusEl.classList.add("done");
+    setTape(sc.concat(sol),-1,sc.length);   // keep the scramble + solution on the tape
+  }
+  userMoves=[];
+  setBusy(false);
+}
+function doReset(){
+  if(busy) return;
+  viewRX=-24; viewRY=-32; applyView();   // back to the default aligned view
+  for(const c of cubies){ c.pos=c.home.slice(); c.rot=identity(); applyTransform(c); }
+  userMoves=[]; setTape([],-1); stepsEl.textContent="";
+  statusEl.classList.remove("err");
+  statusEl.classList.add("done");
+  statusEl.textContent="Solved ✨";
+}
+solveBtn.addEventListener("click",doSolve);
+resetBtn.addEventListener("click",doReset);
+
+// ---------- solve from a photo: click the 3 visible face centres ----------
+const photoBtn=document.getElementById("photo");
+const photoFile=document.createElement("input");
+photoFile.type="file"; photoFile.accept="image/*"; photoFile.style.display="none";
+document.body.appendChild(photoFile);
+photoFile.addEventListener("change",()=>{ const f=photoFile.files[0]; if(f) loadPhoto(f); photoFile.value=""; });
+const photoov=document.getElementById("photoov");
+const photoCv=document.getElementById("photocanvas");
+const photoInst=document.getElementById("photoinst");
+const photoRead=document.getElementById("photoread");
+const photoMarkCv=document.getElementById("photomark");
+let photoCtx=null, photoMctx=null, photoPts=[], photoQuads=[], photoReadings=null;
+
+const PAL={w:[247,249,251],y:[255,214,10],o:[255,139,0],r:[226,49,39],g:[33,186,69],b:[46,111,232]};
+const PAL_KEYS=Object.keys(PAL);
+const vecEq=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];
+// snap by chromaticity (colour ratios, ignoring brightness) so shadowed or
+// dimmed stickers still match their palette colour
+function snapColor(rgb){
+  const mx=Math.max(rgb[0],rgb[1],rgb[2],1);
+  const n=rgb.map(v=>v/mx);
+  let best="w",bd=1e18;
+  for(const k of PAL_KEYS){
+    const p=PAL[k], m=Math.max(p[0],p[1],p[2]);
+    let d=0;
+    for(let i=0;i<3;i++){ const t=p[i]/m-n[i]; d+=t*t; }
+    if(d<bd){ bd=d; best=k; }
+  }
+  return best;
+}
+photoBtn.addEventListener("click",()=>photoFile.click());
+function loadPhoto(f){
+  const img=new Image();
+  img.onload=()=>{
+    const s=Math.min(1,1400/Math.max(img.width,img.height));
+    photoCv.width=Math.round(img.width*s); photoCv.height=Math.round(img.height*s);
+    photoMarkCv.width=photoCv.width; photoMarkCv.height=photoCv.height;
+    photoCtx=photoCv.getContext("2d");
+    photoCtx.drawImage(img,0,0,photoCv.width,photoCv.height);
+    photoMctx=photoMarkCv.getContext("2d");
+    photoMctx.clearRect(0,0,photoMarkCv.width,photoMarkCv.height);
+    photoPts=[]; photoQuads=[]; photoRead.hidden=true; photoRead.innerHTML="";
+    photoInst.textContent="click the 4 corners of each of the 3 visible faces, going around each face";
+    photoov.hidden=false;
+  };
+  img.src=URL.createObjectURL(f);
+}
+document.getElementById("photocancel").addEventListener("click",()=>{ photoov.hidden=true; });
+photoCv.addEventListener("click",e=>{
+  if(!photoCtx||photoPts.length>=12) return;
+  const r=photoCv.getBoundingClientRect();
+  const x=Math.round((e.clientX-r.left)*photoCv.width/r.width);
+  const y=Math.round((e.clientY-r.top)*photoCv.height/r.height);
+  photoPts.push([x,y]);
+  const n=photoPts.length, face=Math.floor((n-1)/4), k=(n-1)%4;
+  // markers go on the overlay canvas so they never pollute the sampled pixels
+  photoMctx.beginPath(); photoMctx.arc(x,y,7,0,7);
+  photoMctx.fillStyle="#fff"; photoMctx.fill();
+  photoMctx.lineWidth=3; photoMctx.strokeStyle="#111"; photoMctx.stroke();
+  photoMctx.fillStyle="#111"; photoMctx.font="bold 10px sans-serif";
+  photoMctx.fillText((face+1)+""+(k+1),x-6,y+4);
+  if(n%4===0){
+    const quad=photoPts.slice(n-4,n).map(p=>p.slice());
+    // normalise winding to clockwise on screen so no face reads mirrored
+    let a2=0; for(let i=0;i<4;i++){ const p=quad[i], q=quad[(i+1)%4]; a2+=p[0]*q[1]-q[0]*p[1]; }
+    if(a2<0) quad.reverse();
+    photoQuads.push(quad);
+    if(photoQuads.length<3) photoInst.textContent="face "+photoQuads.length+" done — next face: click its 4 corners, going around";
+  }else{
+    photoInst.textContent="face "+(face+1)+": corner "+(k+1)+" of 4 — click the corners going around the face";
+  }
+  if(photoPts.length===12) readPhoto();
+});
+function pxAt(x,y){ const d=photoCtx.getImageData(x,y,1,1).data; return [d[0],d[1],d[2]]; }
+
+// sample the 3x3 stickers inside a clicked quad: bilinear interpolation from
+// corner to corner, so tilted or perspective-skewed faces read correctly
+function sampleFaceQuad(quad){
+  const q0=quad[0],q1=quad[1],q2=quad[2],q3=quad[3];
+  const grid=[];
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+    const u=(c+0.5)/3, v=(r+0.5)/3;
+    const x=Math.round((1-u)*(1-v)*q0[0]+u*(1-v)*q1[0]+u*v*q2[0]+(1-u)*v*q3[0]);
+    const y=Math.round((1-u)*(1-v)*q0[1]+u*(1-v)*q1[1]+u*v*q2[1]+(1-u)*v*q3[1]);
+    let acc=[0,0,0], n=0;
+    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+      const xx=Math.min(photoCv.width-1,Math.max(0,x+i));
+      const yy=Math.min(photoCv.height-1,Math.max(0,y+j));
+      const p=pxAt(xx,yy);
+      if((p[0]+p[1]+p[2])/3<95) continue;   // skip gaps and shadows
+      acc=acc.map((t,q)=>t+p[q]); n++;
+    }
+    grid.push(n<4?snapColor(pxAt(x,y)):snapColor(acc.map(t=>t/n)));
+  }
+  return {color:grid[4],grid};          // centre sticker is always the face colour
+}
+function readPhoto(){
+  photoReadings=photoQuads.map(sampleFaceQuad);
+  photoRead.hidden=false;
+  photoRead.innerHTML="";
+  photoInst.textContent="here is how I read the faces — solve, tap a square to fix a misread, or press Photo to retry";
+  for(const rd of photoReadings){
+    const box=document.createElement("div"); box.className="readface";
+    const lab=document.createElement("div"); lab.className="readlabel";
+    lab.textContent=FACE_NAME[rd.color]+" face"; box.appendChild(lab);
+    const g=document.createElement("div"); g.className="readgrid";
+    rd.grid.forEach((k,gi)=>{
+      const c=document.createElement("div");
+      c.style.background="var(--c-"+k+")";
+      c.style.cursor="pointer"; c.title="tap to cycle colour";
+      c.addEventListener("click",()=>{
+        rd.grid[gi]=PAL_KEYS[(PAL_KEYS.indexOf(rd.grid[gi])+1)%PAL_KEYS.length];
+        c.style.background="var(--c-"+rd.grid[gi]+")";
+        lab.textContent=FACE_NAME[rd.grid[4]]+" face";
+      });
+      g.appendChild(c);
+    });
+    box.appendChild(g); photoRead.appendChild(box);
+  }
+  const b=document.createElement("button"); b.className="chip"; b.textContent="Solve this cube";
+  b.addEventListener("click",applyPhotoState);
+  photoRead.appendChild(b);
+}
+
+// colour -> cube state
+const DIR_COLOR={"0,-1,0":"w","0,1,0":"y","-1,0,0":"o","1,0,0":"r","0,0,1":"g","0,0,-1":"b"};
+const FACE_OF_COLOR={w:[1,-1],y:[1,1],o:[0,-1],r:[0,1],g:[2,1],b:[2,-1]};
+function homeMap(pos){
+  const m={};
+  for(const k of Object.keys(DIR_COLOR)){
+    const d=k.split(",").map(Number), a=d[0]?0:d[1]?1:2;
+    if(pos[a]===d[a]) m[k]=DIR_COLOR[k];
+  }
+  return m;
+}
+function cross(a,b){ return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; }
+function det3(R){
+  return R[0][0]*(R[1][1]*R[2][2]-R[1][2]*R[2][1])
+       - R[0][1]*(R[1][0]*R[2][2]-R[1][2]*R[2][0])
+       + R[0][2]*(R[1][0]*R[2][1]-R[1][1]*R[2][0]);
+}
+const ROT24=(()=>{
+  const out=[],S=[1,-1];
+  for(const p of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]])
+    for(const a of S)for(const b of S)for(const c of S){
+      const R=[[0,0,0],[0,0,0],[0,0,0]];
+      R[0][p[0]]=a; R[1][p[1]]=b; R[2][p[2]]=c;
+      if(det3(R)===1) out.push(R);
+    }
+  return out;
+})();
+function permSign(perm){
+  let s=0;
+  for(let i=0;i<perm.length;i++)for(let j=i+1;j<perm.length;j++) if(perm[i]>perm[j]) s++;
+  return s%2?-1:1;
+}
+function slotFacesOf(pos){
+  const out=[];
+  for(let a=0;a<3;a++) if(pos[a]!==0){ const u=[0,0,0]; u[a]=pos[a]; out.push(u); }
+  return out;
+}
+function buildStateFromReads(reads){
+  for(let combo=0;combo<64;combo++){
+    const obsBySlot=new Map();
+    let bad=false;
+    reads.forEach((rd,fi)=>{
+      if(bad) return;
+      const [axis,layer]=FACE_OF_COLOR[rd.color];
+      const N=[0,0,0]; N[axis]=layer;
+      const T=axis===1?[[1,0,0],[0,0,1]]:axis===0?[[0,1,0],[0,0,1]]:[[1,0,0],[0,1,0]];
+      const rho=(combo>>(fi*2))&3;
+      const right=T[rho%2].slice(); if(rho>=2){ right[0]*=-1; right[1]*=-1; right[2]*=-1; }
+      const down=cross(right,N);
+      for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+        const pos=[N[0]+(c-1)*right[0]+(r-1)*down[0],
+                   N[1]+(c-1)*right[1]+(r-1)*down[1],
+                   N[2]+(c-1)*right[2]+(r-1)*down[2]];
+        if(Math.abs(pos[0])+Math.abs(pos[1])+Math.abs(pos[2])<2) continue;
+        const key=pos.join(",");
+        if(!obsBySlot.has(key)) obsBySlot.set(key,[]);
+        obsBySlot.get(key).push({W:N.slice(),c:rd.grid[r*3+c]});
+      }
+    });
+    if(bad) continue;
+    const slotList=[];
+    for(const [key,obs] of obsBySlot){
+      const pos=key.split(",").map(Number);
+      const qi=CORNER_POS.findIndex(p=>vecEq(p,pos));
+      const ei=qi<0?EDGE_POS.findIndex(p=>vecEq(p,pos)):-1;
+      if(qi<0&&ei<0){ bad=true; break; }
+      slotList.push({pos,obs,isC:qi>=0,idx:qi>=0?qi:ei});
+    }
+    if(bad) continue;
+    for(let q=0;q<8;q++) if(!obsBySlot.has(CORNER_POS[q].join(","))) slotList.push({pos:CORNER_POS[q],obs:[],isC:true,idx:q});
+    for(let q=0;q<12;q++) if(!obsBySlot.has(EDGE_POS[q].join(","))) slotList.push({pos:EDGE_POS[q],obs:[],isC:false,idx:q});
+    slotList.sort((a,b)=>b.obs.length-a.obs.length);
+    const atC=new Array(8).fill(-1), atE=new Array(12).fill(-1);
+    const rotC=new Array(8), rotE=new Array(12);
+    const usedC=new Set(), usedE=new Set();
+    let result=null;
+    const bt=i=>{
+      if(result) return;
+      if(i===slotList.length){
+        if(permSign(atC)!==permSign(atE)) return;
+        // corner twist: where the piece's reference sticker sits among the
+        // three face normals of its current slot, cycled 0/1/2 — sums to 0 mod 3
+        let tw=0,fl=0;
+        for(let q=0;q<8;q++){
+          const u=CORNER_POS[q],p=atC[q];
+          const d=matVec(rotC[p],CORNER_REF[p]);
+          // cyclic order of the slot's three normals under the 120 deg twist
+          // about its diagonal; the cycle direction flips with sign(u0*u1*u2)
+          const ord=(u[0]*u[1]*u[2])<0
+            ? [[0,u[1],0],[u[0],0,0],[0,0,u[2]]]
+            : [[0,u[1],0],[0,0,u[2]],[u[0],0,0]];
+          tw+=ord.findIndex(n=>vecEq(d,n));
+        }
+        // edge flip: reference sticker off its slot's reference face — sums to 0 mod 2
+        for(let q=0;q<12;q++){
+          fl+=vecEq(matVec(rotE[atE[q]],E_REF[atE[q]]),E_REF[q])?0:1;
+        }
+        if(tw%3!==0||fl%2!==0) return;
+        result={atC:atC.slice(),atE:atE.slice(),rotC:rotC.map(m=>m.map(r=>r.slice())),rotE:rotE.map(m=>m.map(r=>r.slice()))};
+        return;
+      }
+      const s=slotList[i];
+      const homes=s.isC?CORNER_POS:EDGE_POS;
+      const faces=slotFacesOf(s.pos);
+      for(let p=0;p<homes.length;p++){
+        if(s.isC?usedC.has(p):usedE.has(p)) continue;
+        const hm=homeMap(homes[p]);
+        const hmKeys=Object.keys(hm).map(k=>k.split(",").map(Number));
+        const obsL=s.obs.map(o=>{ const k=Object.keys(hm).find(k=>hm[k]===o.c); return k?{W:o.W,d:k.split(",").map(Number)}:null; });
+        if(obsL.includes(null)) continue;
+        for(const R of ROT24){
+          if(!obsL.every(o=>vecEq(matVec(R,o.d),o.W))) continue;
+          if(!hmKeys.every(k=>faces.some(f=>vecEq(matVec(R,k),f)))) continue;
+          if(s.isC){ atC[s.idx]=p; rotC[p]=R; usedC.add(p); } else { atE[s.idx]=p; rotE[p]=R; usedE.add(p); }
+          bt(i+1);
+          if(result) return;
+          if(s.isC){ usedC.delete(p); atC[s.idx]=-1; } else { usedE.delete(p); atE[s.idx]=-1; }
+        }
+      }
+    };
+    bt(0);
+    if(result) return result;
+  }
+  return null;
+}
+function stateToCubies(st){
+  const put=(homePos,newPos,R)=>{
+    const c=cubies.find(c=>vecEq(c.home,homePos));
+    c.pos=newPos.slice(); c.rot=R.map(r=>r.slice()); applyTransform(c);
+  };
+  for(let q=0;q<8;q++) put(CORNER_POS[st.atC[q]],CORNER_POS[q],st.rotC[st.atC[q]]);
+  for(let q=0;q<12;q++) put(EDGE_POS[st.atE[q]],EDGE_POS[q],st.rotE[st.atE[q]]);
+}
+function applyPhotoState(){
+  const st=buildStateFromReads(photoReadings);
+  if(!st){
+    // keep the panel open so misreads can be tapped fixed and re-solved
+    const msg="That colour grid can't form a cube — tap squares to fix misreads, or Cancel and press Photo for a new one";
+    statusEl.classList.add("err");
+    statusEl.textContent=msg;
+    photoInst.textContent=msg;
+    return;
+  }
+  statusEl.classList.remove("err");
+  photoov.hidden=true;
+  stateToCubies(st);
+  doSolve();
+}
+
+// ================= solver: two-phase IDA* with pattern databases =================
+const CORNER_POS = [[1,-1,1],[-1,-1,1],[-1,-1,-1],[1,-1,-1],[1,1,1],[-1,1,1],[-1,1,-1],[1,1,-1]];
+const EDGE_POS = [[0,-1,1],[1,-1,0],[0,-1,-1],[-1,-1,0],[0,1,1],[1,1,0],[0,1,-1],[-1,1,0],[1,0,1],[1,0,-1],[-1,0,-1],[-1,0,1]];
+const S_SPACE=495, GS=494, C_SPACE=6561, E_SPACE=4096, PERM8=40320, NGEN=18;
+const GEN=[];
+for(const name of FACE_NAMES){
+  const f=FACES[name];
+  GEN.push({axis:f.axis, layer:f.layer, angle:f.dir*90,  label:name});
+  GEN.push({axis:f.axis, layer:f.layer, angle:-f.dir*90, label:name+"'"});
+  GEN.push({axis:f.axis, layer:f.layer, angle:f.dir*180, label:name+"2"});
+}
+// Phase 2 move set (as in min2phase/Kociemba): the subgroup G2 = <U, D, R2, L2,
+// F2, B2> preserves corner orientation, edge orientation and slice, so once
+// phase 1 is done only these 10 moves (GEN indices) can reach the goal.
+const P2_MOVES=[6,7,8,9,10,11,2,5,14,17]; // U U' U2 D D' D2 R2 L2 F2 B2
+
+// position maps: new position index for a piece starting at position q.
+// Pieces outside the moved layer stay put.
+const EDGE_MAP=GEN.map(g=>EDGE_POS.map((p,i)=>{
+  if(p[g.axis]!==g.layer) return i;
+  const v=matVec(rotMat(g.axis,g.angle*Math.PI/180),p);
+  return EDGE_POS.findIndex(q=>q[0]===v[0]&&q[1]===v[1]&&q[2]===v[2]);
+}));
+const CORNER_MAP=GEN.map(g=>CORNER_POS.map((p,i)=>{
+  if(p[g.axis]!==g.layer) return i;
+  const v=matVec(rotMat(g.axis,g.angle*Math.PI/180),p);
+  return CORNER_POS.findIndex(q=>q[0]===v[0]&&q[1]===v[1]&&q[2]===v[2]);
+}));
+
+// ---------- orientation coordinates ----------
+// Corner orientation, per slot: digit q is the axis the U/D sticker of the
+// piece currently in slot q points along (0=y, 1=z, 2=x). A corner's U/D
+// sticker always points along one of its slot's three outward axes, so this
+// is a complete 3-state orientation. A move swaps the two non-move axes of
+// every piece it turns, so the transition is a slot permutation plus a fixed
+// axis swap — computable from the coordinate alone.
+// Edge orientation (Kociemba): per slot. Bit q of the coordinate is 0 iff the
+// edge now in slot q has its reference sticker on that slot's reference face
+// (U face for U slots, D face for D slots, F face for FR/FL, B face for BL/BR).
+// Under any move the coordinate follows new_eo[q] = eo[src(q)] XOR flip[q];
+// that rule is exact for both source orientations because a rotation maps the
+// two sticker directions of an edge to two different axes.
+const CORNER_REF=CORNER_POS.map(p=>[0,p[1],0]);
+const E_REF=EDGE_POS.map(p=> p[1] ? [0,p[1],0] : [0,0,p[2]]);
+// move axis a (0=x,1=y,2=z) vs orientation digit o (0=y,1=z,2=x): a 90/270
+// degree turn swaps the two non-move axes; a 180 degree turn keeps every axis
+// (it only negates directions, and the digit records the axis, not the sign).
+function axisSwap(a,o,half){
+  if(half) return o;
+  if(a===0) return o===2 ? 2 : (o===0 ? 1 : 0);
+  if(a===1) return o===0 ? 0 : (o===1 ? 2 : 1);
+  return o===1 ? 1 : (o===0 ? 2 : 0);
+}
+// which slot feeds each slot under each move, and the flip pattern
+const E_SRC=GEN.map((g,gi)=>{ const s=new Array(12); EDGE_MAP[gi].forEach((q,si)=>{s[q]=si;}); return s; });
+const E_FLIP=GEN.map((g,gi)=>{
+  const Rm=rotMat(g.axis,g.angle*Math.PI/180);
+  return EDGE_POS.map((p,q)=>{
+    if(p[g.axis]!==g.layer) return 0;      // slot not moved: contents unchanged
+    const d=matVec(Rm,E_REF[E_SRC[gi][q]]), r=E_REF[q];
+    return (d[0]===r[0]&&d[1]===r[1]&&d[2]===r[2])?0:1;
+  });
+});
+const C_TABLE=GEN.map((g,gi)=>{
+  const tab=new Array(C_SPACE);
+  const half=Math.abs(g.angle)===180;
+  for(let c=0;c<C_SPACE;c++){
+    const co=new Array(8);
+    let v=c;
+    for(let q=0;q<8;q++){ co[q]=v%3; v=(v/3)|0; }
+    let nc=0;
+    for(let q=0;q<8;q++){
+      const moved=CORNER_POS[q][g.axis]===g.layer;
+      nc+=(moved&&!half?axisSwap(g.axis,co[q],half):co[q])*Math.pow(3,moved?CORNER_MAP[gi][q]:q);
+    }
+    tab[c]=nc;
+  }
+  return tab;
+});
+const E_TABLE=GEN.map((g,gi)=>{
+  const tab=new Array(E_SPACE);
+  for(let e=0;e<E_SPACE;e++){
+    let ne=0;
+    for(let q=0;q<12;q++) ne|=(((e>>E_SRC[gi][q])&1)^E_FLIP[gi][q])<<q;
+    tab[e]=ne;
+  }
+  return tab;
+});
+
+// combinatorial number system for 4-subsets of 12 positions
+const C_BINOM=(()=>{ const B=Array.from({length:13},()=>new Array(13).fill(0));
+  for(let n=0;n<13;n++){ B[n][0]=1; for(let k=1;k<=n;k++) B[n][k]=B[n-1][k-1]+B[n-1][k]; }
+  return B; })();
+function subsetEncode(ps){
+  let idx=0,k=4;
+  for(let i=3;i>=0;i--){ idx+=C_BINOM[ps[i]][k]; k--; }
+  return idx;
+}
+function subsetDecode(idx){
+  const ps=[]; let v=idx,k=4;
+  for(let p=11;p>=0&&k>0;p--){
+    if(C_BINOM[p][k]<=v){ ps.push(p); v-=C_BINOM[p][k]; k--; }
+  }
+  return ps.reverse();
+}
+const SLICE_TRANS=GEN.map((g,gi)=>{
+  const map=EDGE_MAP[gi];
+  const tab=new Array(S_SPACE);
+  for(let s=0;s<S_SPACE;s++) tab[s]=subsetEncode(subsetDecode(s).map(p=>map[p]).sort((a,b)=>a-b));
+  return tab;
+});
+
+// combinatorial number system for 6-subsets of 12 positions (exact edge-perm coords)
+const Cnk=(n,k)=>{ let r=1; for(let i=0;i<k;i++) r=r*(n-i)/(i+1); return Math.round(r); };
+
+// permutation ranks
+const FACT=[1,1,2,6,24,120,720,5040,40320];
+function permRank(at){
+  let idx=0;
+  for(let p=0;p<8;p++){ let cnt=0; for(let q=p+1;q<8;q++) if(at[q]<at[p]) cnt++; idx+=cnt*FACT[7-p]; }
+  return idx;
+}
+function decodePerm8(idx){
+  const at=new Array(8), avail=[0,1,2,3,4,5,6,7];
+  let v=idx;
+  for(let p=0;p<8;p++){
+    const f=FACT[7-p], k=(v/f)|0; v-=k*f;
+    at[p]=avail.splice(k,1)[0];
+  }
+  return at;
+}
+// full edge permutation rank: pieces 0-7 in slots 0-7, pieces 8-11 in slots
+// 8-11. In the phase-2 subgroup the slice stays solved, so every reachable
+// state has exactly this shape; the PDB is therefore exact and admissible.
+function edgePermRank(atE){
+  let r=0, v;
+  for(let p=0;p<7;p++){ v=0; for(let q=p+1;q<8;q++) if(atE[q]<atE[p]) v++; r+=v*FACT[7-p]; }
+  r*=24;
+  for(let p=8;p<11;p++){ v=0; for(let q=p+1;q<12;q++) if(atE[q]<atE[p]) v++; r+=v*FACT[11-p]; }
+  return r;
+}
+function decodeE12(idx){
+  const at=new Array(12);
+  const rank8=Math.floor(idx/24), rank4=idx%24;
+  let a=[0,1,2,3,4,5,6,7], v=rank8;
+  for(let p=0;p<8;p++){
+    const w=FACT[7-p]; const r=Math.floor(v/w); v-=r*w;
+    at[p]=a.splice(r,1)[0];
+  }
+  a=[8,9,10,11]; v=rank4;
+  for(let p=8;p<12;p++){
+    const w=FACT[11-p]; const r=Math.floor(v/w); v-=r*w;
+    at[p]=a.splice(r,1)[0];
+  }
+  return at;
+}
+const TRANS_C=GEN.map((g,gi)=>{
+  const map=CORNER_MAP[gi];
+  return idx=>{
+    const at=decodePerm8(idx), out=new Array(8);
+    for(let q=0;q<8;q++) out[map[q]]=at[q];
+    return permRank(out);
+  };
+});
+const TRANS_E=GEN.map((g,gi)=>{
+  const map=EDGE_MAP[gi];
+  return idx=>{
+    const at=decodeE12(idx), out=new Array(12);
+    for(let q=0;q<12;q++) out[map[q]]=at[q];
+    return edgePermRank(out);
+  };
+});
+
+// ---------- BFS pruning tables (built async at load) ----------
+const pruneC=new Uint8Array(C_SPACE*S_SPACE);
+const pruneE=new Uint8Array(E_SPACE*S_SPACE);
+const dbC=new Uint8Array(PERM8);
+const dbE=new Uint8Array(967680);
+let tablesReady=false;
+let tablesPromise=null;
+
+function bfsPair(dist,transA,goalCode){
+  dist.fill(255);
+  const q=new Int32Array(dist.length);
+  let head=0,tail=0;
+  dist[goalCode]=0; q[tail++]=goalCode;
+  while(head<tail){
+    const code=q[head++], a=(code/S_SPACE)|0, s=code-a*S_SPACE, d=dist[code]+1;
+    for(let m=0;m<NGEN;m++){
+      const nc=transA[m][a]*S_SPACE+SLICE_TRANS[m][s];
+      if(dist[nc]===255){ dist[nc]=d; q[tail++]=nc; }
+    }
+  }
+}
+function bfsPerm(dist,trans,goalIdx,moves){
+  dist.fill(255);
+  const q=new Int32Array(dist.length);
+  let head=0,tail=0;
+  const list=moves||null;
+  const n=list?list.length:NGEN;
+  dist[goalIdx]=0; q[tail++]=goalIdx;
+  while(head<tail){
+    const code=q[head++], d=dist[code]+1;
+    for(let i=0;i<n;i++){
+      const nc=trans[list?list[i]:i](code);
+      if(dist[nc]===255){ dist[nc]=d; q[tail++]=nc; }
+    }
+  }
+}
+function tick(){ return new Promise(r=>setTimeout(r,0)); }
+async function buildTables(){
+  await tick(); bfsPair(pruneC,C_TABLE,GS);
+  await tick(); bfsPair(pruneE,E_TABLE,GS);
+  // permutation PDBs are only used in phase 2, so build them over the 10
+  // subgroup moves: tighter than the 18-move distances, still admissible.
+  await tick(); bfsPerm(dbC,TRANS_C,0,P2_MOVES);
+  await tick(); bfsPerm(dbE,TRANS_E,0,P2_MOVES);
+  tablesReady=true;
+}
+
+// ---------- generic IDA* ----------
+// moves: optional list of GEN indices to branch on (default: all 18).
+function idaStar(start,hFn,goalFn,transFn,cap,moves){
+  const list=moves||null;
+  const path=[];
+  let bound=hFn(start);
+  let nodes=0;
+  const n=list?list.length:NGEN;
+  const dfs=(st,g,bound,last)=>{
+    if(goalFn(st)) return true;
+    const h=hFn(st);
+    if(g+h>bound) return g+h;
+    let min=Infinity;
+    for(let i=0;i<n;i++){
+      const m=list?list[i]:i;
+      // two consecutive moves on the same face combine into one, so no
+      // optimal solution ever has them back to back — skip them.
+      if(last>=0&&GEN[m].axis===GEN[last].axis&&GEN[m].layer===GEN[last].layer) continue;
+      if(++nodes>cap) throw new Error("node cap");
+      path.push(m);
+      const t=dfs(transFn(st,m),g+1,bound,m);
+      if(t===true) return true;   // keep the move on the path
+      path.pop();
+      if(t<min) min=t;
+    }
+    return min;
+  };
+  for(;;){
+    let r;
+    try{ r=dfs(start,0,bound,-1); }catch(e){ return null; }   // node cap hit
+    if(r===true) return path.slice();
+    bound=r;
+    if(bound>40) return null;
+  }
+}
+
+// ---------- solver state helpers ----------
+function stateFromCubies(){
+  const atC=new Array(8), atE=new Array(12), rotC=[], rotE=[];
+  for(const c of cubies){
+    const sum=Math.abs(c.pos[0])+Math.abs(c.pos[1])+Math.abs(c.pos[2]);
+    if(sum===3){
+      const i=CORNER_POS.findIndex(p=>p[0]===c.home[0]&&p[1]===c.home[1]&&p[2]===c.home[2]);
+      const now=CORNER_POS.findIndex(p=>p[0]===c.pos[0]&&p[1]===c.pos[1]&&p[2]===c.pos[2]);
+      atC[now]=i; rotC[i]=c.rot;
+    }else if(sum===2){
+      const i=EDGE_POS.findIndex(p=>p[0]===c.home[0]&&p[1]===c.home[1]&&p[2]===c.home[2]);
+      const now=EDGE_POS.findIndex(p=>p[0]===c.pos[0]&&p[1]===c.pos[1]&&p[2]===c.pos[2]);
+      atE[now]=i; rotE[i]=c.rot;
+    }
+  }
+  return {atC,atE,rotC,rotE};
+}
+function cloneState(st){
+  return {atC:st.atC.slice(),atE:st.atE.slice(),
+          rotC:st.rotC.map(r=>r.map(row=>row.slice())),
+          rotE:st.rotE.map(r=>r.map(row=>row.slice()))};
+}
+function applyMoves(st,idxs){
+  for(const gi of idxs){
+    const g=GEN[gi];
+    const Rm=rotMat(g.axis,g.angle*Math.PI/180);
+    const nC=new Array(8), nE=new Array(12);
+    for(let q=0;q<8;q++){
+      const piece=st.atC[q];
+      if(CORNER_POS[q][g.axis]===g.layer){ nC[CORNER_MAP[gi][q]]=piece; st.rotC[piece]=matMul(Rm,st.rotC[piece]); }
+      else nC[q]=piece;
+    }
+    for(let q=0;q<12;q++){
+      const piece=st.atE[q];
+      if(EDGE_POS[q][g.axis]===g.layer){ nE[EDGE_MAP[gi][q]]=piece; st.rotE[piece]=matMul(Rm,st.rotE[piece]); }
+      else nE[q]=piece;
+    }
+    st.atC=nC; st.atE=nE;
+  }
+}
+function coordsOf(st){
+  let c=0, e=0;
+  for(let q=0;q<8;q++){
+    const p=st.atC[q];                       // home index of the piece now in slot q
+    const d=matVec(st.rotC[p],CORNER_REF[p]); // where its U/D sticker points now
+    c+=(d[1]!==0?0 : d[2]!==0?1 : 2)*Math.pow(3,q);
+  }
+  for(let q=0;q<12;q++){
+    const p=st.atE[q], d=matVec(st.rotE[p],E_REF[p]), r=E_REF[q];
+    if(d[0]!==r[0]||d[1]!==r[1]||d[2]!==r[2]) e|=1<<q;
+  }
+  const ps=[];
+  for(let i=8;i<12;i++) for(let p=0;p<12;p++) if(st.atE[p]===i){ ps.push(p); break; }
+  ps.sort((a,b)=>a-b);
+  return {c,e,s:subsetEncode(ps)};
+}
+function isSolvedState(st){
+  const co=coordsOf(st);
+  if(co.c!==0||co.e!==0||co.s!==GS) return false;
+  for(let p=0;p<8;p++) if(st.atC[p]!==p) return false;
+  for(let p=0;p<12;p++) if(st.atE[p]!==p) return false;
+  return true;
+}
+function solveCube(){
+  if(!tablesReady) return null;
+  const st=stateFromCubies();
+  if(isSolvedState(st)) return [];
+  const co=coordsOf(st);
+  // phase 1: corner orientation + edge orientation + slice-edge positions
+  const p1=idaStar({c:co.c,e:co.e,s:co.s},
+    s=>Math.max(pruneC[s.c*S_SPACE+s.s],pruneE[s.e*S_SPACE+s.s]),
+    s=>s.c===0&&s.e===0&&s.s===GS,
+    (s,m)=>({c:C_TABLE[m][s.c],e:E_TABLE[m][s.e],s:SLICE_TRANS[m][s.s]}),
+    window.__capP1||300000);
+  if(p1===null) return null;
+  const mid=cloneState(st); applyMoves(mid,p1);
+  // phase 2: only the 10 subgroup moves. They preserve corner orientation,
+  // edge orientation and slice, so the search is pure permutations and the
+  // phase-2 PDBs are the whole heuristic. With the slice solved, edges are
+  // constrained to S8 x S4 (pieces 0-7 in slots 0-7), so one exact PDB
+  // covers them all.
+  const p2=idaStar({atC:mid.atC.slice(),atE:mid.atE.slice()},
+    s=>Math.max(dbC[permRank(s.atC)],dbE[edgePermRank(s.atE)]),
+    s=>s.atC.every((p,i)=>p===i)&&s.atE.every((p,i)=>p===i),
+    (s,m)=>{
+      const nC=new Array(8), nE=new Array(12);
+      for(let q=0;q<8;q++) nC[CORNER_MAP[m][q]]=s.atC[q];
+      for(let q=0;q<12;q++) nE[EDGE_MAP[m][q]]=s.atE[q];
+      return {atC:nC,atE:nE};
+    },
+    window.__capP2||20000000,P2_MOVES);
+  if(p2===null) return null;
+  const all=p1.concat(p2);  const check=stateFromCubies(); applyMoves(check,all);
+  if(!isSolvedState(check)) return null;
+  return all.map(gi=>GEN[gi]);
+}
+
+async function run(){
+  if(busy) return;
+  setBusy(true);
+  userMoves=[];
+  const scramble=randomScramble(20);
+  await playSequence(scramble,SCRAMBLE_DUR,"Scrambling…");
+  await sleep(300);
+  if(!tablesReady){
+    statusEl.textContent="Preparing solver tables…";
+    await tablesPromise;
+  }
+  statusEl.textContent="Solving…";
+  stepsEl.textContent="";
+  let sol=null;
+  try{ sol=solveCube(); }catch(e){ sol=null; }
+  if(!sol){
+    statusEl.classList.add("err");
+    statusEl.textContent="Solver gave up — replaying the scramble";
+    await sleep(400);
+    await playSequence(reverseScramble(scramble),SOLVE_DUR,"Replaying…");
+    statusEl.textContent="Solved ✨ — replayed the scramble";
+  }else{
+    await playSolution(sol,SOLVE_DUR,scramble);
+    statusEl.textContent=`Solved ✨ — ${sol.length} moves`;
+    setTape(scramble.concat(sol),-1,scramble.length);   // keep scramble + solution on the tape
+  }
+  statusEl.classList.add("done");
+  setBusy(false);
+}
+goBtn.addEventListener("click",run);
+
+// test hooks
+window.__rubiks={cubies,applyMoveInstant,randomScramble,solveCube,
+  // Solved = every piece home; corners/edges also unrotated. Center spin
+  // about their own outward axis is invisible on a 3x3x3 (single sticker,
+  // rotation maps the stickered face onto itself), so it is ignored — the
+  // same convention min2phase uses (centers are not part of its state).
+  isSolved:()=>cubies.every(c=>{
+    if(!(c.pos[0]===c.home[0]&&c.pos[1]===c.home[1]&&c.pos[2]===c.home[2])) return false;
+    const nz=(c.home[0]!==0)+(c.home[1]!==0)+(c.home[2]!==0);
+    if(nz<2) return true; // center: outward-axis spin doesn't matter
+    return c.rot[0][0]===1&&c.rot[1][1]===1&&c.rot[2][2]===1;
+  }),
+  get tablesReady(){ return tablesReady; }};
+tablesPromise=buildTables();
+</script>
+</body>
+</html>
