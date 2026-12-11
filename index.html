@@ -128,6 +128,10 @@
   }
   .tape span.now{ background:var(--accent); color:#fff; transform:scale(1.12); }
   .tape span.lbl{ background:none; color:var(--muted); min-width:0; padding:0 6px 0 0; font-size:11px; }
+  .backwrap{ text-align:center; margin:14px 0 4px; }
+  .backlink{ display:inline-block; padding:9px 20px; border:1px solid #2a3242; border-radius:10px;
+    background:#161c28; color:var(--ink); font-size:15px; font-weight:600; text-decoration:none; }
+  .backlink:hover{ border-color:#3a4356; color:#fff; }
   .hint{ color:#5c6577; font-size:12px; margin:10px 0 4px; }
   .src{ color:#5c6577; font-size:12px; margin:0 0 24px; text-align:center; max-width:92vw; line-height:1.5; }
   .src a{ color:#7d8aa5; }
@@ -156,6 +160,7 @@
   <div class="tape" id="tape"></div>
   <div class="steps" id="steps" aria-live="polite"></div>
 </div>
+<div class="backwrap"><a class="backlink" href="https://kennedyjohnson.github.io/" target="_blank" rel="noopener">&#8592; Back to my portfolio</a></div>
 <p class="hint">drag the cube to rotate the view · turns use standard face notation</p>
 <p class="src">Solver: two-phase IDA* with pattern databases (Kociemba); phase-2 adapted from
   <a href="https://github.com/cs0x7f/min2phase.js">min2phase.js</a> and
