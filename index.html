@@ -93,7 +93,8 @@
   .chip:hover:not(:disabled){ background:#232c40; }
   .chip:active:not(:disabled){ transform:scale(.97); }
   .chip:disabled{ opacity:.45; cursor:default; }
-  .movepad{ display:grid; grid-template-columns:repeat(3,58px); gap:6px; margin-top:2px; }
+  .movepad{ display:grid; grid-template-columns:56px repeat(3,58px); gap:6px; margin-top:2px; align-items:center; }
+  .movepad .flabel{ font-size:12px; color:var(--muted); text-align:right; padding-right:6px; }
   .movepad button{
     font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; color:#9aa5bb;
     background:#161d2b; border:1px solid #2a3347; border-radius:9px;
@@ -133,6 +134,8 @@
     background:#161c28; color:var(--ink); font-size:15px; font-weight:600; text-decoration:none; }
   .backlink:hover{ border-color:#3a4356; color:#fff; }
   .hint{ color:#5c6577; font-size:12px; margin:10px 0 4px; }
+  .key{ color:#5c6577; font-size:12px; margin:2px 0 4px; text-align:center; max-width:92vw; line-height:1.7; }
+  .key b{ color:#8b94a7; font-weight:600; font-family:ui-monospace,Menlo,Consolas,monospace; }
   .src{ color:#5c6577; font-size:12px; margin:0 0 24px; text-align:center; max-width:92vw; line-height:1.5; }
   .src a{ color:#7d8aa5; }
   .src a:hover{ color:var(--ink); }
@@ -162,6 +165,7 @@
 </div>
 <div class="backwrap"><a class="backlink" href="https://kennedyjohnson.github.io/" target="_blank" rel="noopener">&#8592; Back to my portfolio</a></div>
 <p class="hint">drag the cube to rotate the view · turns use standard face notation</p>
+<p class="key"><b>R</b> = Right · <b>L</b> = Left · <b>U</b> = Up · <b>D</b> = Down · <b>F</b> = Front · <b>B</b> = Back · <b>R'</b> = counter-clockwise · <b>R2</b> = 180°</p>
 <p class="src">Solver: two-phase IDA* with pattern databases (Kociemba); phase-2 adapted from
   <a href="https://github.com/cs0x7f/min2phase.js">min2phase.js</a> and
   <a href="https://github.com/daniel-j/node-two-phase-algorithm">node-two-phase-algorithm</a>.
@@ -191,6 +195,7 @@ const FACES = {
   B:{axis:2, layer:-1, dir:-1},
 };
 const FACE_NAMES = Object.keys(FACES);
+const FACE_LABEL = { R:"Right", L:"Left", U:"Up", D:"Down", F:"Front", B:"Back" };
 
 // ---------- matrix helpers ----------
 function identity(){ return [[1,0,0],[0,1,0],[0,0,1]]; }
@@ -520,6 +525,10 @@ const resetBtn=document.getElementById("reset");
 const movepadEl=document.getElementById("movepad");
 const MOVE_BTNS=[];
 for(const name of FACE_NAMES){
+  const lbl=document.createElement("div");
+  lbl.className="flabel";
+  lbl.textContent=FACE_LABEL[name];
+  movepadEl.appendChild(lbl);
   for(const suf of ["","'","2"]){
     const mv=parseMove(name+suf);
     const b=document.createElement("button");
