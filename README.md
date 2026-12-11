@@ -1,6 +1,6 @@
 # Rubik's Cube Solver
 
-A self-contained Rubik's cube in one HTML file: scramble, turn it by hand, solve any state with a two-phase IDA* search, or photograph three faces and let it solve from the photo.
+A self-contained Rubik's cube in one HTML file: scramble, turn it by hand, and solve any state with a two-phase IDA* search.
 
 **Live:** https://kennedyjohnson.github.io/rubiks-cube-solver/
 
@@ -12,7 +12,7 @@ Open `index.html` in a browser — no server, no dependencies.
 
 - **Scramble & solve** — 20-move random scramble; a two-phase IDA* solver (phase-2 restricted to the 10-move subgroup, exact permutation PDBs) solves any state, with live progress (moves left, stickers correct, faces done).
 - **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button highlights that layer, and if the layer is on the far side of your current view the cube goes x-ray so you can see the face you're about to turn.
-- **Move tape** — kept after solving, split into labelled scramble/solve sections.
+- **Move tape** — kept after solving, split into labelled scramble/solve sections with move counts.
 - **Drag to rotate** the view; Reset restores the default view.
 
 ## Tests
@@ -28,6 +28,14 @@ Playwright-based checks (`node tests/<name>.js`); they open `index.html` from th
 | `rubiks-sections.js` | move-tape sections |
 | `rubiks-steps-check.js` | live solve steps |
 | `rubiks-hover-check.js` / `rubiks-xray-check.js` | hover highlight + x-ray |
+| `rubiks-tables-fetch.js` | precomputed tables load over http |
+
+## Solver tables
+
+The four pattern-database tables are precomputed and ship in `tables/` as gzip'd
+binaries (~750KB total); the page fetches them when hosted and falls back to
+rebuilding them with BFS when opened from disk (`index.html` offline).
+Regenerate with `node tools/gen-tables.js`.
 
 ## Solver experiment
 
