@@ -111,18 +111,6 @@
     font-variant-numeric:tabular-nums; transition:color .2s;
   }
   .steps.mile{ color:#5ad06e; font-weight:600; }
-  .photoov{ position:fixed; inset:0; background:rgba(8,10,16,.93); display:flex; align-items:center; justify-content:center; z-index:50; }
-  .photoov[hidden]{ display:none; }
-  .photobox{ display:flex; flex-direction:column; gap:10px; align-items:center; max-width:94vw; }
-  #photoinst{ color:var(--ink); font-size:14px; margin:0; text-align:center; }
-  #photocanvas{ max-width:92vw; max-height:58vh; border-radius:12px; cursor:crosshair; touch-action:manipulation; }
-  .photostack{ position:relative; line-height:0; }
-  #photomark{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-  .photoread{ display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; justify-content:center; }
-  .readface{ display:flex; flex-direction:column; gap:4px; align-items:center; }
-  .readlabel{ font-size:12px; color:var(--muted); }
-  .readgrid{ display:grid; grid-template-columns:repeat(3,26px); gap:3px; }
-  .readgrid div{ width:26px; height:26px; border-radius:5px; }
   .tape span{
     font:600 12px/20px ui-monospace,Menlo,Consolas,monospace;
     min-width:26px; text-align:center; border-radius:6px;
@@ -153,7 +141,6 @@
   <div class="row">
     <button id="solve" class="chip">Solve</button>
     <button id="reset" class="chip">Reset</button>
-    <button id="photo" class="chip">Photo</button>
   </div>
   <div id="status">Solved — scramble by hand or click above</div>
   <div class="movepad" id="movepad" aria-label="face turns"></div>
@@ -170,18 +157,6 @@
   <a href="https://arxiv.org/html/2501.00144v1">A Demigod's Number for the Rubik's Cube</a>
   (500k random states, mean 18.3 moves) and
   <a href="https://rubiks-cube-solver.com/">rubiks-cube-solver.com</a>.</p>
-
-<div class="photoov" id="photoov" hidden>
-  <div class="photobox">
-    <p id="photoinst">click the centre of each of the 3 visible faces</p>
-    <div class="photostack">
-      <canvas id="photocanvas"></canvas>
-      <canvas id="photomark"></canvas>
-    </div>
-    <div class="photoread" id="photoread" hidden></div>
-    <button id="photocancel" class="chip">Cancel</button>
-  </div>
-</div>
 
 <script>
 "use strict";
@@ -496,7 +471,7 @@ let userMoves=[];
 let busy=false;
 function setBusy(b){
   busy=b;
-  for(const x of [goBtn,solveBtn,resetBtn,photoBtn].concat(MOVE_BTNS)) x.disabled=b;
+  for(const x of [goBtn,solveBtn,resetBtn].concat(MOVE_BTNS)) x.disabled=b;
 }
 async function manualMove(m){
   if(busy) return;
@@ -520,7 +495,7 @@ async function doSolve(){
   if(busy) return;
   setBusy(true);
   statusEl.classList.remove("done","err");
-  if(!tablesReady){ statusEl.textContent="Preparing solver tables…"; await tablesPromise; }
+  if(!tablesReady){ statusEl.textContent="Preparing solver tables…"; await ensureTables(); }
   statusEl.textContent="Solving…";
   stepsEl.textContent="";
   let sol=null;
@@ -552,279 +527,6 @@ function doReset(){
 }
 solveBtn.addEventListener("click",doSolve);
 resetBtn.addEventListener("click",doReset);
-
-// ---------- solve from a photo: click the 3 visible face centres ----------
-const photoBtn=document.getElementById("photo");
-const photoFile=document.createElement("input");
-photoFile.type="file"; photoFile.accept="image/*"; photoFile.style.display="none";
-document.body.appendChild(photoFile);
-photoFile.addEventListener("change",()=>{ const f=photoFile.files[0]; if(f) loadPhoto(f); photoFile.value=""; });
-const photoov=document.getElementById("photoov");
-const photoCv=document.getElementById("photocanvas");
-const photoInst=document.getElementById("photoinst");
-const photoRead=document.getElementById("photoread");
-const photoMarkCv=document.getElementById("photomark");
-let photoCtx=null, photoMctx=null, photoPts=[], photoQuads=[], photoReadings=null;
-
-const PAL={w:[247,249,251],y:[255,214,10],o:[255,139,0],r:[226,49,39],g:[33,186,69],b:[46,111,232]};
-const PAL_KEYS=Object.keys(PAL);
-const vecEq=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];
-// snap by chromaticity (colour ratios, ignoring brightness) so shadowed or
-// dimmed stickers still match their palette colour
-function snapColor(rgb){
-  const mx=Math.max(rgb[0],rgb[1],rgb[2],1);
-  const n=rgb.map(v=>v/mx);
-  let best="w",bd=1e18;
-  for(const k of PAL_KEYS){
-    const p=PAL[k], m=Math.max(p[0],p[1],p[2]);
-    let d=0;
-    for(let i=0;i<3;i++){ const t=p[i]/m-n[i]; d+=t*t; }
-    if(d<bd){ bd=d; best=k; }
-  }
-  return best;
-}
-photoBtn.addEventListener("click",()=>photoFile.click());
-function loadPhoto(f){
-  const img=new Image();
-  img.onload=()=>{
-    const s=Math.min(1,1400/Math.max(img.width,img.height));
-    photoCv.width=Math.round(img.width*s); photoCv.height=Math.round(img.height*s);
-    photoMarkCv.width=photoCv.width; photoMarkCv.height=photoCv.height;
-    photoCtx=photoCv.getContext("2d");
-    photoCtx.drawImage(img,0,0,photoCv.width,photoCv.height);
-    photoMctx=photoMarkCv.getContext("2d");
-    photoMctx.clearRect(0,0,photoMarkCv.width,photoMarkCv.height);
-    photoPts=[]; photoQuads=[]; photoRead.hidden=true; photoRead.innerHTML="";
-    photoInst.textContent="click the 4 corners of each of the 3 visible faces, going around each face";
-    photoov.hidden=false;
-  };
-  img.src=URL.createObjectURL(f);
-}
-document.getElementById("photocancel").addEventListener("click",()=>{ photoov.hidden=true; });
-photoCv.addEventListener("click",e=>{
-  if(!photoCtx||photoPts.length>=12) return;
-  const r=photoCv.getBoundingClientRect();
-  const x=Math.round((e.clientX-r.left)*photoCv.width/r.width);
-  const y=Math.round((e.clientY-r.top)*photoCv.height/r.height);
-  photoPts.push([x,y]);
-  const n=photoPts.length, face=Math.floor((n-1)/4), k=(n-1)%4;
-  // markers go on the overlay canvas so they never pollute the sampled pixels
-  photoMctx.beginPath(); photoMctx.arc(x,y,7,0,7);
-  photoMctx.fillStyle="#fff"; photoMctx.fill();
-  photoMctx.lineWidth=3; photoMctx.strokeStyle="#111"; photoMctx.stroke();
-  photoMctx.fillStyle="#111"; photoMctx.font="bold 10px sans-serif";
-  photoMctx.fillText((face+1)+""+(k+1),x-6,y+4);
-  if(n%4===0){
-    const quad=photoPts.slice(n-4,n).map(p=>p.slice());
-    // normalise winding to clockwise on screen so no face reads mirrored
-    let a2=0; for(let i=0;i<4;i++){ const p=quad[i], q=quad[(i+1)%4]; a2+=p[0]*q[1]-q[0]*p[1]; }
-    if(a2<0) quad.reverse();
-    photoQuads.push(quad);
-    if(photoQuads.length<3) photoInst.textContent="face "+photoQuads.length+" done — next face: click its 4 corners, going around";
-  }else{
-    photoInst.textContent="face "+(face+1)+": corner "+(k+1)+" of 4 — click the corners going around the face";
-  }
-  if(photoPts.length===12) readPhoto();
-});
-function pxAt(x,y){ const d=photoCtx.getImageData(x,y,1,1).data; return [d[0],d[1],d[2]]; }
-
-// sample the 3x3 stickers inside a clicked quad: bilinear interpolation from
-// corner to corner, so tilted or perspective-skewed faces read correctly
-function sampleFaceQuad(quad){
-  const q0=quad[0],q1=quad[1],q2=quad[2],q3=quad[3];
-  const grid=[];
-  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
-    const u=(c+0.5)/3, v=(r+0.5)/3;
-    const x=Math.round((1-u)*(1-v)*q0[0]+u*(1-v)*q1[0]+u*v*q2[0]+(1-u)*v*q3[0]);
-    const y=Math.round((1-u)*(1-v)*q0[1]+u*(1-v)*q1[1]+u*v*q2[1]+(1-u)*v*q3[1]);
-    let acc=[0,0,0], n=0;
-    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-      const xx=Math.min(photoCv.width-1,Math.max(0,x+i));
-      const yy=Math.min(photoCv.height-1,Math.max(0,y+j));
-      const p=pxAt(xx,yy);
-      if((p[0]+p[1]+p[2])/3<95) continue;   // skip gaps and shadows
-      acc=acc.map((t,q)=>t+p[q]); n++;
-    }
-    grid.push(n<4?snapColor(pxAt(x,y)):snapColor(acc.map(t=>t/n)));
-  }
-  return {color:grid[4],grid};          // centre sticker is always the face colour
-}
-function readPhoto(){
-  photoReadings=photoQuads.map(sampleFaceQuad);
-  photoRead.hidden=false;
-  photoRead.innerHTML="";
-  photoInst.textContent="here is how I read the faces — solve, tap a square to fix a misread, or press Photo to retry";
-  for(const rd of photoReadings){
-    const box=document.createElement("div"); box.className="readface";
-    const lab=document.createElement("div"); lab.className="readlabel";
-    lab.textContent=FACE_NAME[rd.color]+" face"; box.appendChild(lab);
-    const g=document.createElement("div"); g.className="readgrid";
-    rd.grid.forEach((k,gi)=>{
-      const c=document.createElement("div");
-      c.style.background="var(--c-"+k+")";
-      c.style.cursor="pointer"; c.title="tap to cycle colour";
-      c.addEventListener("click",()=>{
-        rd.grid[gi]=PAL_KEYS[(PAL_KEYS.indexOf(rd.grid[gi])+1)%PAL_KEYS.length];
-        c.style.background="var(--c-"+rd.grid[gi]+")";
-        lab.textContent=FACE_NAME[rd.grid[4]]+" face";
-      });
-      g.appendChild(c);
-    });
-    box.appendChild(g); photoRead.appendChild(box);
-  }
-  const b=document.createElement("button"); b.className="chip"; b.textContent="Solve this cube";
-  b.addEventListener("click",applyPhotoState);
-  photoRead.appendChild(b);
-}
-
-// colour -> cube state
-const DIR_COLOR={"0,-1,0":"w","0,1,0":"y","-1,0,0":"o","1,0,0":"r","0,0,1":"g","0,0,-1":"b"};
-const FACE_OF_COLOR={w:[1,-1],y:[1,1],o:[0,-1],r:[0,1],g:[2,1],b:[2,-1]};
-function homeMap(pos){
-  const m={};
-  for(const k of Object.keys(DIR_COLOR)){
-    const d=k.split(",").map(Number), a=d[0]?0:d[1]?1:2;
-    if(pos[a]===d[a]) m[k]=DIR_COLOR[k];
-  }
-  return m;
-}
-function cross(a,b){ return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; }
-function det3(R){
-  return R[0][0]*(R[1][1]*R[2][2]-R[1][2]*R[2][1])
-       - R[0][1]*(R[1][0]*R[2][2]-R[1][2]*R[2][0])
-       + R[0][2]*(R[1][0]*R[2][1]-R[1][1]*R[2][0]);
-}
-const ROT24=(()=>{
-  const out=[],S=[1,-1];
-  for(const p of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]])
-    for(const a of S)for(const b of S)for(const c of S){
-      const R=[[0,0,0],[0,0,0],[0,0,0]];
-      R[0][p[0]]=a; R[1][p[1]]=b; R[2][p[2]]=c;
-      if(det3(R)===1) out.push(R);
-    }
-  return out;
-})();
-function permSign(perm){
-  let s=0;
-  for(let i=0;i<perm.length;i++)for(let j=i+1;j<perm.length;j++) if(perm[i]>perm[j]) s++;
-  return s%2?-1:1;
-}
-function slotFacesOf(pos){
-  const out=[];
-  for(let a=0;a<3;a++) if(pos[a]!==0){ const u=[0,0,0]; u[a]=pos[a]; out.push(u); }
-  return out;
-}
-function buildStateFromReads(reads){
-  for(let combo=0;combo<64;combo++){
-    const obsBySlot=new Map();
-    let bad=false;
-    reads.forEach((rd,fi)=>{
-      if(bad) return;
-      const [axis,layer]=FACE_OF_COLOR[rd.color];
-      const N=[0,0,0]; N[axis]=layer;
-      const T=axis===1?[[1,0,0],[0,0,1]]:axis===0?[[0,1,0],[0,0,1]]:[[1,0,0],[0,1,0]];
-      const rho=(combo>>(fi*2))&3;
-      const right=T[rho%2].slice(); if(rho>=2){ right[0]*=-1; right[1]*=-1; right[2]*=-1; }
-      const down=cross(right,N);
-      for(let r=0;r<3;r++)for(let c=0;c<3;c++){
-        const pos=[N[0]+(c-1)*right[0]+(r-1)*down[0],
-                   N[1]+(c-1)*right[1]+(r-1)*down[1],
-                   N[2]+(c-1)*right[2]+(r-1)*down[2]];
-        if(Math.abs(pos[0])+Math.abs(pos[1])+Math.abs(pos[2])<2) continue;
-        const key=pos.join(",");
-        if(!obsBySlot.has(key)) obsBySlot.set(key,[]);
-        obsBySlot.get(key).push({W:N.slice(),c:rd.grid[r*3+c]});
-      }
-    });
-    if(bad) continue;
-    const slotList=[];
-    for(const [key,obs] of obsBySlot){
-      const pos=key.split(",").map(Number);
-      const qi=CORNER_POS.findIndex(p=>vecEq(p,pos));
-      const ei=qi<0?EDGE_POS.findIndex(p=>vecEq(p,pos)):-1;
-      if(qi<0&&ei<0){ bad=true; break; }
-      slotList.push({pos,obs,isC:qi>=0,idx:qi>=0?qi:ei});
-    }
-    if(bad) continue;
-    for(let q=0;q<8;q++) if(!obsBySlot.has(CORNER_POS[q].join(","))) slotList.push({pos:CORNER_POS[q],obs:[],isC:true,idx:q});
-    for(let q=0;q<12;q++) if(!obsBySlot.has(EDGE_POS[q].join(","))) slotList.push({pos:EDGE_POS[q],obs:[],isC:false,idx:q});
-    slotList.sort((a,b)=>b.obs.length-a.obs.length);
-    const atC=new Array(8).fill(-1), atE=new Array(12).fill(-1);
-    const rotC=new Array(8), rotE=new Array(12);
-    const usedC=new Set(), usedE=new Set();
-    let result=null;
-    const bt=i=>{
-      if(result) return;
-      if(i===slotList.length){
-        if(permSign(atC)!==permSign(atE)) return;
-        // corner twist: where the piece's reference sticker sits among the
-        // three face normals of its current slot, cycled 0/1/2 — sums to 0 mod 3
-        let tw=0,fl=0;
-        for(let q=0;q<8;q++){
-          const u=CORNER_POS[q],p=atC[q];
-          const d=matVec(rotC[p],CORNER_REF[p]);
-          // cyclic order of the slot's three normals under the 120 deg twist
-          // about its diagonal; the cycle direction flips with sign(u0*u1*u2)
-          const ord=(u[0]*u[1]*u[2])<0
-            ? [[0,u[1],0],[u[0],0,0],[0,0,u[2]]]
-            : [[0,u[1],0],[0,0,u[2]],[u[0],0,0]];
-          tw+=ord.findIndex(n=>vecEq(d,n));
-        }
-        // edge flip: reference sticker off its slot's reference face — sums to 0 mod 2
-        for(let q=0;q<12;q++){
-          fl+=vecEq(matVec(rotE[atE[q]],E_REF[atE[q]]),E_REF[q])?0:1;
-        }
-        if(tw%3!==0||fl%2!==0) return;
-        result={atC:atC.slice(),atE:atE.slice(),rotC:rotC.map(m=>m.map(r=>r.slice())),rotE:rotE.map(m=>m.map(r=>r.slice()))};
-        return;
-      }
-      const s=slotList[i];
-      const homes=s.isC?CORNER_POS:EDGE_POS;
-      const faces=slotFacesOf(s.pos);
-      for(let p=0;p<homes.length;p++){
-        if(s.isC?usedC.has(p):usedE.has(p)) continue;
-        const hm=homeMap(homes[p]);
-        const hmKeys=Object.keys(hm).map(k=>k.split(",").map(Number));
-        const obsL=s.obs.map(o=>{ const k=Object.keys(hm).find(k=>hm[k]===o.c); return k?{W:o.W,d:k.split(",").map(Number)}:null; });
-        if(obsL.includes(null)) continue;
-        for(const R of ROT24){
-          if(!obsL.every(o=>vecEq(matVec(R,o.d),o.W))) continue;
-          if(!hmKeys.every(k=>faces.some(f=>vecEq(matVec(R,k),f)))) continue;
-          if(s.isC){ atC[s.idx]=p; rotC[p]=R; usedC.add(p); } else { atE[s.idx]=p; rotE[p]=R; usedE.add(p); }
-          bt(i+1);
-          if(result) return;
-          if(s.isC){ usedC.delete(p); atC[s.idx]=-1; } else { usedE.delete(p); atE[s.idx]=-1; }
-        }
-      }
-    };
-    bt(0);
-    if(result) return result;
-  }
-  return null;
-}
-function stateToCubies(st){
-  const put=(homePos,newPos,R)=>{
-    const c=cubies.find(c=>vecEq(c.home,homePos));
-    c.pos=newPos.slice(); c.rot=R.map(r=>r.slice()); applyTransform(c);
-  };
-  for(let q=0;q<8;q++) put(CORNER_POS[st.atC[q]],CORNER_POS[q],st.rotC[st.atC[q]]);
-  for(let q=0;q<12;q++) put(EDGE_POS[st.atE[q]],EDGE_POS[q],st.rotE[st.atE[q]]);
-}
-function applyPhotoState(){
-  const st=buildStateFromReads(photoReadings);
-  if(!st){
-    // keep the panel open so misreads can be tapped fixed and re-solved
-    const msg="That colour grid can't form a cube — tap squares to fix misreads, or Cancel and press Photo for a new one";
-    statusEl.classList.add("err");
-    statusEl.textContent=msg;
-    photoInst.textContent=msg;
-    return;
-  }
-  statusEl.classList.remove("err");
-  photoov.hidden=true;
-  stateToCubies(st);
-  doSolve();
-}
 
 // ================= solver: two-phase IDA* with pattern databases =================
 const CORNER_POS = [[1,-1,1],[-1,-1,1],[-1,-1,-1],[1,-1,-1],[1,1,1],[-1,1,1],[-1,1,-1],[1,1,-1]];
@@ -1045,6 +747,9 @@ async function buildTables(){
   await tick(); bfsPerm(dbE,TRANS_E,0,P2_MOVES);
   tablesReady=true;
 }
+// built on first solve, not on load: the BFS chunks block the main thread,
+// so building at load made the page feel frozen and unclickable
+function ensureTables(){ if(!tablesPromise) tablesPromise=buildTables(); return tablesPromise; }
 
 // ---------- generic IDA* ----------
 // moves: optional list of GEN indices to branch on (default: all 18).
@@ -1188,7 +893,7 @@ async function run(){
   await sleep(300);
   if(!tablesReady){
     statusEl.textContent="Preparing solver tables…";
-    await tablesPromise;
+    await ensureTables();
   }
   statusEl.textContent="Solving…";
   stepsEl.textContent="";
@@ -1222,8 +927,8 @@ window.__rubiks={cubies,applyMoveInstant,randomScramble,solveCube,
     if(nz<2) return true; // center: outward-axis spin doesn't matter
     return c.rot[0][0]===1&&c.rot[1][1]===1&&c.rot[2][2]===1;
   }),
-  get tablesReady(){ return tablesReady; }};
-tablesPromise=buildTables();
+  get tablesReady(){ return tablesReady; },
+  ensureTables};
 </script>
 </body>
 </html>

@@ -12,7 +12,6 @@ Open `index.html` in a browser — no server, no dependencies.
 
 - **Scramble & solve** — 20-move random scramble; a two-phase IDA* solver (phase-2 restricted to the 10-move subgroup, exact permutation PDBs) solves any state, with live progress (moves left, stickers correct, faces done).
 - **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button highlights that layer, and if the layer is on the far side of your current view the cube goes x-ray so you can see the face you're about to turn.
-- **Photo solve** — click the 4 corners of each of the 3 visible faces; the sampler reads the stickers (handles tilt, shadow and perspective), shows you a confirmation grid you can tap to fix, then solves.
 - **Move tape** — kept after solving, split into labelled scramble/solve sections.
 - **Drag to rotate** the view; Reset restores the default view.
 
@@ -29,8 +28,6 @@ Playwright-based checks (`node tests/<name>.js`); they open `index.html` from th
 | `rubiks-sections.js` | move-tape sections |
 | `rubiks-steps-check.js` | live solve steps |
 | `rubiks-hover-check.js` / `rubiks-xray-check.js` | hover highlight + x-ray |
-| `rubiks-photo-flow.js` | photo solve end-to-end on a synthetic photo |
-| `rubiks-hisphoto.js` | photo solve on a real tilted photo |
 
 ## Solver experiment
 

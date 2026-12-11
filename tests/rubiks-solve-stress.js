@@ -6,6 +6,7 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
   const t0 = Date.now();
+  await page.evaluate(() => window.__rubiks.ensureTables());
   await page.waitForFunction(() => window.__rubiks && window.__rubiks.tablesReady, null, { timeout: 120000 });
   const tableMs = Date.now() - t0;
   const res = await page.evaluate(() => {
