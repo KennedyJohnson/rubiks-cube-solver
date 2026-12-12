@@ -22,7 +22,7 @@
     min-height:100%; overflow-x:hidden;
     -webkit-user-select:none; user-select:none;
   }
-  header{ text-align:center; margin-top:28px; }
+  header{ text-align:center; margin-top:16px; }
   h1{ font-size:30px; font-weight:650; letter-spacing:.3px; }
   header p{ color:var(--muted); font-size:17px; margin-top:4px; }
 
@@ -83,7 +83,17 @@
       0 0 10px rgba(0,0,0,.25);
   }
 
-  .controls{ display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:14px; }
+  .controls{ display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:8px; }
+  /* wide screens: cube and controls side by side so the page fits one screen */
+  .stage,.foot{ display:flex; flex-direction:column; align-items:center; }
+  @media (min-width:980px){
+    body{ display:grid; grid-template-columns:auto auto; column-gap:48px;
+      justify-content:center; align-items:start; }
+    header{ grid-column:1/3; }
+    .stage{ grid-column:1; grid-row:2; }
+    .controls{ grid-column:2; grid-row:2; }
+    .foot{ grid-column:1/3; grid-row:3; }
+  }
   #go{
     font:inherit; font-size:21px; font-weight:650; color:#fff;
     background:linear-gradient(160deg,var(--accent),var(--accent2));
@@ -128,10 +138,10 @@
   .movepad button:active:not(:disabled){ transform:scale(.94); }
   .movepad button:disabled{ opacity:.4; cursor:default; }
 
-  .tape{ display:flex; flex-direction:column; gap:6px; align-items:center; max-width:92vw; min-height:24px; margin-top:2px; }
+  .tape{ display:flex; flex-direction:column; gap:6px; align-items:center; max-width:92vw; min-height:18px; }
   .trow{ display:flex; flex-wrap:wrap; gap:5px; justify-content:center; align-items:center; }
   .steps{
-    min-height:22px; margin-top:6px; font-size:18px; color:var(--muted);
+    min-height:18px; font-size:18px; color:var(--muted);
     font-variant-numeric:tabular-nums; transition:color .2s;
   }
   .steps.mile{ color:#5ad06e; font-weight:600; }
@@ -143,7 +153,7 @@
   }
   .tape span.now{ background:var(--accent); color:#fff; transform:scale(1.12); }
   .tape span.lbl{ background:none; color:var(--muted); min-width:0; padding:0 6px 0 0; font-size:15px; }
-  .backwrap{ text-align:center; margin:14px 0 4px; }
+  .backwrap{ text-align:center; margin:8px 0 2px; }
   .backlink{ display:inline-block; padding:10px 22px; border:1px solid #2a3242; border-radius:10px;
     background:#161c28; color:var(--ink); font-size:17px; font-weight:600; text-decoration:none; }
   .backlink:hover{ border-color:#3a4356; color:#fff; }
@@ -161,11 +171,13 @@
   <p>scramble by hand or at random; a two-phase search solves any state</p>
 </header>
 
-<div class="scene" id="scene">
-  <div class="cube" id="cube"></div>
+<div class="stage">
+  <div class="scene" id="scene">
+    <div class="cube" id="cube"></div>
+  </div>
+  <div class="shadow"></div>
+  <div class="net" id="net" aria-label="all six faces unfolded"></div>
 </div>
-<div class="shadow"></div>
-<div class="net" id="net" aria-label="all six faces unfolded"></div>
 
 <div class="controls">
   <button id="go">Scramble &amp; Solve</button>
@@ -179,6 +191,7 @@
   <div class="tape" id="tape"></div>
   <div class="steps" id="steps" aria-live="polite"></div>
 </div>
+<div class="foot">
 <div class="backwrap"><a class="backlink" href="https://kennedyjohnson.github.io/" target="_blank" rel="noopener">&#8592; Back to my portfolio</a></div>
 <p class="hint">drag the cube to rotate the view · turns use standard face notation</p>
 <p class="key"><b>R</b> = Right · <b>L</b> = Left · <b>U</b> = Up · <b>D</b> = Down · <b>F</b> = Front · <b>B</b> = Back · <b>R'</b> = counter-clockwise · <b>R2</b> = 180°</p>
@@ -190,6 +203,7 @@
   <a href="https://rubiks-cube-solver.com/">rubiks-cube-solver.com</a>.
   Solution lengths from 1,000 random 20-move scrambles:
   <a href="experiments/histogram/rubiks-hist.png" target="_blank" rel="noopener">histogram</a>.</p>
+</div>
 
 <script>
 "use strict";
