@@ -6,33 +6,55 @@
 <title>Rubik's Cube — Scramble &amp; Solve</title>
 <style>
   :root{
-    --bg1:#0c1018; --bg2:#161d2b;
-    --ink:#e8ecf3; --muted:#8b94a7;
+    --bg1:#080b12; --bg2:#141c2a;
+    --ink:#e9edf5; --muted:#8b94a7; --dim:#5f6a80;
     --accent:#ff8a1e; --accent2:#ff5f1f;
+    --line:rgba(255,255,255,.08);
     --c-w:#f7f9fb; --c-y:#ffd60a; --c-o:#ff8b00;
     --c-r:#e23127; --c-g:#21ba45; --c-b:#2e6fe8;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
-  html,body{height:100%;}
+  html{ height:100%; background:var(--bg1); }
   body{
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    background:radial-gradient(1200px 800px at 50% 20%, var(--bg2), var(--bg1) 70%);
+    /* fixed + no-repeat: a scrolling page would otherwise reveal a second
+       tile of the gradient below the first viewport height */
+    background:
+      radial-gradient(880px 560px at 50% -12%, rgba(255,130,40,.13), transparent 62%) no-repeat fixed,
+      radial-gradient(1100px 820px at 50% 22%, var(--bg2), var(--bg1) 74%) no-repeat fixed;
     color:var(--ink);
-    display:flex; flex-direction:column; align-items:center;
+    display:grid; grid-template-rows:1fr auto; justify-items:center;
+    /* min-height, not height: the gradient is painted over the body box, so a
+       fixed-height body leaves a seam where the content outgrows the viewport */
     min-height:100%; overflow-x:hidden;
     -webkit-user-select:none; user-select:none;
   }
-  header{ text-align:center; margin-top:16px; }
-  h1{ font-size:30px; font-weight:650; letter-spacing:.3px; }
-  header p{ color:var(--muted); font-size:17px; margin-top:4px; }
+  /* content block centred in the space above the footer; footer pinned to the
+     bottom. The 1fr row never shrinks below its content, so tall pages scroll */
+  .wrap{
+    align-self:center; display:flex; flex-direction:column; align-items:center;
+    width:100%; padding-bottom:8px;
+  }
+  header{ text-align:center; padding:22px 16px 0; }
+  h1{ font-size:27px; font-weight:650; letter-spacing:.2px; }
+  header p{ color:var(--muted); font-size:15px; margin-top:5px; }
 
+  /* board: the cube sits right beside the controls, so a hovered button is
+     a glance away from the layer it turns */
+  .board{
+    display:grid; grid-template-columns:auto 322px; gap:12px;
+    align-items:center; justify-content:center;
+    margin-top:14px; padding:0 16px;
+  }
+  .stage{ display:flex; flex-direction:column; align-items:center; }
   .scene{
-    /* fixed height sized to the cube's projected bounds (~345px at any rotation):
+    /* fixed height sized to the cube's projected bounds (~350px at any rotation):
        a vh-based height collapses below the cube on short viewports and lets it
        spill over the header and controls; flex:none stops the body flex shrinking it */
-    position:relative; width:min(92vw,460px); height:360px; flex:none;
+    position:relative; width:min(94vw,372px); height:376px; flex:none;
     display:flex; align-items:center; justify-content:center;
-    perspective:1300px; touch-action:none; cursor:grab; margin-top:6px;
+    perspective:1300px; touch-action:none; cursor:grab;
+    background:radial-gradient(closest-side, rgba(255,150,60,.07), transparent 74%);
   }
   .scene:active{ cursor:grabbing; }
   .cube{ position:relative; width:0; height:0; transform-style:preserve-3d; }
@@ -47,26 +69,31 @@
     backface-visibility:hidden;
   }
   .face.st{
-    border-radius:16%;
+    border-radius:17%;
     box-shadow:
-      inset 0 2px 3px rgba(255,255,255,.35),
-      inset 0 -4px 8px rgba(0,0,0,.22),
-      0 0 10px rgba(0,0,0,.25);
+      inset 0 2px 3px rgba(255,255,255,.38),
+      inset 0 -5px 9px rgba(0,0,0,.24),
+      0 0 8px rgba(0,0,0,.35);
   }
   .face{ transition:opacity .18s; }
+  /* hover lights every sticker on the layer the button turns: the outward
+     face plus the columns it drags around the other four faces */
   .face.hl{
-    box-shadow:inset 0 0 0 3px rgba(255,255,255,.95), 0 0 16px rgba(255,255,255,.45);
-    filter:brightness(1.25);
+    box-shadow:
+      inset 0 0 0 2px rgba(255,255,255,.92),
+      inset 0 0 0 6px rgba(255,138,30,.92),
+      0 0 18px 2px rgba(255,138,30,.5);
+    filter:brightness(1.16);
   }
-  /* x-ray: hovering a turn button for a face you can't see makes the whole
-     cube translucent; the turned layer stays solid and shows through even
+  /* x-ray: hovering a turn button for a face you can't see makes the rest of
+     the cube translucent; the turned layer stays solid and shows through even
      when its stickers face away from the camera */
   .cube.xray .face{ opacity:.22; }
   .cube.xray .face.hl{ opacity:1; backface-visibility:visible; }
   .shadow{
-    width:230px; height:34px; border-radius:50%;
+    width:220px; height:32px; border-radius:50%;
     background:radial-gradient(closest-side, rgba(0,0,0,.55), transparent 75%);
-    margin-top:-16px; filter:blur(2px);
+    margin-top:-18px; filter:blur(2px);
   }
   /* flat mode: the cube unfolded into a cross net, all six faces at once */
   .net{
@@ -81,51 +108,72 @@
       inset 0 2px 3px rgba(255,255,255,.35),
       inset 0 -4px 8px rgba(0,0,0,.22),
       0 0 10px rgba(0,0,0,.25);
+    transition:box-shadow .15s;
+  }
+  .net .nc.hl{
+    box-shadow:
+      inset 0 0 0 2px rgba(255,255,255,.92),
+      inset 0 0 0 6px rgba(255,138,30,.92),
+      0 0 16px 2px rgba(255,138,30,.45);
   }
 
-  .controls{ display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:8px; }
-  /* wide screens: cube and controls side by side so the page fits one screen */
-  .stage,.foot{ display:flex; flex-direction:column; align-items:center; }
-  @media (min-width:980px){
-    body{ display:grid; grid-template-columns:auto auto; column-gap:48px;
-      justify-content:center; align-items:start; }
-    header{ grid-column:1/3; }
-    .stage{ grid-column:1; grid-row:2; }
-    .controls{ grid-column:2; grid-row:2; }
-    .foot{ grid-column:1/3; grid-row:3; }
+  /* ---- controls card ---- */
+  .controls{
+    width:322px; display:flex; flex-direction:column; gap:10px;
+    padding:14px; border-radius:18px;
+    background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+    border:1px solid var(--line);
+    box-shadow:0 26px 60px -30px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
   }
   #go{
-    font:inherit; font-size:21px; font-weight:650; color:#fff;
+    font:inherit; font-size:18px; font-weight:650; color:#fff; width:100%;
     background:linear-gradient(160deg,var(--accent),var(--accent2));
-    border:0; border-radius:14px; padding:13px 34px; cursor:pointer;
-    box-shadow:0 6px 20px rgba(255,110,20,.35), inset 0 1px 0 rgba(255,255,255,.35);
+    border:0; border-radius:12px; padding:12px 18px; cursor:pointer;
+    box-shadow:0 10px 24px -8px rgba(255,110,20,.65), inset 0 1px 0 rgba(255,255,255,.35);
     transition:transform .12s ease, box-shadow .12s ease, filter .12s ease;
   }
-  #go:hover:not(:disabled){ transform:translateY(-1px); box-shadow:0 9px 26px rgba(255,110,20,.45), inset 0 1px 0 rgba(255,255,255,.35); }
-  #go:active:not(:disabled){ transform:translateY(1px) scale(.98); }
+  #go:hover:not(:disabled){ transform:translateY(-1px); box-shadow:0 14px 30px -8px rgba(255,110,20,.75), inset 0 1px 0 rgba(255,255,255,.35); }
+  #go:active:not(:disabled){ transform:translateY(1px) scale(.99); }
   #go:disabled{ filter:grayscale(.55) brightness(.75); cursor:default; }
-  #status{ font-size:19px; color:var(--muted); min-height:24px; }
+  .row{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chip{
+    font:inherit; font-size:14px; font-weight:600; color:var(--ink);
+    background:#141b28; border:1px solid #263043; border-radius:10px;
+    padding:9px 0; cursor:pointer;
+    transition:background .12s, border-color .12s, transform .12s;
+  }
+  .chip:hover:not(:disabled){ background:#1c2534; border-color:#344056; }
+  .chip:active:not(:disabled){ transform:scale(.97); }
+  .chip:disabled{ opacity:.45; cursor:default; }
+  #status{ font-size:14px; color:var(--muted); min-height:20px; text-align:center; line-height:1.4; }
   #status.done{ color:#5ad06e; font-weight:600; }
   #status.err{ color:#e2836b; }
 
-  .row{ display:flex; gap:8px; }
-  .chip{
-    font:inherit; font-size:17px; font-weight:600; color:var(--ink);
-    background:#1c2333; border:1px solid #2a3347; border-radius:10px;
-    padding:8px 18px; cursor:pointer;
+  .pad{ display:flex; flex-direction:column; gap:8px; padding-top:2px; }
+  .padhead{
+    font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--dim);
   }
-  .chip:hover:not(:disabled){ background:#232c40; }
-  .chip:active:not(:disabled){ transform:scale(.97); }
-  .chip:disabled{ opacity:.45; cursor:default; }
-  .movepad{ display:grid; grid-template-columns:64px repeat(3,64px); gap:6px; margin-top:2px; align-items:center; }
-  .movepad .flabel{ font-size:17px; color:var(--muted); text-align:right; padding-right:6px; }
+  .movepad{ display:grid; grid-template-columns:1fr 1fr; gap:9px 10px; }
+  .mp-face{ display:flex; flex-direction:column; gap:5px; }
+  .mp-label{ display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); cursor:default; }
+  .mp-label i{
+    width:8px; height:8px; border-radius:3px; flex:none;
+    background:var(--fc); box-shadow:0 0 10px -1px var(--fc);
+  }
+  .mp-btns{ display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
   .movepad button{
-    font:600 17px/1 ui-monospace,Menlo,Consolas,monospace; color:#9aa5bb;
-    background:#161d2b; border:1px solid #2a3347; border-radius:9px;
-    padding:12px 0; cursor:pointer;
-    transition:background .12s, color .12s, transform .12s;
+    font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; color:#9aa5bb;
+    background:#121926; border:1px solid #242e40; border-radius:8px;
+    padding:8px 0; cursor:pointer;
+    transition:background .12s, color .12s, border-color .12s, transform .12s;
   }
-  .movepad button:hover:not(:disabled){ color:#fff; background:#232c40; border-color:#3a4661; }
+  .movepad button:hover:not(:disabled){
+    color:#fff; border-color:var(--fc);
+    background:color-mix(in srgb, var(--fc) 16%, #121926);
+  }
+  .movepad button:active:not(:disabled){ transform:scale(.94); }
+  .movepad button:disabled{ opacity:.4; cursor:default; }
   .turnarrow{
     position:absolute; left:0; top:0; width:84px; height:84px; display:none;
     transform:translate(-50%,-50%); z-index:3;
@@ -135,65 +183,97 @@
   .turnarrow.on{ display:block; }
   .turnarrow svg{ width:100%; height:100%; display:block; }
   .turnarrow span{ display:block; width:100%; height:100%; }
-  .movepad button:active:not(:disabled){ transform:scale(.94); }
-  .movepad button:disabled{ opacity:.4; cursor:default; }
 
-  .tape{ display:flex; flex-direction:column; gap:6px; align-items:center; max-width:92vw; min-height:18px; }
+  /* ---- move tape + live solve readout ---- */
+  .readout{
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    width:min(96vw,780px); padding:14px 16px 0;
+  }
+  .tape{ display:flex; flex-direction:column; gap:6px; align-items:center; min-height:0; }
   .trow{ display:flex; flex-wrap:wrap; gap:5px; justify-content:center; align-items:center; }
   .steps{
-    min-height:18px; font-size:18px; color:var(--muted);
+    min-height:18px; font-size:14px; color:var(--muted); text-align:center;
     font-variant-numeric:tabular-nums; transition:color .2s;
   }
   .steps.mile{ color:#5ad06e; font-weight:600; }
   .tape span{
-    font:600 17px/26px ui-monospace,Menlo,Consolas,monospace;
-    min-width:30px; text-align:center; border-radius:6px;
-    background:#1c2333; color:#9aa5bb; padding:1px 5px;
+    font:600 14px/24px ui-monospace,Menlo,Consolas,monospace;
+    min-width:27px; text-align:center; border-radius:6px;
+    background:#151c29; color:#9aa5bb; padding:1px 5px;
     transition:background .15s, color .15s, transform .15s;
   }
-  .tape span.now{ background:var(--accent); color:#fff; transform:scale(1.12); }
-  .tape span.lbl{ background:none; color:var(--muted); min-width:0; padding:0 6px 0 0; font-size:15px; }
-  .backwrap{ text-align:center; margin:8px 0 2px; }
-  .backlink{ display:inline-block; padding:10px 22px; border:1px solid #2a3242; border-radius:10px;
-    background:#161c28; color:var(--ink); font-size:17px; font-weight:600; text-decoration:none; }
-  .backlink:hover{ border-color:#3a4356; color:#fff; }
-  .hint{ color:#5c6577; font-size:16px; margin:10px 0 4px; }
-  .key{ color:#5c6577; font-size:16px; margin:2px 0 4px; text-align:center; max-width:92vw; line-height:1.7; }
-  .key b{ color:#8b94a7; font-weight:600; font-family:ui-monospace,Menlo,Consolas,monospace; }
-  .src{ color:#5c6577; font-size:15px; margin:0 0 24px; text-align:center; max-width:92vw; line-height:1.5; }
-  .src a{ color:#7d8aa5; }
+  .tape span.now{ background:var(--accent); color:#fff; transform:scale(1.1); }
+  .tape span.lbl{ background:none; color:var(--dim); min-width:0; padding:0 6px 0 0; font-size:13px; }
+
+  .foot{ display:flex; flex-direction:column; align-items:center; padding:0 16px; }
+  .backwrap{ margin:16px 0 6px; }
+  .backlink{ display:inline-block; padding:9px 20px; border:1px solid var(--line); border-radius:10px;
+    background:rgba(255,255,255,.03); color:var(--ink); font-size:14px; font-weight:600; text-decoration:none; }
+  .backlink:hover{ border-color:rgba(255,255,255,.2); background:rgba(255,255,255,.06); }
+  .hint{ color:var(--dim); font-size:13px; margin:2px 0 4px; text-align:center; }
+  .key{ color:var(--dim); font-size:13px; margin:2px 0 4px; text-align:center; max-width:92vw; line-height:1.7; }
+  .key b{ color:var(--muted); font-weight:600; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .src{ color:#4c566b; font-size:12px; margin:2px 0 22px; text-align:center; max-width:min(94vw,880px); line-height:1.55; }
+  .src a{ color:#77839c; }
   .src a:hover{ color:var(--ink); }
+
+  /* narrow screens: stack the cube above the controls. Widths come from the
+     padded column (100%) instead of vw, so nothing can push past the edge */
+  @media (max-width:979px){
+    .board{ grid-template-columns:1fr; justify-items:center; gap:0; padding:0 12px; }
+    .stage{ width:100%; max-width:396px; }
+    .scene{ width:100%; }
+    .net{ width:100%; }
+    .controls{ width:100%; max-width:356px; margin-top:4px; }
+    .readout{ width:100%; padding:14px 12px 0; }
+  }
+  @media (max-width:420px){
+    header{ padding-top:18px; }
+    h1{ font-size:24px; }
+    header p{ font-size:14px; }
+  }
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
   <h1>Rubik's Cube</h1>
   <p>scramble by hand or at random; a two-phase search solves any state</p>
 </header>
 
-<div class="stage">
-  <div class="scene" id="scene">
-    <div class="cube" id="cube"></div>
+<main class="board">
+  <div class="stage">
+    <div class="scene" id="scene">
+      <div class="cube" id="cube"></div>
+    </div>
+    <div class="shadow"></div>
+    <div class="net" id="net" aria-label="all six faces unfolded"></div>
   </div>
-  <div class="shadow"></div>
-  <div class="net" id="net" aria-label="all six faces unfolded"></div>
-</div>
 
-<div class="controls">
-  <button id="go">Scramble &amp; Solve</button>
-  <div class="row">
-    <button id="solve" class="chip">Solve</button>
-    <button id="reset" class="chip">Reset</button>
-    <button id="flat" class="chip" aria-pressed="false">Flat</button>
-  </div>
-  <div id="status">Solved — scramble by hand or click above</div>
-  <div class="movepad" id="movepad" aria-label="face turns"></div>
+  <section class="controls">
+    <button id="go">Scramble &amp; Solve</button>
+    <div class="row">
+      <button id="solve" class="chip">Solve</button>
+      <button id="reset" class="chip">Reset</button>
+      <button id="flat" class="chip" aria-pressed="false">Flat</button>
+    </div>
+    <div id="status">Solved — turn a face or click above</div>
+    <div class="pad">
+      <div class="padhead">Turn a face</div>
+      <div class="movepad" id="movepad" aria-label="face turns"></div>
+    </div>
+  </section>
+</main>
+
+<div class="readout">
   <div class="tape" id="tape"></div>
   <div class="steps" id="steps" aria-live="polite"></div>
 </div>
+</div>
+
 <div class="foot">
 <div class="backwrap"><a class="backlink" href="https://kennedyjohnson.github.io/" target="_blank" rel="noopener">&#8592; Back to my portfolio</a></div>
-<p class="hint">drag the cube to rotate the view · turns use standard face notation</p>
+<p class="hint">drag the cube to rotate the view · hovering a turn button lights the layer it turns</p>
 <p class="key"><b>R</b> = Right · <b>L</b> = Left · <b>U</b> = Up · <b>D</b> = Down · <b>F</b> = Front · <b>B</b> = Back · <b>R'</b> = counter-clockwise · <b>R2</b> = 180°</p>
 <p class="src">Solver: two-phase IDA* with pattern databases (Kociemba); phase-2 adapted from
   <a href="https://github.com/cs0x7f/min2phase.js">min2phase.js</a> and
@@ -205,10 +285,11 @@
   <a href="experiments/histogram/rubiks-hist.png" target="_blank" rel="noopener">histogram</a>.</p>
 </div>
 
+
 <script>
 "use strict";
 // ---------- config ----------
-const SIZE = 66, SPACING = 70;           // cubie size and center-to-center spacing
+const SIZE = 76, SPACING = 80;           // cubie size and center-to-center spacing
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SCRAMBLE_DUR = REDUCED ? 1 : 170; // ms per move
 const SOLVE_DUR    = REDUCED ? 1 : 240;
@@ -472,9 +553,11 @@ function applyMoveInstant(move){
   }
 }
 
-// ---------- hover highlight: show which face a turn button acts on ----------
+// ---------- hover highlight: show which layer a turn button turns ----------
 // face-div order in each cubie, with the local normal they point along
 const FACE_DIR=[[0,-1,0],[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]];
+// the layer currently lit, so the flat net can show the same band
+let hlLayer=null;
 // is this layer's outward face pointing at the camera in the current view?
 // (same rotation as applyView: rotateX(rx) then rotateY(ry); camera looks
 // down -z, so a face with screen-z <= 0 faces away)
@@ -484,20 +567,17 @@ function faceVisible(axis,layer){
   const z=n[1]*Math.sin(rx) + (-n[0]*Math.sin(ry)+n[2]*Math.cos(ry))*Math.cos(rx);
   return z>0.02;
 }
+// every sticker on the turned layer lights up: the outward face plus the
+// column each of the other four faces gives up, so the whole band reads
 function setHighlight(axis,layer,on){
+  hlLayer = on ? {axis,layer} : null;
   for(const c of cubies){
-    if(c.pos[axis]!==layer) continue;   // cubies in the turned layer
-    for(let i=0;i<6;i++){
-      const d=FACE_DIR[i], r=c.rot;
-      // world normal of this face; the outward one faces the layer side
-      const w0=r[0][0]*d[0]+r[0][1]*d[1]+r[0][2]*d[2];
-      const w1=r[1][0]*d[0]+r[1][1]*d[1]+r[1][2]*d[2];
-      const w2=r[2][0]*d[0]+r[2][1]*d[1]+r[2][2]*d[2];
-      const a=[w0,w1,w2]; a[axis]===layer && c.faces[i].classList.toggle("hl",on);
-    }
+    const lit = on && c.pos[axis]===layer;
+    for(const f of c.faces) if(f.dataset.c) f.classList.toggle("hl",lit);
   }
   // see through the cube when the layer being turned is on the far side
   cubeEl.classList.toggle("xray", on && !faceVisible(axis,layer));
+  if(flatOn) updateNet();
 }
 
 // ---------- hover arrow: the direction the highlighted layer turns ----------
@@ -578,15 +658,18 @@ const NET_POS={
 };
 let flatOn=false;
 function updateNet(){
-  for(const d of NET_CELLS.values()) d.style.background="";
+  for(const d of NET_CELLS.values()){ d.style.background=""; d.classList.remove("hl"); }
   for(const c of cubies){
+    const lit = hlLayer && c.pos[hlLayer.axis]===hlLayer.layer;
     for(let i=0;i<6;i++){
       const f=c.faces[i];
       if(!f.dataset.c) continue;          // inner face, no sticker
       const w=matVec(c.rot,FACE_DIR[i]);  // world normal of the sticker
       const axis=w[0]?0:w[1]?1:2;
       const at=NET_POS[axis+","+w[axis]](c.pos);
-      netCell(at[1]*12+at[0]).style.background=COLOR[f.dataset.c];
+      const d=netCell(at[1]*12+at[0]);
+      d.style.background=COLOR[f.dataset.c];
+      if(lit) d.classList.add("hl");
     }
   }
 }
@@ -603,11 +686,20 @@ const solveBtn=document.getElementById("solve");
 const resetBtn=document.getElementById("reset");
 const movepadEl=document.getElementById("movepad");
 const MOVE_BTNS=[];
+// one block per face: a colour dot + face name, then the CW / CCW / 180 buttons
+const FACE_COLOR={R:"r",L:"o",U:"w",D:"y",F:"g",B:"b"};
 for(const name of FACE_NAMES){
-  const lbl=document.createElement("div");
-  lbl.className="flabel";
-  lbl.textContent=FACE_LABEL[name];
-  movepadEl.appendChild(lbl);
+  const block=document.createElement("div");
+  block.className="mp-face";
+  block.style.setProperty("--fc",COLOR[FACE_COLOR[name]]);
+  const lbl=document.createElement("span");
+  lbl.className="mp-label";
+  lbl.innerHTML="<i></i>"+FACE_LABEL[name];
+  // hovering the label lights the layer too, without guessing a direction
+  lbl.addEventListener("pointerenter",()=>setHighlight(FACES[name].axis,FACES[name].layer,true));
+  lbl.addEventListener("pointerleave",()=>setHighlight(FACES[name].axis,FACES[name].layer,false));
+  const btns=document.createElement("div");
+  btns.className="mp-btns";
   for(const suf of ["","'","2"]){
     const mv=parseMove(name+suf);
     const b=document.createElement("button");
@@ -615,9 +707,12 @@ for(const name of FACE_NAMES){
     b.addEventListener("click",()=>manualMove(mv));
     for(const ev of ["pointerenter","focus"]) b.addEventListener(ev,()=>{ setHighlight(mv.axis,mv.layer,true); showTurnArrow(mv); });
     for(const ev of ["pointerleave","blur"])  b.addEventListener(ev,()=>{ setHighlight(mv.axis,mv.layer,false); hideTurnArrow(); });
-    movepadEl.appendChild(b);
+    btns.appendChild(b);
     MOVE_BTNS.push(b);
   }
+  block.appendChild(lbl);
+  block.appendChild(btns);
+  movepadEl.appendChild(block);
 }
 let userMoves=[];
 let busy=false;

@@ -6,11 +6,9 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
   await page.waitForSelector('#movepad button');
-  const btns = await page.$$eval('#movepad button', bs => bs.map(b => b.textContent));
-  const idx = n => btns.indexOf(n);
   const res = {};
   for (const name of ['R', "B'", 'U', 'D2', 'F']) {
-    await page.hover(`#movepad button:nth-of-type(${idx(name) + 1})`);
+    await page.hover(`#movepad button:text-is("${name}")`);
     await page.waitForTimeout(300);
     res[name] = await page.evaluate(() => ({
       xray: document.querySelector('.cube').classList.contains('xray'),
@@ -24,7 +22,7 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
   await page.mouse.move(640, 240); await page.mouse.down();
   await page.mouse.move(940, 240, { steps: 10 }); await page.mouse.up();
   await page.waitForTimeout(200);
-  await page.hover(`#movepad button:nth-of-type(${idx("B'") + 1})`);
+  await page.hover(`#movepad button:text-is("B'")`);
   await page.waitForTimeout(300);
   res['B-after-drag'] = await page.evaluate(() => document.querySelector('.cube').classList.contains('xray'));
   console.log(JSON.stringify({ errors, res }, null, 1));
