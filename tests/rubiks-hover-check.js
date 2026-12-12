@@ -11,9 +11,18 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
     await page.locator('#movepad button', { hasText: new RegExp('^' + tok + '$') }).hover();
     return count();
   };
+  // the whole layer lights up: 9 on the outward face + 12 around the sides
   const cR = await hover("R");
   await page.screenshot({ path: '/tmp/opencode/rubiks-hover-R.png' });
+  // every lit sticker must belong to a cubie in the turned layer
+  const inLayer = (axis, layer) => page.evaluate(([a, l]) => {
+    const owner = f => window.__rubiks.cubies.find(c => c.el.contains(f));
+    const hl = [...document.querySelectorAll('.face.hl')];
+    return { n: hl.length, ok: hl.length > 0 && hl.every(f => owner(f) && owner(f).pos[a] === l) };
+  }, [axis, layer]);
+  const rLayer = await inLayer(0, 1);
   const cU = await hover("U'");
+  const uLayer = await inLayer(1, -1);
   await page.screenshot({ path: '/tmp/opencode/rubiks-hover-U.png' });
   await page.mouse.move(640, 60);
   const cNone = await count();
@@ -21,6 +30,17 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
   await page.evaluate(() => [...document.querySelectorAll('#movepad button')].find(b => b.textContent === 'R').click());
   await page.waitForFunction(() => !document.getElementById('reset').disabled, null, { timeout: 30000 });
   const cRafter = await hover("R2");
+  const afterLayer = await inLayer(0, 1);
+  // the flat net lights the same band
+  await page.mouse.move(640, 60);
+  await page.click('#flat');
+  await page.waitForTimeout(200);
+  await hover("R");
+  const cNet = await page.evaluate(() => document.querySelectorAll('.net .nc.hl').length);
+  await page.screenshot({ path: '/tmp/opencode/rubiks-hover-flat.png' });
+  await page.mouse.move(640, 60);
+  const netNone = await page.evaluate(() => document.querySelectorAll('.net .nc.hl').length);
+  await page.click('#flat');
   // every turn button shows an arrow inside the cube scene; leaving hides it
   const arrowBad = [];
   const nBtn = await page.locator('#movepad button').count();
@@ -39,8 +59,9 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
   await page.mouse.move(640, 60);
   await page.waitForTimeout(60);
   const arrowHidden = await page.evaluate(() => !document.querySelector('.turnarrow').classList.contains('on'));
-  console.log(JSON.stringify({ errors, cR, cU, cNone, cRafter, arrowBad, arrowHidden }));
+  console.log(JSON.stringify({ errors, cR, cU, cNone, cRafter, rLayer, uLayer, afterLayer, cNet, netNone, arrowBad, arrowHidden }));
   await browser.close();
-  process.exit(errors.length === 0 && cR === 9 && cU === 9 && cNone === 0 && cRafter === 9 &&
+  process.exit(errors.length === 0 && cR === 21 && cU === 21 && cNone === 0 && cRafter === 21 &&
+    rLayer.ok && uLayer.ok && afterLayer.ok && cNet === 21 && netNone === 0 &&
     arrowBad.length === 0 && arrowHidden ? 0 : 1);
 })();

@@ -11,7 +11,7 @@ Open `index.html` in a browser — no server, no dependencies.
 ## What it does
 
 - **Scramble & solve** — 20-move random scramble; a two-phase IDA* solver (phase-2 restricted to the 10-move subgroup, exact permutation PDBs) solves any state, with live progress (moves left, stickers correct, faces done).
-- **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button highlights that layer, and if the layer is on the far side of your current view the cube goes x-ray so you can see the face you're about to turn.
+- **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button lights every sticker on the layer it turns (and the same band in the flat net), and if that layer is on the far side of your view the cube goes x-ray so you can see it.
 - **Move tape** — kept after solving, split into labelled scramble/solve sections with move counts.
 - **Drag to rotate** the view; Reset restores the default view.
 
