@@ -24,14 +24,20 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
       const s = document.querySelector('.scene').getBoundingClientRect();
       const h = document.querySelector('header').getBoundingClientRect();
       const c = document.querySelector('.controls').getBoundingClientRect();
-      return { cubes: res, scene:[Math.round(s.top),Math.round(s.bottom)], headerBottom:Math.round(h.bottom), ctrlTop:Math.round(c.top) };
+      const f = document.querySelector('.foot').getBoundingClientRect();
+      return { cubes: res, scene:[Math.round(s.top),Math.round(s.bottom)], headerBottom:Math.round(h.bottom), ctrlTop:Math.round(c.top), footTop:Math.round(f.top),
+        page:document.body.scrollHeight, vh:innerHeight };
     });
     const worstTop = Math.min(...r.cubes.map(c=>c[1]));
     const worstBot = Math.max(...r.cubes.map(c=>c[3]));
     const worstL = Math.min(...r.cubes.map(c=>c[0]));
     const worstR = Math.max(...r.cubes.map(c=>c[2]));
-    const ok = worstTop >= r.headerBottom && worstBot <= r.ctrlTop && worstL >= 0 && worstR <= vp.width;
-    out.push({vp:vp.width+'x'+vp.height, cube:[worstTop,worstBot,worstL,worstR], hdr:r.headerBottom, ctrl:r.ctrlTop, scene:r.scene, ok});
+    // wide layouts put the controls beside the cube and must fit one screen
+    const wide = vp.width >= 980;
+    const ok = worstTop >= r.headerBottom && worstL >= 0 && worstR <= vp.width &&
+      (wide ? worstBot <= r.footTop && (r.vh < 760 || r.page <= r.vh + 1)
+            : worstBot <= r.ctrlTop);
+    out.push({vp:vp.width+'x'+vp.height, cube:[worstTop,worstBot,worstL,worstR], hdr:r.headerBottom, ctrl:r.ctrlTop, foot:r.footTop, page:r.page, vh:r.vh, ok});
     await page.close();
   }
   console.log(JSON.stringify(out,null,1));
