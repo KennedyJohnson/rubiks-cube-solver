@@ -16,5 +16,7 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
   await page.screenshot({ path: '/tmp/opencode/rubiks-sections.png', clip: { x: 0, y: 560, width: 1280, height: 340 } });
   console.log(JSON.stringify({ errors, manualTape, labels, tape: tape.slice(0, 400) }));
   await browser.close();
-  process.exit(errors.length === 0 && labels.join(',') === 'scramble,solve' ? 0 : 1);
+  // labels read "scramble · 3" / "solve · 3": check the section names and counts
+  process.exit(errors.length === 0 && labels.length === 2 && /^scramble · 3$/.test(labels[0]) &&
+    /^solve · \d+$/.test(labels[1]) ? 0 : 1);
 })();

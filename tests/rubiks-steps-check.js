@@ -33,7 +33,7 @@ const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
   const solved2 = await page.evaluate(() => window.__rubiks.isSolved());
 
   console.log(JSON.stringify({ errors, hl, midSteps, finStatus, finSteps, solved, stepsAfterManual, solved2 }));
-  const ok = errors.length === 0 && solved && solved2 && hl.length === 9 && hl.every(c => c === 'r') &&
+  const ok = errors.length === 0 && solved && solved2 && hl.length === 21 && hl.filter(c => c === 'r').length === 9 &&
     /moves left/.test(midSteps) && stepsAfterManual === '' && /54\/54/.test(finSteps);
   console.log(ok ? 'PASS' : 'FAIL');
   await browser.close();
