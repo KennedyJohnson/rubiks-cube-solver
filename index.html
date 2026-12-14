@@ -419,7 +419,7 @@
 <div class="backwrap"><a class="backlink" href="https://kennedyjohnson.github.io/" target="_blank" rel="noopener">&#8592; Back to my portfolio</a></div>
 <p class="hint">drag the cube to rotate the view · hovering a turn button lights the layer it turns · 📷 Photo input reads a real cube from six photos</p>
 <p class="key"><b>R</b> = Right · <b>L</b> = Left · <b>U</b> = Up · <b>D</b> = Down · <b>F</b> = Front · <b>B</b> = Back · <b>R'</b> = counter-clockwise · <b>R2</b> = 180°</p>
-<p class="src">Solver: two-phase IDA* with pattern databases (Kociemba); phase-2 adapted from
+<p class="src">Solver: two-phase search with pattern databases (Kociemba); phase-2 adapted from
   <a href="https://github.com/cs0x7f/min2phase.js">min2phase.js</a>.
   Background: <a href="https://www.cube20.org/">cube20.org</a>,
   <a href="https://arxiv.org/html/2501.00144v1">A Demigod's Number for the Rubik's Cube</a>,
@@ -921,7 +921,7 @@ function doReset(){
 solveBtn.addEventListener("click",doSolve);
 resetBtn.addEventListener("click",doReset);
 
-// ================= solver: two-phase IDA* with pattern databases =================
+// ================= solver: two-phase search with pattern databases =================
 const CORNER_POS = [[1,-1,1],[-1,-1,1],[-1,-1,-1],[1,-1,-1],[1,1,1],[-1,1,1],[-1,1,-1],[1,1,-1]];
 const EDGE_POS = [[0,-1,1],[1,-1,0],[0,-1,-1],[-1,-1,0],[0,1,1],[1,1,0],[0,1,-1],[-1,1,0],[1,0,1],[1,0,-1],[-1,0,-1],[-1,0,1]];
 const S_SPACE=495, GS=494, C_SPACE=6561, E_SPACE=4096, PERM8=40320, NGEN=18;
@@ -1100,8 +1100,7 @@ const TRANS_E=GEN.map((g,gi)=>{
 // offline) the BFS below rebuilds them instead.
 let pruneC=new Uint8Array(C_SPACE*S_SPACE);
 let pruneE=new Uint8Array(E_SPACE*S_SPACE);
-let dbC=new Uint8Array(PERM8);
-let dbE=new Uint8Array(967680);
+let dbE=new Uint8Array(PERM8*24);
 let tablesReady=false;
 let tablesPromise=null;
 
@@ -1139,7 +1138,6 @@ async function buildTables(){
   await tick(); bfsPair(pruneE,E_TABLE,GS);
   // permutation PDBs are only used in phase 2, so build them over the 10
   // subgroup moves: tighter than the 18-move distances, still admissible.
-  await tick(); bfsPerm(dbC,TRANS_C,0,P2_MOVES);
   await tick(); bfsPerm(dbE,TRANS_E,0,P2_MOVES);
 }
 // the precomputed tables ship next to the page; fetching them beats seconds
@@ -1152,8 +1150,8 @@ async function fetchTables(){
       .pipeThrough(new DecompressionStream("gzip"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   };
-  const [pc,pe,dc,de]=await Promise.all(["pruneC","pruneE","dbC","dbE"].map(get));
-  pruneC=pc; pruneE=pe; dbC=dc; dbE=de;
+  const [pc,pe,de]=await Promise.all(["pruneC","pruneE","dbE"].map(get));
+  pruneC=pc; pruneE=pe; dbE=de;
 }
 // built on first solve, not on load: the BFS chunks block the main thread,
 // so building at load made the page feel frozen and unclickable
@@ -1163,48 +1161,14 @@ function ensureTables(){
   const src=served&&typeof DecompressionStream==="function"
     ? fetchTables().catch(()=>buildTables())
     : Promise.resolve().then(buildTables);
-  tablesPromise=src.then(()=>{ tablesReady=true; });
+  // the widened phase-1 tables and the phase-2 tables are derived from the
+  // pattern databases, so build them during prefetch, not inside the first solve
+  tablesPromise=src.then(()=>{ phase1Tables(); if(!p2t) p2t=buildP2Tables(); tablesReady=true; });
   return tablesPromise;
 }
 // warm the tables while the page sits idle so a first solve starts at once
 if(location.protocol==="http:"||location.protocol==="https:"){
   (window.requestIdleCallback||(f=>setTimeout(f,2500)))(()=>{ ensureTables(); });
-}
-
-// ---------- generic IDA* ----------
-// moves: optional list of GEN indices to branch on (default: all 18).
-function idaStar(start,hFn,goalFn,transFn,cap,moves){
-  const list=moves||null;
-  const path=[];
-  let bound=hFn(start);
-  let nodes=0;
-  const n=list?list.length:NGEN;
-  const dfs=(st,g,bound,last)=>{
-    if(goalFn(st)) return true;
-    const h=hFn(st);
-    if(g+h>bound) return g+h;
-    let min=Infinity;
-    for(let i=0;i<n;i++){
-      const m=list?list[i]:i;
-      // two consecutive moves on the same face combine into one, so no
-      // optimal solution ever has them back to back — skip them.
-      if(last>=0&&GEN[m].axis===GEN[last].axis&&GEN[m].layer===GEN[last].layer) continue;
-      if(++nodes>cap) throw new Error("node cap");
-      path.push(m);
-      const t=dfs(transFn(st,m),g+1,bound,m);
-      if(t===true) return true;   // keep the move on the path
-      path.pop();
-      if(t<min) min=t;
-    }
-    return min;
-  };
-  for(;;){
-    let r;
-    try{ r=dfs(start,0,bound,-1); }catch(e){ return null; }   // node cap hit
-    if(r===true) return path.slice();
-    bound=r;
-    if(bound>40) return null;
-  }
 }
 
 // ---------- solver state helpers ----------
@@ -1270,37 +1234,238 @@ function isSolvedState(st){
   for(let p=0;p<12;p++) if(st.atE[p]!==p) return false;
   return true;
 }
+// ---------- solver: two-phase search over total length ----------
+// Phase 1 walks every way of reaching the G2 subgroup (corner and edge
+// orientation solved, slice edges in the slice) up to the 12-move phase-1
+// diameter, and remembers the endpoints whose phase-1 length plus the phase-2
+// lower bound is smallest. Phase 2 then solves those endpoints cheapest-first,
+// each limited to one move better than the best total found so far, so the
+// running best prunes the rest of the list. The best total wins, which is what
+// keeps solutions near 20 moves instead of "first phase-1 hit plus any phase 2".
+const D1CAP=12;          // phase-1 diameter
+const KEEP=1500;         // endpoint candidates kept for phase 2
+const STAGE1_NODES=6000000, STAGE1_MS=350;   // first-solution search budget
+const ENUM_NODES=45000000, ENUM_MS=1400;     // endpoint enumeration budget
+const P2_NODES=3000000, P2_MS=1750;          // phase-2 refinement budget
+
+const FACE_OF=new Uint8Array(NGEN);
+for(let i=0;i<NGEN;i++) FACE_OF[i]=(i/3)|0;   // moves of one face are adjacent in GEN
+// successors per previous face (-1 for the first move): never two moves on the
+// same face, and commuting opposite faces only in ascending face order
+const ALLOW18=[], ALLOW10=[];
+for(let pf=-1;pf<6;pf++){
+  const a=[],b=[];
+  for(let m=0;m<NGEN;m++){
+    const f=FACE_OF[m];
+    if(pf>=0&&(f===pf||((f>>1)===(pf>>1)&&f<pf))) continue;
+    a.push(m);
+  }
+  for(let i=0;i<P2_MOVES.length;i++){
+    const f=FACE_OF[P2_MOVES[i]];
+    if(pf>=0&&(f===pf||((f>>1)===(pf>>1)&&f<pf))) continue;
+    b.push(i);
+  }
+  ALLOW18.push(a); ALLOW10.push(b);
+}
+// phase-1 coordinate tables as typed arrays, and the pruning tables widened to
+// a 512 stride so indexing them is a shift: ~19M of these lookups per solve
+let p1C=null, p1E=null, p1S=null, prC=null, prE=null;
+function phase1Tables(){
+  if(p1C) return;
+  p1C=[]; p1E=[]; p1S=[];
+  for(let m=0;m<NGEN;m++){
+    p1C.push(Uint16Array.from(C_TABLE[m]));
+    p1E.push(Uint16Array.from(E_TABLE[m]));
+    p1S.push(Uint16Array.from(SLICE_TRANS[m]));
+  }
+  prC=new Uint8Array(C_SPACE*512);
+  for(let c=0;c<C_SPACE;c++) prC.set(pruneC.subarray(c*S_SPACE,c*S_SPACE+S_SPACE),c*512);
+  prE=new Uint8Array(E_SPACE*512);
+  for(let e=0;e<E_SPACE;e++) prE.set(pruneE.subarray(e*S_SPACE,e*S_SPACE+S_SPACE),e*512);
+}
+// Phase 2 runs on integers: corner permutation rank, UD-edge permutation rank
+// and slice permutation rank. A move is three lookups, and the heuristic is the
+// larger of two exact distances (corners+slice, UD edges+slice).
+let p2t=null;
+function buildP2Tables(){
+  const CT=[],ET=[],ST=[];
+  for(let k=0;k<P2_MOVES.length;k++){
+    const m=P2_MOVES[k], fC=TRANS_C[m], fE=TRANS_E[m];
+    const ct=new Uint16Array(PERM8), et=new Uint16Array(PERM8), st=new Uint8Array(24);
+    for(let i=0;i<PERM8;i++){ ct[i]=fC(i); et[i]=(fE(i*24)/24)|0; }
+    for(let s=0;s<24;s++) st[s]=fE(s)%24;
+    CT.push(ct); ET.push(et); ST.push(st);
+  }
+  const db=new Uint8Array(PERM8*24); db.fill(255);
+  const q=new Int32Array(PERM8*24);
+  let head=0,tail=0;
+  db[0]=0; q[tail++]=0;
+  while(head<tail){
+    const code=q[head++], c=(code/24)|0, s=code-c*24, d=db[code]+1;
+    for(let k=0;k<P2_MOVES.length;k++){
+      const nc=CT[k][c]*24+ST[k][s];
+      if(db[nc]===255){ db[nc]=d; q[tail++]=nc; }
+    }
+  }
+  return {CT,ET,ST,dbCS:db};
+}
+// one budget for the whole solve: node count plus a wall-clock guard
+const BUDGET={nodes:0,out:false,t0:0,nodeCap:0,msCap:0};
+function spent(){
+  return BUDGET.nodes>BUDGET.nodeCap||performance.now()-BUDGET.t0>BUDGET.msCap;
+}
+// Phase-2 IDA* from a G2 state: the move list when one exists within `limit`
+// moves, otherwise the next bound that has to be tried.
+function phase2(cr,er,sr,limit,lastFace){
+  const {CT,ET,ST,dbCS}=p2t;
+  const path=[];
+  const h0=Math.max(dbCS[cr*24+sr],dbE[er*24+sr]);
+  if(h0===0) return path;
+  if(h0>limit) return h0;
+  let bound=h0;
+  for(;;){
+    const dfs=(g,last,c,e,s)=>{
+      let min=Infinity;
+      const list=ALLOW10[last+1];
+      for(let i=0;i<list.length;i++){
+        const k=list[i], m=P2_MOVES[k];
+        const nc=CT[k][c], ne=ET[k][e], ns=ST[k][s];
+        const h=Math.max(dbCS[nc*24+ns],dbE[ne*24+ns]);
+        if(h===0){ path.push(m); return true; }
+        const t=g+1+h;
+        if(t>bound){ if(t<min) min=t; continue; }
+        if((++BUDGET.nodes&4095)===0&&spent()) return min;
+        path.push(m);
+        const r=dfs(g+1,FACE_OF[m],nc,ne,ns);
+        if(r===true) return true;
+        path.pop();
+        if(r<min) min=r;
+      }
+      return min;
+    };
+    const r=dfs(0,lastFace,cr,er,sr);
+    if(r===true) return path.slice();
+    if(!(r<=limit)) return r;
+    bound=r;
+    if(spent()) return Infinity;
+  }
+}
 function solveCube(){
   if(!tablesReady) return null;
-  const st=stateFromCubies();
-  if(isSolvedState(st)) return [];
-  const co=coordsOf(st);
-  // phase 1: corner orientation + edge orientation + slice-edge positions
-  const p1=idaStar({c:co.c,e:co.e,s:co.s},
-    s=>Math.max(pruneC[s.c*S_SPACE+s.s],pruneE[s.e*S_SPACE+s.s]),
-    s=>s.c===0&&s.e===0&&s.s===GS,
-    (s,m)=>({c:C_TABLE[m][s.c],e:E_TABLE[m][s.e],s:SLICE_TRANS[m][s.s]}),
-    window.__capP1||300000);
-  if(p1===null) return null;
-  const mid=cloneState(st); applyMoves(mid,p1);
-  // phase 2: only the 10 subgroup moves. They preserve corner orientation,
-  // edge orientation and slice, so the search is pure permutations and the
-  // phase-2 PDBs are the whole heuristic. With the slice solved, edges are
-  // constrained to S8 x S4 (pieces 0-7 in slots 0-7), so one exact PDB
-  // covers them all.
-  const p2=idaStar({atC:mid.atC.slice(),atE:mid.atE.slice()},
-    s=>Math.max(dbC[permRank(s.atC)],dbE[edgePermRank(s.atE)]),
-    s=>s.atC.every((p,i)=>p===i)&&s.atE.every((p,i)=>p===i),
-    (s,m)=>{
-      const nC=new Array(8), nE=new Array(12);
-      for(let q=0;q<8;q++) nC[CORNER_MAP[m][q]]=s.atC[q];
-      for(let q=0;q<12;q++) nE[EDGE_MAP[m][q]]=s.atE[q];
-      return {atC:nC,atE:nE};
-    },
-    window.__capP2||20000000,P2_MOVES);
-  if(p2===null) return null;
-  const all=p1.concat(p2);  const check=stateFromCubies(); applyMoves(check,all);
-  if(!isSolvedState(check)) return null;
+  phase1Tables();
+  if(!p2t) p2t=buildP2Tables();
+  BUDGET.nodes=0; BUDGET.out=false; BUDGET.t0=performance.now();
+  BUDGET.nodeCap=STAGE1_NODES; BUDGET.msCap=STAGE1_MS;
+  const st0=stateFromCubies();
+  if(isSolvedState(st0)) return [];
+  const co=coordsOf(st0);
+  const h1root=Math.max(prC[(co.c<<9)+co.s],prE[(co.e<<9)+co.s]);
+  const mv=new Int8Array(16);        // current phase-1 path, one move per depth
+  let len=0;
+  const permC=new Int8Array(8), permE=new Int8Array(12), tmpC=new Int8Array(8), tmpE=new Int8Array(12);
+  // phase-2 coordinates of the endpoint at the end of `mv`
+  const endpoint=()=>{
+    permC.set(st0.atC); permE.set(st0.atE);
+    for(let i=0;i<len;i++){
+      const m=mv[i], mc=CORNER_MAP[m], me=EDGE_MAP[m];
+      for(let q=0;q<8;q++) tmpC[mc[q]]=permC[q];
+      for(let q=0;q<12;q++) tmpE[me[q]]=permE[q];
+      permC.set(tmpC); permE.set(tmpE);
+    }
+    const ep=edgePermRank(permE);
+    return [permRank(permC),(ep/24)|0,ep%24];
+  };
+  // a first solution to fall back on: shallowest endpoint, phase 2 solved exactly
+  let bestSol=null, bestTotal=Infinity;
+  for(let d1=h1root;d1<=D1CAP&&!bestSol;d1++){
+    let hit=false;
+    const dfs=(c,e,s,g,last)=>{
+      if(hit) return;
+      if(c===0&&e===0&&s===GS){
+        len=g;
+        const [cr,er,sr]=endpoint();
+        const r=phase2(cr,er,sr,18,last);
+        if(Array.isArray(r)){ bestSol=Array.from(mv.subarray(0,g)).concat(r); bestTotal=g+r.length; }
+        hit=true; return;
+      }
+      if(g>=d1) return;
+      const list=ALLOW18[last+1];
+      for(let i=0;i<list.length;i++){
+        const m=list[i];
+        const nc=p1C[m][c], ne=p1E[m][e], ns=p1S[m][s];
+        if(g+1+Math.max(prC[(nc<<9)+ns],prE[(ne<<9)+ns])>d1) continue;
+        mv[g]=m;
+        dfs(nc,ne,ns,g+1,FACE_OF[m]);
+        if(hit) return;
+      }
+    };
+    dfs(co.c,co.e,co.s,0,-1);
+  }
+  BUDGET.nodeCap=ENUM_NODES; BUDGET.msCap=ENUM_MS;
+  // endpoint candidates, smallest possible total first
+  const cands=[], seen=new Map();
+  let worst=bestTotal;               // Infinity only if the fallback ran out of budget
+  const addCand=(d1,last,h2,cr,er,sr)=>{
+    const score=d1+h2;
+    if(score>=worst) return;
+    const cd={score,d1,last,cr,er,sr,moves:Array.from(mv.subarray(0,d1)),nextB:h2};
+    let i=cands.length;
+    while(i>0&&cands[i-1].score>score) i--;
+    cands.splice(i,0,cd);
+    if(cands.length>KEEP){ cands.pop(); worst=cands[cands.length-1].score; }
+  };
+  const visit=(g,last)=>{
+    len=g;
+    const [cr,er,sr]=endpoint();
+    const key=cr*(PERM8*24)+er*24+sr;
+    const was=seen.get(key);
+    if(was!==undefined&&was<=g) return;   // same endpoint, no shorter prefix
+    seen.set(key,g);
+    const h2=Math.max(p2t.dbCS[cr*24+sr],dbE[er*24+sr]);
+    if(g+h2<worst) addCand(g,last,h2,cr,er,sr);
+  };
+  // nodes visited here are never in G2: a child that ends phase 1 is recorded
+  // by its parent, so the deepest level costs no call
+  const dfsAll=(c,e,s,g,last)=>{
+    const g1=g+1, list=ALLOW18[last+1];
+    for(let i=0;i<list.length;i++){
+      const m=list[i];
+      const nc=p1C[m][c], ne=p1E[m][e], ns=p1S[m][s];
+      if(nc===0&&ne===0&&ns===GS){ mv[g]=m; visit(g1,FACE_OF[m]); }
+      else if(g1<D1CAP){
+        const nh=Math.max(prC[(nc<<9)+ns],prE[(ne<<9)+ns]);
+        if(g1+nh<=D1CAP){ mv[g]=m; dfsAll(nc,ne,ns,g1,FACE_OF[m]); }
+      }
+      if((++BUDGET.nodes&8191)===0&&spent()){ BUDGET.out=true; return; }
+    }
+  };
+  if(co.c===0&&co.e===0&&co.s===GS) visit(0,-1); else dfsAll(co.c,co.e,co.s,0,-1);
+  BUDGET.nodeCap=ENUM_NODES+P2_NODES; BUDGET.msCap=P2_MS; BUDGET.out=false;
+  // walk each endpoint's phase 2 in order of the total it could reach
+  if(!bestSol) bestTotal=30;
+  let minT=Infinity;
+  for(const cd of cands) if(cd.score<minT) minT=cd.score;
+  for(let T=minT;T<bestTotal&&!BUDGET.out;T++){
+    for(let i=0;i<cands.length;i++){
+      const cd=cands[i];
+      let guard=0;
+      while(cd.nextB<=T-cd.d1&&guard++<20){
+        const r=phase2(cd.cr,cd.er,cd.sr,cd.nextB,cd.last);
+        if(Array.isArray(r)){
+          const total=cd.d1+r.length;
+          if(total<bestTotal){ bestTotal=total; bestSol=cd.moves.concat(r); }
+          cd.nextB=99;
+        }else{
+          cd.nextB=r;
+        }
+        if(spent()){ BUDGET.out=true; break; }
+      }
+      if(BUDGET.out) break;
+    }
+  }
+  if(!bestSol) return null;
+  const all=bestSol, check=cloneState(st0); applyMoves(check,all);
+  if(!isSolvedState(check)) return null;      // never play a solution that does not solve
   return all.map(gi=>GEN[gi]);
 }
 
@@ -2055,7 +2220,8 @@ window.__rubiks={cubies,applyMoveInstant,randomScramble,solveCube,
     return c.rot[0][0]===1&&c.rot[1][1]===1&&c.rot[2][2]===1;
   }),
   get tablesReady(){ return tablesReady; },
-  get tables(){ return {pruneC,pruneE,dbC,dbE}; },
+  get tables(){ return {pruneC,pruneE,dbE}; },
+  get p2Tables(){ return p2t||(p2t=buildP2Tables()); },
   photo:{
     steps:PHOTO_STEPS, net:PHOTO_NET, cell:PHOTO_CELL, up:PHOTO_UP,
     facelets:photoFacelets, import:importFacelets, apply:photoApplyPlaced,
