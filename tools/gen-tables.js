@@ -7,9 +7,10 @@ const repo = path.join(__dirname, '..');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
+  page.on('pageerror', e => console.error('page error:', String(e)));
   await page.goto('file://' + path.join(repo, 'index.html'));
   await page.evaluate(() => window.__rubiks.ensureTables());
-  await page.waitForFunction(() => window.__rubiks.tablesReady, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__rubiks.tablesReady, null, { timeout: 300000 });
   const b64 = await page.evaluate(() => {
     const enc = (u8) => {
       let s = '';
@@ -17,7 +18,13 @@ const repo = path.join(__dirname, '..');
       return btoa(s);
     };
     const t = window.__rubiks.tables;
-    return { pruneC: enc(t.pruneC), pruneE: enc(t.pruneE), dbE: enc(t.dbE) };
+    // twist x flip ships 4-bit packed (two distances per byte), low nibble first
+    const pf = new Uint8Array((t.pruneF.length + 1) >> 1);
+    for (let i = 0; i < t.pruneF.length; i++) {
+      if (i & 1) pf[i >> 1] |= t.pruneF[i] << 4;
+      else pf[i >> 1] = t.pruneF[i] & 15;
+    }
+    return { pruneC: enc(t.pruneC), pruneE: enc(t.pruneE), pruneF: enc(pf), dbE: enc(t.dbE) };
   });
   await browser.close();
   fs.mkdirSync(path.join(repo, 'tables'), { recursive: true });
