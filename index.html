@@ -4,6 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rubik's Cube — Scramble &amp; Solve</title>
+<meta name="description" content="Scramble, turn, or scan a real Rubik's cube from six photos and solve any state with a two-phase search in your browser.">
+<meta name="theme-color" content="#080b12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='6'%20fill='%23080b12'/%3E%3Crect%20x='4'%20y='4'%20width='6'%20height='6'%20rx='1'%20fill='%23f7f9fb'/%3E%3Crect%20x='13'%20y='4'%20width='6'%20height='6'%20rx='1'%20fill='%23f7f9fb'/%3E%3Crect%20x='22'%20y='4'%20width='6'%20height='6'%20rx='1'%20fill='%2321ba45'/%3E%3Crect%20x='4'%20y='13'%20width='6'%20height='6'%20rx='1'%20fill='%23e23127'/%3E%3Crect%20x='13'%20y='13'%20width='6'%20height='6'%20rx='1'%20fill='%23f7f9fb'/%3E%3Crect%20x='22'%20y='13'%20width='6'%20height='6'%20rx='1'%20fill='%232e6fe8'/%3E%3Crect%20x='4'%20y='22'%20width='6'%20height='6'%20rx='1'%20fill='%23ffd60a'/%3E%3Crect%20x='13'%20y='22'%20width='6'%20height='6'%20rx='1'%20fill='%23ff8b00'/%3E%3Crect%20x='22'%20y='22'%20width='6'%20height='6'%20rx='1'%20fill='%23e23127'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rubik's Cube — Scramble &amp; Solve">
+<meta property="og:description" content="Scramble, turn, or scan a real Rubik's cube from six photos and solve any state with a two-phase search in your browser.">
+<meta property="og:url" content="https://kennedyjohnson.github.io/rubiks-cube-solver/">
+<meta property="og:image" content="https://kennedyjohnson.github.io/rubiks-cube-solver/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rubik's Cube Solver — interactive 3D cube with turn controls">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rubik's Cube — Scramble &amp; Solve">
+<meta name="twitter:description" content="Scramble, turn, or scan a real Rubik's cube from six photos and solve any state with a two-phase search in your browser.">
+<meta name="twitter:image" content="https://kennedyjohnson.github.io/rubiks-cube-solver/og-image.png">
 <style>
   :root{
     --bg1:#080b12; --bg2:#141c2a;
@@ -62,6 +77,7 @@
     background:radial-gradient(closest-side, rgba(255,150,60,.07), transparent 74%);
   }
   .scene:active{ cursor:grabbing; }
+  .scene:focus-visible{ outline:2px solid var(--accent); outline-offset:6px; border-radius:18px; }
   .cube{ position:relative; width:0; height:0; transform-style:preserve-3d; }
   .cubie{
     position:absolute; left:-33px; top:-33px; width:66px; height:66px;
@@ -399,7 +415,7 @@
 
 <main class="board">
   <div class="stage">
-    <div class="scene" id="scene">
+    <div class="scene" id="scene" tabindex="0" role="group" aria-label="3D cube view. Drag or use the arrow keys to rotate.">
       <div class="cube" id="cube"></div>
     </div>
     <div class="shadow"></div>
@@ -416,7 +432,7 @@
     <div class="row one">
       <button id="photo-open" class="chip">📷 Photo input</button>
     </div>
-    <div id="status">Solved — turn a face or click above</div>
+    <div id="status" aria-live="polite">Solved — turn a face or click above</div>
     <div class="pad">
       <div class="padhead">Turn a face</div>
       <div class="movepad" id="movepad" aria-label="face turns"></div>
@@ -430,10 +446,10 @@
 </div>
 </div>
 
-<section class="photo" id="photo" hidden aria-label="Photo input">
+<section class="photo" id="photo" hidden role="dialog" aria-modal="true" aria-labelledby="photo-title">
   <div class="photo-card">
     <div class="photo-top">
-      <h2>📷 Photo input</h2>
+      <h2 id="photo-title">📷 Photo input</h2>
       <button class="chip x" id="photo-close" aria-label="Close photo input">✕</button>
     </div>
 
@@ -773,6 +789,17 @@ sceneEl.addEventListener("pointermove", e=>{
 });
 sceneEl.addEventListener("pointerup",   ()=>dragging=false);
 sceneEl.addEventListener("pointercancel",()=>dragging=false);
+sceneEl.addEventListener("keydown", e=>{
+  const step=e.shiftKey?45:15;
+  const key=e.key;
+  if(key!=="ArrowLeft"&&key!=="ArrowRight"&&key!=="ArrowUp"&&key!=="ArrowDown") return;
+  e.preventDefault();
+  if(key==="ArrowLeft") viewRY-=step;
+  else if(key==="ArrowRight") viewRY+=step;
+  else if(key==="ArrowUp") viewRX=Math.min(85,viewRX+step);
+  else viewRX=Math.max(-85,viewRX-step);
+  applyView();
+});
 
 const statusEl=document.getElementById("status");
 const tapeEl=document.getElementById("tape");
@@ -1076,6 +1103,8 @@ for(const name of FACE_NAMES){
     const mv=parseMove(name+suf);
     const b=document.createElement("button");
     b.textContent=name+suf;
+    const dir=suf===""?"clockwise":suf==="'"?"counter-clockwise":"180 degrees";
+    b.setAttribute("aria-label", FACE_LABEL[name]+" face "+dir);
     b.addEventListener("click",()=>manualMove(mv));
     for(const ev of ["pointerenter","focus"]) b.addEventListener(ev,()=>{ setHighlight(mv.axis,mv.layer,true); showTurnArrow(mv); });
     for(const ev of ["pointerleave","blur"])  b.addEventListener(ev,()=>{ setHighlight(mv.axis,mv.layer,false); hideTurnArrow(); });
@@ -3288,6 +3317,7 @@ function photoClosePicker(){
   const back=PHOTO.picker.anchor;
   PHOTO.picker=null;
   photoPickerEl.hidden=true;
+  photoEl.querySelector(".photo-card").inert=false;
   if(back&&back.focus) back.focus();
 }
 function photoOpenPicker(anchor,current,onPick){
@@ -3317,6 +3347,7 @@ function photoOpenPicker(anchor,current,onPick){
     buttons.push(b);
   }
   photoPickerEl.hidden=false;
+  photoEl.querySelector(".photo-card").inert=true;
   const r=anchor.getBoundingClientRect();
   const pr=photoPickerEl.getBoundingClientRect();
   const vw=window.innerWidth, vh=window.innerHeight;
@@ -3799,6 +3830,7 @@ function photoOpenSheet(){
   if(PHOTO.open||busy) return;
   PHOTO.open=true;
   PHOTO.returnTo=document.activeElement;
+  document.querySelector(".wrap").inert=true;
   photoEl.hidden=false;
   let s=0;
   while(s<6&&PHOTO.faces[PHOTO_STEPS[s]]) s++;
@@ -3815,6 +3847,7 @@ function photoClose(){
   PHOTO.open=false;
   PHOTO.stage=null;
   photoStage.classList.remove("drop");
+  document.querySelector(".wrap").inert=false;
   if(PHOTO.returnTo&&PHOTO.returnTo.focus) PHOTO.returnTo.focus();
 }
 document.getElementById("photo-open").addEventListener("click",photoOpenSheet);
@@ -3877,7 +3910,21 @@ document.addEventListener("paste",e=>{
     }
   }
 });
+function trapFocus(e, container){
+  const list=[...container.querySelectorAll(
+    'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+  )].filter(el=>el.getClientRects().length>0 && !el.closest("[hidden]") && !el.inert);
+  if(!list.length) return;
+  const first=list[0], last=list[list.length-1];
+  if(!container.contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+  else if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+}
 document.addEventListener("keydown",e=>{
+  if(e.key==="Tab"&&PHOTO.open){
+    trapFocus(e, PHOTO.picker?photoPickerEl:photoEl);
+    return;
+  }
   // the picker handles its own Escape (and marks the event), so one press must
   // not close the picker and the whole sheet
   if(e.key==="Escape"&&PHOTO.open&&!PHOTO.picker&&!e.defaultPrevented) photoClose();

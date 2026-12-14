@@ -18,7 +18,7 @@ Open `index.html` in a browser — no server, no dependencies.
 
 ## Tests
 
-[Playwright](https://playwright.dev/) checks (`node tests/<name>.js`); they open `index.html` from this directory:
+[Playwright](https://playwright.dev/) checks. Run `npm install` once, then `npm test` runs them all (or `node tests/<name>.js` for one); they open `index.html` from this directory. The phone-shot and online-photo tests skip unless pointed at a local photo folder:
 
 | script | checks |
 |---|---|
@@ -87,7 +87,7 @@ during that load. Regenerate with `node tools/gen-tables.js`.
 
 `experiments/histogram/` ran 10,000 random 20-move scrambles through the solver and
 recorded its move count: 0 failures, min 8, median 20, mean 19.64, max 22
-([histogram](experiments/histogram/rubiks-hist.png?v=3)). The search is near-optimal for a two-phase solver but not
+([histogram](experiments/histogram/rubiks-hist.png?v=4)). The search is near-optimal for a two-phase solver but not
 globally optimal: some scrambles cancel in the word itself, which is where the short
 tail comes from, and the inverse scramble is always a 20-move solution. Re-run with
 `node experiments/histogram/rubiks-hist.js 10000 out.json`, plot with

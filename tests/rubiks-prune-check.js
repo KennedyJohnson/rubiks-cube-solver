@@ -3,7 +3,7 @@
 // BFS over the orientation coordinates, so it is exact for that projection;
 // here we check the two properties the search relies on: the bound moves by at
 // most one per turn, and it never exceeds a known solution length.
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const repo = path.join(__dirname, '..');
 const TYPE = { '.html': 'text/html', '.gz': 'application/octet-stream' };

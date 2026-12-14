@@ -1,4 +1,5 @@
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
+const os = require('os');
 const path = require('path');
 (async () => {
   const browser = await chromium.launch();
@@ -22,7 +23,7 @@ const path = require('path');
   await page.click('#solve');
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('Solved'), null, { timeout: 60000 });
   const solvedAfterSolve = await page.evaluate(() => window.__rubiks.isSolved());
-  await page.screenshot({ path: '/tmp/opencode/rubiks-manual.png' });
+  await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-manual.png') });
 
   // manual move then Reset
   await click("U"); await idle();

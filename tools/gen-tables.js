@@ -1,7 +1,7 @@
 // Regenerates the precomputed solver tables in tables/ (*.bin.gz).
 // The page fetches these on the hosted site; without them it falls back to
 // the in-page BFS. Usage: node tools/gen-tables.js
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../../playwright.cjs');
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const repo = path.join(__dirname, '..');
 (async () => {

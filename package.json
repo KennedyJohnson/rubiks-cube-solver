@@ -1,0 +1,11 @@
+{
+  "name": "rubiks-cube-solver",
+  "private": true,
+  "description": "Self-contained Rubik's cube solver in one HTML file",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

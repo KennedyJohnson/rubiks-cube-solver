@@ -1,6 +1,6 @@
 // Histogram run: N random 20-move scrambles, solve each, record solution length.
 // Usage: node rubiks-hist.js [count] [outfile]
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../../playwright.cjs');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const N = parseInt(process.argv[2] || '1000', 10);

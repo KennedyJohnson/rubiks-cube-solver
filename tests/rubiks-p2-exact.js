@@ -2,7 +2,7 @@
 // reachable in a few moves, the solve length may not exceed the true distance.
 // The gzip'd tables hold phase-1 data only, so the G2 distance comes from a
 // breadth-first walk over the same move tables the page uses.
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const repo = path.join(__dirname, '..');
 const TYPE = { '.html': 'text/html', '.gz': 'application/octet-stream' };
