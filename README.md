@@ -10,7 +10,7 @@ Open `index.html` in a browser — no server, no dependencies.
 
 ## What it does
 
-- **Scramble & solve** — 20-move random scramble; a two-phase solver enumerates every way into the 10-move subgroup, then solves those endpoints cheapest-first and keeps the shortest total. Live progress (moves left, stickers correct, faces done).
+- **Scramble & solve** — 20-move random scramble; a two-phase solver enumerates every way into the 10-move subgroup, then solves those endpoints cheapest-first and keeps the shortest total. The search runs in a web worker, so the cube keeps animating; live progress (moves left, stickers correct, faces done).
 - **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button lights every sticker on the layer it turns (and the same band in the flat net), and if that layer is on the far side of your view the cube goes x-ray so you can see it.
 - **Photo input** — point a camera (or upload / drop / paste a photo) at the six faces of a real cube, one at a time. Each photo is decoded to a 3x3 grid of sticker colours, matched against the six face centres, and turned into the same 20-piece state the solver uses; then the normal solve runs and the 3D cube animates the answer.
 - **Move tape** — kept after solving, split into labelled scramble/solve sections with move counts.
@@ -30,6 +30,8 @@ Open `index.html` in a browser — no server, no dependencies.
 | `rubiks-steps-check.js` | live solve steps |
 | `rubiks-hover-check.js` / `rubiks-xray-check.js` | hover highlight + x-ray |
 | `rubiks-p2-exact.js` | phase 2 is optimal inside the 10-move subgroup |
+| `rubiks-prune-check.js` | the twist × flip bound is admissible |
+| `rubiks-worker.js` | solving in the worker, no tables on idle, sync fallback |
 | `rubiks-tables-fetch.js` | precomputed tables load over http |
 | `photo-import.js` | face grids → cubies round trip: 40 scrambles, state identical, each solved; the 9-of-each-colour assignment fixes an impossible 10/8 scan and keeps hand-set cells |
 | `photo-synthetic.js` | 20 single-frame cases plus seven six-face runs: warm/cool/dim light, noise, blur, JPEG, glare, rooms, real perspective at 30-60° tilt, keystone and roll, and the off-centre and too-small frames that must be refused |
@@ -70,18 +72,21 @@ Known limits: the standard colour scheme (white up, yellow down, green front, bl
 
 ## Solver tables
 
-Three pattern databases ship in `tables/` as gzip'd binaries (~735KB total): the
-two phase-1 pruning tables (corner orientation + slice, edge orientation + slice)
-and the phase-2 edge permutation table. The page fetches them when hosted and falls
-back to rebuilding them with BFS when opened from disk (`index.html` offline). The
-phase-2 move tables and its corner + slice permutation table are derived from them
+Four pattern databases ship in `tables/` as gzip'd binaries (~1.6 MB total): the
+three phase-1 pruning tables (corner orientation + slice, edge orientation + slice,
+and corner × edge orientation, 4-bit packed) and the phase-2 edge permutation table.
+The page fetches them only after you first touch the cube, so a visit that never
+solves downloads nothing, and it solves in a Blob web worker, so the search never
+freezes the 3D view. Opened from disk it rebuilds the tables with BFS inside the
+worker; only where workers are unavailable does it fall back to the main thread.
+The phase-2 move tables and its corner + slice permutation table are derived
 during that load. Regenerate with `node tools/gen-tables.js`.
 
 ## Solver experiment
 
 `experiments/histogram/` ran 1000 random 20-move scrambles through the solver and
-recorded its move count: 0 failures, min 11, median 20, mean 19.7, max 23
-([histogram](experiments/histogram/rubiks-hist.png?v=2)). The search is near-optimal for a two-phase solver but not
+recorded its move count: 0 failures, min 13, median 20, mean 19.7, max 22
+([histogram](experiments/histogram/rubiks-hist.png?v=3)). The search is near-optimal for a two-phase solver but not
 globally optimal: some scrambles cancel in the word itself, which is where the short
 tail comes from, and the inverse scramble is always a 20-move solution. Re-run with
 `node experiments/histogram/rubiks-hist.js 1000 out.json`, plot with

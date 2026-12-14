@@ -1,10 +1,11 @@
 const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const path = require('path');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
+  await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
   await page.waitForSelector('#movepad button');
 
   // 1) hover highlight must land on stickered faces now
