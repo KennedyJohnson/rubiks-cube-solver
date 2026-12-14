@@ -99,9 +99,12 @@ function serve() {
     const twisted = clone();
     const u = twisted['1,-1'][8], f = twisted['2,1'][2], r = twisted['0,1'][0];
     twisted['1,-1'][8] = f; twisted['2,1'][2] = r; twisted['0,1'][0] = u;
-    // 3) two stickers made the same colour: a piece that does not exist
+    // 3) one edge gets the same colour twice: no such piece exists. Front's
+    // top-middle pairs with Up's bottom-middle in the net, so copying it there
+    // always makes an X-X edge (copying unrelated cells can still read as a
+    // real cube, which is why this used to pass only sometimes).
     const dup = clone();
-    dup['2,1'][1] = dup['1,-1'][1];
+    dup['2,1'][1] = dup['1,-1'][7];
     // 4) a wrong centre reads as a different face colour
     const centre = clone();
     centre['1,1'][4] = 'g';

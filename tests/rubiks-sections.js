@@ -1,10 +1,11 @@
 const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const path = require('path');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
+  await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
   await page.waitForSelector('#movepad button');
   // manual moves first: tape should be labelled scramble
   for (const t of ['R2', "U'", 'F2']) await page.click(`#movepad button:text-is("${t}")`);
