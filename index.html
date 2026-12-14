@@ -29,11 +29,16 @@
     min-height:100%; overflow-x:hidden;
     -webkit-user-select:none; user-select:none;
   }
-  /* content block centred in the space above the footer; footer pinned to the
-     bottom. The 1fr row never shrinks below its content, so tall pages scroll */
+  /* content block starts at a fixed height and grows downward. Centring it in the
+     remaining space made the whole page jump up when the first turn (or a solve)
+     added a row to the move tape, then jump back on Reset. The offset matches
+     where the empty page used to sit, so nothing moves when the tape fills. */
   .wrap{
-    align-self:center; display:flex; flex-direction:column; align-items:center;
-    width:100%; padding-bottom:8px;
+    align-self:start; display:flex; flex-direction:column; align-items:center;
+    width:100%; padding-top:max(8px, calc((100vh - 732px) / 2));
+    /* dvh keeps the offset steady when a phone's toolbar shows/hides */
+    padding-top:max(8px, calc((100dvh - 732px) / 2));
+    padding-bottom:8px;
   }
   header{ text-align:center; padding:22px 16px 0; }
   h1{ font-size:27px; font-weight:650; letter-spacing:.2px; }
