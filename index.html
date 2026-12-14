@@ -300,15 +300,6 @@
   .photo-stage.good .photo-frame{ border-color:rgba(90,208,110,.85); box-shadow:inset 0 0 0 2px rgba(90,208,110,.25); }
   .photo-stage.bad .photo-frame{ border-color:rgba(226,131,107,.75); }
   #photo-overlay{ pointer-events:none; }
-  .photo-live{
-    position:absolute; left:50%; bottom:10px; transform:translateX(-50%);
-    padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:600;
-    background:rgba(8,10,16,.72); color:#fff; white-space:nowrap;
-    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
-  }
-  .photo-live.good{ background:rgba(28,110,50,.85); }
-  .photo-live.bad{ background:rgba(120,40,30,.85); }
-  .photo-live[hidden]{ display:none; }
   .photo-flash{
     position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none;
     transition:opacity .22s ease-out;
@@ -445,7 +436,6 @@
         <canvas id="photo-overlay" width="384" height="384" aria-hidden="true"></canvas>
         <div class="photo-frame" aria-hidden="true"></div>
         <div class="photo-msg" id="photo-msg">Hold one face inside the square. Upload a photo, drop one here, paste one, or start the camera.</div>
-        <div class="photo-live" id="photo-live" hidden role="status" aria-live="polite"></div>
         <div class="photo-flash" id="photo-flash" aria-hidden="true"></div>
       </div>
 
@@ -2198,6 +2188,7 @@ function photoSquare(src,rot){
   return cv;
 }
 function photoDecode(src,rot){
+  PHOTO.decodes=(PHOTO.decodes||0)+1;      // how many frames have been read
   const canvas=photoSquare(src,rot);
   const frame=photoFrame(canvas);
   const bounds=photoFaceBounds(frame);
@@ -2221,11 +2212,8 @@ function photoDecode(src,rot){
 // doubtful cells outlined and only becomes the face's record when the user
 // picks "Use anyway" (or retakes).
 const PHOTO={open:false,step:0,faces:{},stream:null,returnTo:null,
-             pending:null,last:null,autoTimer:null,autoKey:"",autoSince:0,
-             picker:null,armed:false};
+             pending:null,picker:null,decodes:0};
 const PHOTO_PICK_ORDER=["w","y","r","g","b","o"];   // reading order in the picker
-const PHOTO_AUTO_MS=120;        // live decode interval (about 8 a second)
-const PHOTO_STABLE_MS=700;      // the same nine colours for this long = steady
 
 const photoEl=document.getElementById("photo");
 const photoScanView=document.getElementById("photo-scan");
@@ -2235,7 +2223,6 @@ const photoVideo=document.getElementById("photo-video");
 const photoCanvas=document.getElementById("photo-canvas");
 const photoOverlay=document.getElementById("photo-overlay");
 const photoMsg=document.getElementById("photo-msg");
-const photoLiveEl=document.getElementById("photo-live");
 const photoFlashEl=document.getElementById("photo-flash");
 const photoNetEl=document.getElementById("photo-net");
 const photoArrow=document.getElementById("photo-arrow");
@@ -2291,11 +2278,6 @@ function photoSay(text,cls){
   photoNoteEl.className="photo-note"+(cls?" "+cls:"");
   photoNoteEl.textContent=text||"";
 }
-function photoLive(text,cls){
-  photoLiveEl.hidden=!text;
-  photoLiveEl.className="photo-live"+(cls?" "+cls:"");
-  photoLiveEl.textContent=text||"";
-}
 function photoFlash(){
   if(REDUCED) return;
   photoFlashEl.classList.add("on");
@@ -2319,19 +2301,36 @@ function photoCurrentDec(){
   return PHOTO.faces[key]||
     (PHOTO.pending&&PHOTO.pending.verdict.level!=="refused"?PHOTO.pending.dec:null)||null;
 }
-function photoShowStage(){
+// the frame to put on the stage: a kept face, or a frozen capture we did not
+// trust (its picture still helps the user see why)
+function photoStageSource(){
   const key=PHOTO.step<6?PHOTO_STEPS[PHOTO.step]:null;
-  const rec=photoCurrentDec();
-  const live=!!(PHOTO.stream&&key&&!rec);
+  if(!key) return null;
+  return PHOTO.faces[key]||(PHOTO.pending&&PHOTO.pending.dec)||null;
+}
+function photoLiveView(){
+  return !!(PHOTO.stream&&PHOTO.step<6&&!photoStageSource());
+}
+function photoShowStage(){
+  const rec=photoStageSource();
+  const live=photoLiveView();
   photoVideo.hidden=!live;
   photoCanvas.hidden=!rec;
   photoMsg.hidden=!!(rec||PHOTO.stream);
+  // Capture only while the preview is live: once a frame is frozen the way on
+  // is Retake, not another shot of the same paused picture
+  photoShotBtn.hidden=!live;
   if(rec){
     const ctx=photoCanvas.getContext("2d");
     ctx.clearRect(0,0,photoCanvas.width,photoCanvas.height);
     ctx.drawImage(rec.canvas,0,0);
     photoOverlayDraw(rec.bounds);
-  }else if(!live){
+  }else if(live){
+    const ctx=photoOverlay.getContext("2d");
+    ctx.clearRect(0,0,photoOverlay.width,photoOverlay.height);
+    const playing=photoVideo.play();
+    if(playing&&playing.catch) playing.catch(()=>{});
+  }else{
     const ctx=photoOverlay.getContext("2d");
     ctx.clearRect(0,0,photoOverlay.width,photoOverlay.height);
   }
@@ -2342,7 +2341,7 @@ function photoOverlayDraw(bounds){
   const ctx=photoOverlay.getContext("2d");
   const S=photoOverlay.width;
   ctx.clearRect(0,0,S,S);
-  if(!bounds||!bounds.cells) return;
+  if(!bounds||!bounds.cells||bounds.reason==="noface"||bounds.reason==="dark") return;
   const colour=bounds.ok?"rgba(90,208,110,.95)":"rgba(226,131,107,.9)";
   ctx.strokeStyle=colour;
   ctx.lineWidth=2;
@@ -2475,7 +2474,7 @@ function photoRenderScan(){
   }
   photoRotBtn.disabled=!rec;
   photoBackBtn.disabled=step===0;
-  photoRedoBtn.disabled=!(PHOTO.faces[key]||PHOTO.pending)&&!PHOTO.stream;
+  photoRedoBtn.disabled=!(PHOTO.faces[key]||PHOTO.pending);
   photoNextBtn.disabled=!rec||!!PHOTO.pending;
   photoNextBtn.textContent=step===5?"Review →":"Next →";
   photoStage.classList.toggle("good",!!rec&&!PHOTO.pending&&!!(rec.bounds&&rec.bounds.ok));
@@ -2589,7 +2588,6 @@ function photoAssess(dec){
 function photoCommit(rec){
   PHOTO.pending=null;
   PHOTO.faces[PHOTO_STEPS[PHOTO.step]]=rec;
-  PHOTO.last=null;
   photoSay("");
   photoRenderScan();
 }
@@ -2599,10 +2597,9 @@ function photoStartFace(src,rot){
   const verdict=photoAssess(dec);
   const rec=Object.assign(dec,{img:src,edit:new Array(9).fill(false)});
   if(PHOTO.faces[key]) delete PHOTO.faces[key];
-  PHOTO.last=dec;
   if(verdict.level==="ok"){ photoCommit(rec); return; }
   PHOTO.pending={dec,verdict};
-  photoSay(verdict.message,"warn");
+  photoSay("");
   photoRenderScan();
 }
 function photoUseAnyway(){
@@ -2615,13 +2612,9 @@ function photoUseAnyway(){
 function photoRetake(){
   const key=PHOTO_STEPS[PHOTO.step];
   PHOTO.pending=null;
-  PHOTO.last=null;
   delete PHOTO.faces[key];
-  PHOTO.autoKey="";
-  PHOTO.autoSince=0;
   if(PHOTO.stream){
-    photoSay("Line the face up in the square — it captures on its own when steady.","");
-    photoLive("Waiting for a clear face","");
+    photoSay("Line the face up in the square, then tap Capture.","");
     photoRenderScan();
   }else{
     photoFileEl.value="";
@@ -2632,12 +2625,8 @@ function photoRedoFace(){
   const key=PHOTO_STEPS[PHOTO.step];
   delete PHOTO.faces[key];
   PHOTO.pending=null;
-  PHOTO.last=null;
-  PHOTO.autoKey="";
-  PHOTO.autoSince=0;
   if(PHOTO.stream){
-    photoLive("Waiting for a clear face","");
-    photoSay("Redo the "+PHOTO_NAME[key]+" face — it captures when steady.","");
+    photoSay("Redo the "+PHOTO_NAME[key]+" face — tap Capture when it fills the square.","");
   }else{
     photoSay("Take a new photo of the "+PHOTO_NAME[key]+" face, or upload one.","");
   }
@@ -2651,8 +2640,6 @@ function photoStopCam(){
   photoShotBtn.hidden=true;
   photoCamBtn.textContent="🎥 Camera";
   photoStage.classList.remove("good","bad");
-  if(PHOTO.autoTimer){ clearInterval(PHOTO.autoTimer); PHOTO.autoTimer=null; }
-  photoLive("");
   const ctx=photoOverlay.getContext("2d");
   ctx.clearRect(0,0,photoOverlay.width,photoOverlay.height);
 }
@@ -2673,68 +2660,29 @@ async function photoCamera(){
   }
   photoVideo.srcObject=PHOTO.stream;
   try{ await photoVideo.play(); }catch(e){}
-  photoShotBtn.hidden=false;
   photoCamBtn.textContent="🎥 Stop camera";
   photoScanView.hidden=false;
   photoReviewView.hidden=true;
   // a live view replaces whatever this face had
   delete PHOTO.faces[PHOTO_STEPS[PHOTO.step]];
   PHOTO.pending=null;
-  PHOTO.autoKey="";
-  PHOTO.autoSince=0;
   photoSwEl.innerHTML="";
   photoRotBtn.disabled=true;
   photoNextBtn.disabled=true;
   photoShowStage();
-  photoLive("Waiting for a clear face","");
-  photoSay("Fill the square with one face — it captures on its own when steady.","");
-  if(PHOTO.autoTimer) clearInterval(PHOTO.autoTimer);
-  PHOTO.autoTimer=setInterval(photoAutoTick,PHOTO_AUTO_MS);
+  photoSay("Fill the square with one face, then tap Capture. Nothing is read until you do.","");
 }
+// One shot: freeze the frame that is on screen, read it once, and stop there.
+// Nothing else touches the camera until the user taps Capture or Retake, so the
+// preview never flickers and a moving cube is never read.
 function photoCapture(){
   if(!PHOTO.stream||!photoVideo.videoWidth){
     photoSay("The camera isn't streaming yet.","warn");
     return;
   }
+  try{ photoVideo.pause(); }catch(e){}
   photoStartFace(photoVideo,0);
   if(!PHOTO.pending) photoFlash();
-}
-// live loop: decode the current frame, say why it is not good enough yet, and
-// capture by itself once the same nine colours have held still
-function photoAutoTick(){
-  if(!PHOTO.open||!PHOTO.stream||PHOTO.step>=6) return;
-  const key=PHOTO_STEPS[PHOTO.step];
-  if(PHOTO.faces[key]||PHOTO.pending) return;
-  const v=photoVideo;
-  if(!v.videoWidth||v.readyState<2) return;
-  let dec;
-  try{ dec=photoDecode(v,0); }catch(e){ return; }
-  PHOTO.last=dec;
-  const verdict=photoAssess(dec);
-  photoOverlayDraw(dec.bounds);
-  photoStage.classList.toggle("good",verdict.level==="ok");
-  photoStage.classList.toggle("bad",verdict.level==="refused");
-  if(verdict.level!=="ok"){
-    PHOTO.autoKey="";
-    PHOTO.autoSince=0;
-    photoLive(verdict.message,verdict.level==="refused"?"bad":"");
-    return;
-  }
-  const sig=dec.grid.join("");
-  const now=performance.now();
-  if(sig!==PHOTO.autoKey){
-    PHOTO.autoKey=sig;
-    PHOTO.autoSince=now;
-    photoLive("Hold steady…","");
-    return;
-  }
-  if(now-PHOTO.autoSince>=PHOTO_STABLE_MS){
-    photoCapture();
-    photoLive("Captured ✓","good");
-    photoSay("");
-  }else{
-    photoLive("Hold steady…","");
-  }
 }
 function photoLoadFile(file){
   if(!file||!/^image\//.test(file.type||"")){
@@ -2799,8 +2747,6 @@ photoRestartBtn.addEventListener("click",()=>{
   PHOTO.faces={};
   PHOTO.pending=null;
   PHOTO.step=0;
-  PHOTO.autoKey="";
-  PHOTO.autoSince=0;
   if(!PHOTO.stream) photoStopCam();
   photoRender();
 });
@@ -2823,8 +2769,6 @@ photoNextBtn.addEventListener("click",()=>{
   if(!PHOTO.faces[PHOTO_STEPS[PHOTO.step]]) return;
   PHOTO.pending=null;
   PHOTO.step=Math.min(6,PHOTO.step+1);
-  PHOTO.autoKey="";
-  PHOTO.autoSince=0;
   photoRender();
 });
 photoEl.addEventListener("dragover",e=>{
@@ -2881,8 +2825,8 @@ window.__rubiks={cubies,applyMoveInstant,randomScramble,solveCube,
     features:photoFeatures, gains:photoGains, cells:photoAllCells, centres:photoCentres,
     nearest:photoNearest, centreVerdict:photoCentreVerdict, nearestHue:photoNearestHue,
     anchors:photoAnchors, canon:PHOTO_CANON, state:stateFromCubies,
-    auto:{minMargin:PHOTO_MIN_MARGIN, stableMs:PHOTO_STABLE_MS, interval:PHOTO_AUTO_MS,
-          minSize:PHOTO_MIN_SIZE, minSeam:PHOTO_MIN_SEAM, whiteMaxS:PHOTO_WHITE_MAX_S},
+    verdict:{minMargin:PHOTO_MIN_MARGIN, minSize:PHOTO_MIN_SIZE,
+             minSeam:PHOTO_MIN_SEAM, whiteMaxS:PHOTO_WHITE_MAX_S},
     get session(){ return PHOTO; }
   },
   ensureTables};

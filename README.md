@@ -36,14 +36,16 @@ Open `index.html` in a browser — no server, no dependencies.
 | `photo-real.js` | three real faces cropped from a licensed photo classify correctly |
 | `photo-flow.js` | full UI flow: six photos → review → Solve → move tape, cube solved |
 | `photo-ui.js` | colour picker, jump back to one face and redo it, retake prompt with "use anyway", refused frame |
-| `photo-auto.js` | auto-capture from Chromium's fake camera: a steady face captures itself, a flipping one never does, Capture still works |
+| `photo-static.js` | one-shot capture from Chromium's fake camera: nothing is decoded while the preview is live, one click reads exactly one frame and nothing later, a frame with no face and a frame of the wrong face both ask for a retake |
 | `photo-online.js` | hand-labelled real photos (`tests/photo-online.json`) plus a corpus scan |
 
 ## Photo input
 
 Tap **📷 Photo input**, then photograph the six faces in the order shown: Up, Left, Front, Right, Back, Down, each time holding the cube so the edge named on screen (e.g. "blue edge at the top" for the white face) points up and the face fills the square. Camera, file upload, drag-and-drop and paste all work; with no camera (or permission denied) the upload path is all that runs.
 
-With the camera running the sheet decodes about eight frames a second, shows the grid it found over the picture (green when the face fills the square), and **captures by itself** once the same nine colours have held still for 0.7 s, every cell is confident, the centre matches the face and the face is square and big enough. The live line says what is missing ("Move closer", "Hold steady…", "Avoid glare…"); the Capture button still works and goes through the same checks.
+The camera opens on a plain live preview with the square guide; **nothing is read until you tap Capture**. That freezes the frame, reads it once, and draws the grid it found over it — green when the face fills the square. Nothing else touches the camera until you tap Capture again or Retake, so the preview never flickers and a moving cube is never read.
+
+One read, one verdict: a good frame shows the nine swatches to check and edit; a frame that is not good enough keeps its frozen picture, says why ("Move closer", "face not square", "Avoid glare", "Too dark", or which face it thinks it is) and offers **Retake** (back to the live preview) or, when it did read nine colours it simply does not trust, **Use anyway** with the doubtful squares outlined.
 
 Every square can be changed: tap it and a small picker opens with the six colours named — white, yellow, red, green, blue, orange — plus Cancel (Escape closes it, arrow keys move, focus returns to the square). Unsure cells are outlined, and when a frame is not good enough the sheet asks for another instead of guessing:
 
