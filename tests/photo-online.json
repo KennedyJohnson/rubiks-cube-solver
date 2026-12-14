@@ -1,10 +1,10 @@
 {
- "note": "Hand-labelled faces from freely licensed Wikimedia Commons photos plus Ken's four local phone shots. Images are NOT in the repository. Fetch the online ones with `url`, put them in one directory, and run `node tests/photo-online.js <dir>`; the local entries are used when present.",
+ "note": "Hand-labelled faces from freely licensed Wikimedia Commons photos plus Ken's local phone shots. Images are NOT in the repository. Fetch the online ones with `url`, save each as its `file` name in one directory, and run `node tests/photo-online.js <dir>`; the local entries are used when present. The three Commons entries with `expect: unsure` are cubes outside the app's model (white plastic body, pastel or patterned stickers): the test only asserts that their grid is flagged rather than accepted. Entries under `corpus` are not labelled at all: they only report whether a face was found or refused.",
  "faces": [
   {
    "file": "Rubik_s_Cube_6669817531_jpg.jpg",
    "title": "Rubik's Cube (6669817531)",
-   "author": "Micosil from Ibiza, Espa\u00f1a",
+   "author": "Micosil from Ibiza, España",
    "licence": "CC BY-SA 2.0",
    "page": "https://commons.wikimedia.org/wiki/File:Rubik%C2%B4s_Cube_(6669817531).jpg",
    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Rubik%C2%B4s_Cube_%286669817531%29.jpg/960px-Rubik%C2%B4s_Cube_%286669817531%29.jpg",
@@ -145,6 +145,356 @@
     2
    ],
    "note": "specular wash on the top row"
+  },
+  {
+   "file": "face-user2.png",
+   "local": true,
+   "title": "Ken's phone, face about 60% of the guide, shifted left and up",
+   "rows": [
+    [
+     "w",
+     "y",
+     "g"
+    ],
+    [
+     "r",
+     "w",
+     "r"
+    ],
+    [
+     "y",
+     "y",
+     "r"
+    ]
+   ],
+   "expect": "exact-or-unsure",
+   "allow": [
+    1
+   ],
+   "note": "same face as the first shot; ceiling glare washes out the top-middle sticker"
+  },
+  {
+   "file": "commons-19-rubik-s-cube-by-nahid-01.jpg",
+   "title": "Rubik's Cube by Nahid 01.jpg",
+   "author": "Nahid.rajbd",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_by_Nahid_01.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Rubik%27s_Cube_by_Nahid_01.jpg/960px-Rubik%27s_Cube_by_Nahid_01.jpg",
+   "rows": [
+    [
+     "b",
+     "o",
+     "r"
+    ],
+    [
+     "y",
+     "o",
+     "r"
+    ],
+    [
+     "b",
+     "o",
+     "w"
+    ]
+   ],
+   "uncertain": [
+    2,
+    5
+   ],
+   "note": "front face; the two maroon cells could read as orange or red, so they are not counted",
+   "expect": "unsure"
+  },
+  {
+   "file": "commons-20-rubik-s-cube-by-nahid-02.jpg",
+   "title": "Rubik's Cube by Nahid 02.jpg",
+   "author": "Nahid.rajbd",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_by_Nahid_02.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Rubik%27s_Cube_by_Nahid_02.jpg/960px-Rubik%27s_Cube_by_Nahid_02.jpg",
+   "rows": [
+    [
+     "g",
+     "g",
+     "o"
+    ],
+    [
+     "g",
+     "g",
+     "r"
+    ],
+    [
+     "b",
+     "g",
+     "g"
+    ]
+   ],
+   "uncertain": [],
+   "note": "front face of a cube with white plastic and pastel stickers",
+   "expect": "unsure"
+  },
+  {
+   "file": "commons-26-rubik-s-cube-5330894695.jpg",
+   "title": "Rubik's Cube (5330894695).jpg",
+   "author": "Gerwin Sturm from Vienna, Austria",
+   "licence": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_(5330894695).jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Rubik%27s_Cube_%285330894695%29.jpg/960px-Rubik%27s_Cube_%285330894695%29.jpg",
+   "rows": [
+    [
+     "b",
+     "y",
+     "w"
+    ],
+    [
+     "o",
+     "o",
+     "b"
+    ],
+    [
+     "b",
+     "w",
+     "r"
+    ]
+   ],
+   "uncertain": [
+    8
+   ],
+   "note": "front face; the bottom-right pink sticker is counted as red only by eye, so it is not counted",
+   "expect": "unsure"
+  }
+ ],
+ "corpus": [
+  {
+   "file": "commons-00-3x3x3-standard-cube-and-7x7x7-v-cube.jpg",
+   "title": "3x3x3 standard cube and 7x7x7 v-cube.jpeg",
+   "author": "Matfald",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3A3x3x3_standard_cube_and_7x7x7_v-cube.jpeg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/3x3x3_standard_cube_and_7x7x7_v-cube.jpeg/960px-3x3x3_standard_cube_and_7x7x7_v-cube.jpeg"
+  },
+  {
+   "file": "commons-05-rubik-s-cube-cropped.jpg",
+   "title": "Rubik's Cube cropped.jpg",
+   "author": "Acdx",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_cropped.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Rubik%27s_Cube_cropped.jpg/960px-Rubik%27s_Cube_cropped.jpg"
+  },
+  {
+   "file": "commons-07-rubicks-cube-img-5429.jpg",
+   "title": "Rubicks cube IMG 5429.jpg",
+   "author": "Rama",
+   "licence": "CC BY-SA 2.0 fr",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubicks_cube_IMG_5429.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Rubicks_cube_IMG_5429.jpg/960px-Rubicks_cube_IMG_5429.jpg"
+  },
+  {
+   "file": "commons-08-rubik-s-cube-cn-i.jpg",
+   "title": "Rubik's cube, CN I.jpg",
+   "author": "kaʁstn Disk/Cat",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_cube%2C_CN_I.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Rubik%27s_cube%2C_CN_I.jpg/960px-Rubik%27s_cube%2C_CN_I.jpg"
+  },
+  {
+   "file": "commons-09-rubik-s-cube-cn-ii.jpg",
+   "title": "Rubik's cube, CN II.jpg",
+   "author": "kaʁstn Disk/Cat",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_cube%2C_CN_II.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Rubik%27s_cube%2C_CN_II.jpg/960px-Rubik%27s_cube%2C_CN_II.jpg"
+  },
+  {
+   "file": "commons-10-magic-cube-16-11-2011-028.jpg",
+   "title": "Magic cube 16 11 2011 028.JPG",
+   "author": "user:penarc",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMagic_cube_16_11_2011_028.JPG",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Magic_cube_16_11_2011_028.JPG"
+  },
+  {
+   "file": "commons-11-rubik-s-cube-1-to-3.jpg",
+   "title": "Rubik's cube 1 to 3.png",
+   "author": "A2569875",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_cube_1_to_3.png",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Rubik%27s_cube_1_to_3.png/960px-Rubik%27s_cube_1_to_3.png"
+  },
+  {
+   "file": "commons-12-rubik-s-cube-pattern-cube-in-a-cube-in-a.jpg",
+   "title": "Rubik's Cube Pattern - Cube in a cube in a cube.jpg",
+   "author": "Timon0804",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_Pattern_-_Cube_in_a_cube_in_a_cube.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Rubik%27s_Cube_Pattern_-_Cube_in_a_cube_in_a_cube.jpg/960px-Rubik%27s_Cube_Pattern_-_Cube_in_a_cube_in_a_cube.jpg"
+  },
+  {
+   "file": "commons-13-rubik-s-cube-pattern-cube-in-a-cube.jpg",
+   "title": "Rubik's Cube Pattern - Cube in a cube.jpg",
+   "author": "Timon0804",
+   "licence": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_Pattern_-_Cube_in_a_cube.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Rubik%27s_Cube_Pattern_-_Cube_in_a_cube.jpg/960px-Rubik%27s_Cube_Pattern_-_Cube_in_a_cube.jpg"
+  },
+  {
+   "file": "commons-14-rubik-s-cube-4478874827.jpg",
+   "title": "Rubik's Cube (4478874827).jpg",
+   "author": "Helgi Halldórsson from Reykjavík, Iceland",
+   "licence": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_(4478874827).jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Rubik%27s_Cube_%284478874827%29.jpg/960px-Rubik%27s_Cube_%284478874827%29.jpg"
+  },
+  {
+   "file": "commons-15-kostka-rubika-rubik-s-cube-2.jpg",
+   "title": "Kostka Rubika . Rubik's cube 2.JPG",
+   "author": "!KrzysiekBu!",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKostka_Rubika_._Rubik's_cube_2.JPG",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Kostka_Rubika_._Rubik%27s_cube_2.JPG/960px-Kostka_Rubika_._Rubik%27s_cube_2.JPG"
+  },
+  {
+   "file": "commons-24-jeu-de-rubik-s-cube-dans-les-mains.jpg",
+   "title": "Jeu de Rubik's cube dans les mains.jpg",
+   "author": "Cornélie Pamela",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJeu_de_Rubik's_cube_dans_les_mains.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Jeu_de_Rubik%27s_cube_dans_les_mains.jpg/960px-Jeu_de_Rubik%27s_cube_dans_les_mains.jpg"
+  },
+  {
+   "file": "commons-25-roboter-zur-l-sung-zauberw-rfel-2019-11-.jpg",
+   "title": "Roboter zur Lösung Zauberwürfel (2019-11-28 Sp).JPG",
+   "author": "Lothar Spurzem",
+   "licence": "CC BY-SA 2.0 de",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARoboter_zur_L%C3%B6sung_Zauberw%C3%BCrfel_(2019-11-28_Sp).JPG",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Roboter_zur_L%C3%B6sung_Zauberw%C3%BCrfel_%282019-11-28_Sp%29.JPG/960px-Roboter_zur_L%C3%B6sung_Zauberw%C3%BCrfel_%282019-11-28_Sp%29.JPG"
+  },
+  {
+   "file": "commons-27-rubik-s-cube-4x4.jpg",
+   "title": "Rubik's Cube 4x4.jpg",
+   "author": "Wiki Ruhan",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_4x4.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Rubik%27s_Cube_4x4.jpg/960px-Rubik%27s_Cube_4x4.jpg"
+  },
+  {
+   "file": "commons-28-nikon-fm-viewfinder.jpg",
+   "title": "Nikon FM Viewfinder.jpg",
+   "author": "Chme82",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ANikon_FM_Viewfinder.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Nikon_FM_Viewfinder.jpg/960px-Nikon_FM_Viewfinder.jpg"
+  },
+  {
+   "file": "commons-30-rubik-s-cube-3x3.jpg",
+   "title": "Rubik's Cube 3x3.jpg",
+   "author": "Thenror",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_3x3.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Rubik%27s_Cube_3x3.jpg/960px-Rubik%27s_Cube_3x3.jpg"
+  },
+  {
+   "file": "commons-31-rubik-s-cube.jpg",
+   "title": "Rubik's cube.jpg",
+   "author": "Madhurgupta10",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_cube.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Rubik%27s_cube.jpg/960px-Rubik%27s_cube.jpg"
+  },
+  {
+   "file": "commons-32-rubik-s-cube-1-by-murtsu.jpg",
+   "title": "Rubik's Cube 1 by Murtsu.jpg",
+   "author": "Murtsu",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_1_by_Murtsu.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Rubik%27s_Cube_1_by_Murtsu.jpg/960px-Rubik%27s_Cube_1_by_Murtsu.jpg"
+  },
+  {
+   "file": "commons-33-rubik-s-cube-3-by-murtsu.jpg",
+   "title": "Rubik's Cube 3 by Murtsu.jpg",
+   "author": "Murtsu",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_3_by_Murtsu.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Rubik%27s_Cube_3_by_Murtsu.jpg/960px-Rubik%27s_Cube_3_by_Murtsu.jpg"
+  },
+  {
+   "file": "commons-34-rubik-s-cube-2-by-murtsu.jpg",
+   "title": "Rubik's Cube 2 by Murtsu.jpg",
+   "author": "Murtsu",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_2_by_Murtsu.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Rubik%27s_Cube_2_by_Murtsu.jpg/960px-Rubik%27s_Cube_2_by_Murtsu.jpg"
+  },
+  {
+   "file": "commons-35-rubik-s-cube-5-by-murtsu.jpg",
+   "title": "Rubik's Cube 5 by Murtsu.jpg",
+   "author": "Murtsu",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_5_by_Murtsu.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Rubik%27s_Cube_5_by_Murtsu.jpg/960px-Rubik%27s_Cube_5_by_Murtsu.jpg"
+  },
+  {
+   "file": "commons-36-rubik-s-cube-4-by-murtsu.jpg",
+   "title": "Rubik's Cube 4 by Murtsu.jpg",
+   "author": "Murtsu",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_4_by_Murtsu.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Rubik%27s_Cube_4_by_Murtsu.jpg/960px-Rubik%27s_Cube_4_by_Murtsu.jpg"
+  },
+  {
+   "file": "commons-37-rubik-s-cube-6-by-murtsu.jpg",
+   "title": "Rubik's Cube 6 by Murtsu.jpg",
+   "author": "Murtsu",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_6_by_Murtsu.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Rubik%27s_Cube_6_by_Murtsu.jpg/960px-Rubik%27s_Cube_6_by_Murtsu.jpg"
+  },
+  {
+   "file": "commons-38-nothing-phone-1-rubik-s-cube-and-ear-1.jpg",
+   "title": "Nothing Phone (1) - Rubik's Cube and Ear (1).jpg",
+   "author": "Premeditated",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ANothing_Phone_(1)_-_Rubik's_Cube_and_Ear_(1).jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Nothing_Phone_%281%29_-_Rubik%27s_Cube_and_Ear_%281%29.jpg/960px-Nothing_Phone_%281%29_-_Rubik%27s_Cube_and_Ear_%281%29.jpg"
+  },
+  {
+   "file": "commons-39-intel-arc-a770-with-rubik-s-cube-2.jpg",
+   "title": "Intel Arc A770 with Rubik's Cube-2.jpg",
+   "author": "Telaneo",
+   "licence": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File%3AIntel_Arc_A770_with_Rubik's_Cube-2.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Intel_Arc_A770_with_Rubik%27s_Cube-2.jpg/960px-Intel_Arc_A770_with_Rubik%27s_Cube-2.jpg"
+  },
+  {
+   "file": "commons-40-intel-arc-a770-with-rubik-s-cube-3.jpg",
+   "title": "Intel Arc A770 with Rubik's Cube-3.jpg",
+   "author": "Telaneo",
+   "licence": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File%3AIntel_Arc_A770_with_Rubik's_Cube-3.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Intel_Arc_A770_with_Rubik%27s_Cube-3.jpg/960px-Intel_Arc_A770_with_Rubik%27s_Cube-3.jpg"
+  },
+  {
+   "file": "commons-41-rubik-s-cube-michigan.jpg",
+   "title": "Rubik's Cube - Michigan.jpg",
+   "author": "Pablo Punk",
+   "licence": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_-_Michigan.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Rubik%27s_Cube_-_Michigan.jpg/960px-Rubik%27s_Cube_-_Michigan.jpg"
+  },
+  {
+   "file": "commons-42-lior-suchard-and-rubik-s-cube.jpg",
+   "title": "Lior Suchard and Rubik's Cube.jpg",
+   "author": "Lior Suchard",
+   "licence": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALior_Suchard_and_Rubik's_Cube.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Lior_Suchard_and_Rubik%27s_Cube.jpg/960px-Lior_Suchard_and_Rubik%27s_Cube.jpg"
+  },
+  {
+   "file": "commons-43-a-person-holding-a-rubik-s-cube.jpg",
+   "title": "A person holding a Rubik's Cube.jpg",
+   "author": "মোঃ সাকিবুল হাসান",
+   "licence": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_person_holding_a_Rubik's_Cube.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/A_person_holding_a_Rubik%27s_Cube.jpg/960px-A_person_holding_a_Rubik%27s_Cube.jpg"
   }
  ]
 }

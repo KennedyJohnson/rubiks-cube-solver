@@ -127,10 +127,15 @@ window.__synth = function(grid, o){
     }
     ctx.putImageData(img,0,0);
   }
+  // a seeded PRNG when o.seed is given, so a rendered case is reproducible
+  let rs = o.seed == null ? 0 : (o.seed >>> 0);
+  const rnd = o.seed == null ? Math.random : () => {
+    rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0; return rs / 4294967296;
+  };
   if(o.noise){
     const img = ctx.getImageData(0,0,FS,FS), d = img.data;
     for(let i=0;i<d.length;i+=4){
-      const n = (Math.random()*2-1)*o.noise;
+      const n = (rnd()*2-1)*o.noise;
       d[i] = Math.max(0,Math.min(255,d[i]+n));
       d[i+1] = Math.max(0,Math.min(255,d[i+1]+n));
       d[i+2] = Math.max(0,Math.min(255,d[i+2]+n));
@@ -171,6 +176,34 @@ window.__synth = function(grid, o){
   return o.jpeg ? out.toDataURL('image/jpeg', o.jpeg) : out.toDataURL('image/png');
 };
 `;
+
+// A square face on a plane, tilted by `deg` about one axis (or rolled in the
+// picture) and projected the way a camera sees it: corners at z = 0 rotated,
+// pushed `d` away, projected 1/z, scaled to fit the frame. This is a real
+// perspective drawing, not an arbitrary quad, so "35deg tilt" means 35 degrees.
+function tiltQuad(deg, axis, rollDeg, d) {
+  let pts = [[-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]];
+  const th = (deg || 0) * Math.PI / 180;
+  const c = Math.cos(th), s = Math.sin(th);
+  pts = pts.map(p => {
+    if (axis === 'y') return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c];
+    if (axis === 'x') return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c];
+    return p;
+  });
+  pts = pts.map(p => [p[0], p[1], p[2] + (d || 2.2)]);
+  let q = pts.map(p => [p[0] / p[2], p[1] / p[2]]);
+  if (rollDeg) {
+    const r = rollDeg * Math.PI / 180, rc = Math.cos(r), rs = Math.sin(r);
+    q = q.map(([x, y]) => [x * rc - y * rs, x * rs + y * rc]);
+  }
+  const xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+  const minx = Math.min(...xs), maxx = Math.max(...xs);
+  const miny = Math.min(...ys), maxy = Math.max(...ys);
+  const span = Math.max(maxx - minx, maxy - miny), pad = 0.04;
+  const k = (1 - 2 * pad) / span;
+  const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+  return q.map(([x, y]) => [+(0.5 + (x - cx) * k).toFixed(4), +(0.5 + (y - cy) * k).toFixed(4)]);
+}
 
 const CASES = [
   { name: 'plain', opts: {}, seed: 11 },
@@ -227,7 +260,8 @@ const CASES = [
     for (let step = 0; step < 6; step++) {
       const key = await page.evaluate(s => window.__rubiks.photo.steps[s], step);
       const hexes = grids[key].map(c => palette[c]);
-      const dataURL = await page.evaluate(([g, o]) => window.__synth(g, o), [hexes, testCase.opts]);
+      const dataURL = await page.evaluate(([g, o]) => window.__synth(g, o),
+        [hexes, Object.assign({ seed: testCase.seed }, testCase.opts)]);
       const mime = dataURL.slice(5, dataURL.indexOf(';'));
       await page.setInputFiles('#photo-file', {
         name: testCase.name.replace(/\W+/g, '-') + '-' + step + (mime === 'image/jpeg' ? '.jpg' : '.png'),
@@ -304,7 +338,16 @@ const CASES = [
     // a face that fills ~78% of the square can be read with the wall as extra
     // cells: exactly why the guide says to fill the square (reported below)
     { name: 'shifted face in a room', rows: WHITE_FACE, opts: { place: { scale: 0.78, dx: 0.14, dy: 0.06 }, plainBg: true, dim: 0.95, noise: 5, jpeg: 0.6 }, allow: [6,7] },
+    // perspective: the four corners, not a parallelogram. tilting the face is
+    // what the affine fit alone gets wrong, especially the corner cells
+    { name: '30 degree yaw', rows: WHITE_FACE, opts: { quad: tiltQuad(30, 'y'), dim: 0.95, noise: 5, blur: 0.5, jpeg: 0.7 } },
+    { name: '40 degree yaw', rows: WARM_FACE, opts: { quad: tiltQuad(40, 'y'), dim: 0.9, noise: 6, blur: 0.6, jpeg: 0.65 } },
+    { name: '35 degree pitch (keystone)', rows: BLUE_FACE, opts: { quad: tiltQuad(35, 'x'), dim: 0.95, noise: 5, blur: 0.5, jpeg: 0.7 } },
+    { name: 'tilted and rolled 14 degrees', rows: WHITE_FACE, opts: { quad: tiltQuad(25, 'y', 14), dim: 0.95, noise: 5, blur: 0.6, jpeg: 0.65 } },
+    { name: 'tilted face, off centre in a room', rows: WARM_FACE, opts: { quad: tiltQuad(35, 'y'), place: { scale: 0.88, dx: 0.06, dy: 0.04 }, dim: 0.95, noise: 5, jpeg: 0.65 } },
+    { name: 'big face, shifted up and left', rows: BLUE_FACE, opts: { place: { scale: 0.94, dx: 0.02, dy: 0.0 }, dim: 0.95, noise: 5, jpeg: 0.65 } },
     { name: 'small face in a room', rows: WHITE_FACE, opts: { place: { scale: 0.55, dx: 0.2, dy: 0.2 }, dim: 0.95, noise: 4, jpeg: 0.6 }, expect: 'refused' },
+    { name: '60 degree tilt is never called good', rows: WHITE_FACE, opts: { quad: tiltQuad(60, 'x'), dim: 0.95, noise: 4, jpeg: 0.7 }, expect: 'refused' },
     { name: 'glare caught, not solid', rows: WHITE_FACE, opts: { topLight: 0.75, dim: 1.0, noise: 4, blur: 0.5, jpeg: 0.6 }, allow: [0,1,2], mustFlag: true },
     { name: 'blank wall', block: true, expect: 'refused' },
   ];
@@ -321,7 +364,7 @@ const CASES = [
           return cv.toDataURL('image/png');
         })
       : await page.evaluate(([g, o]) => window.__synth(g, o),
-          [c.rows.flat().map(k => palette[k]), c.opts]);
+          [c.rows.flat().map(k => palette[k]), Object.assign({ seed: c.seed || 7 }, c.opts)]);
     const centre = c.rows ? c.rows[1][1] : 'w';
     const key = steps.find(k => targets[k] === centre);
     const r = await page.evaluate(async ([url, key]) => {
@@ -334,6 +377,7 @@ const CASES = [
       const dec = P.decode(img, 0);
       return { ok: dec.bounds.ok, reason: dec.bounds.reason || null,
                size: +dec.bounds.size.toFixed(2), score: +dec.bounds.score.toFixed(2),
+               method: dec.bounds.method, edgeRatio: dec.bounds.edgeRatio == null ? null : +dec.bounds.edgeRatio.toFixed(2),
                grid: dec.grid, low: dec.low, verdict: P.assess(dec) };
     }, [url, key]);
     const expect = c.expect || 'decode';
@@ -346,6 +390,7 @@ const CASES = [
       : r.ok && wrong.every(i => allow.includes(i)) &&
         (!c.mustFlag || wrong.every(i => r.low[i]));
     direct.push({ name: c.name, expect, ok: r.ok, reason: r.reason, size: r.size, score: r.score,
+      method: r.method, edgeRatio: r.edgeRatio,
       grid: r.grid.join(''), want: want ? want.join('') : '-', wrong, flagged: r.low.filter(Boolean).length,
       verdict: verdict.level, why: verdict.message || '', pass });
   }

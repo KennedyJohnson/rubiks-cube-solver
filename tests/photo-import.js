@@ -111,10 +111,49 @@ function serve() {
       duplicate: check(dup), centre: check(centre),
     };
     res.validReread = P.import(clone()).ok;
+
+    // a scan can name every piece once and still be impossible, and the colour
+    // counts are the first place that shows: nine stickers of each colour.
+    // Build 54 cells that are each their true colour, then pull one blue cell
+    // towards green and one green towards blue, so nearest-colour alone gives
+    // ten greens and eight blues.
+    const cols = P.canonOrder;
+    const cost = [], pinned = [];
+    for (let k = 0; k < 54; k++) {
+      const t = k % 6;
+      cost.push(cols.map((_, c) => (c === t ? 0.10 : 0.90)));
+      pinned.push(-1);
+    }
+    cost[4] = cols.map((_, c) => (c === 4 ? 0.40 : c === 5 ? 0.30 : 0.90));  // green cell pulled to blue
+    const before = cost.map(row => row.indexOf(Math.min(...row)));
+    const pick = P.balance(cost, pinned, 9);
+    const counts = {};
+    for (const c of pick) counts[cols[c]] = (counts[cols[c]] || 0) + 1;
+    const nearestCounts = {};
+    for (const c of before) nearestCounts[cols[c]] = (nearestCounts[cols[c]] || 0) + 1;
+    // a hand-set cell stays where the user put it
+    const pinned2 = pinned.slice();
+    pinned2[4] = 5;              // say the user tapped cell 4 to blue
+    const pickPinned = P.balance(cost, pinned2, 9);
+    // and edits that already over-fill a colour leave no balanced answer
+    const pinned3 = pinned.slice();
+    for (let k = 0; k < 10; k++) pinned3[k] = 1;
+    res.balance = {
+      nearestGreen: nearestCounts.g, nearestBlue: nearestCounts.b,
+      balanced: pick && counts, balancedUniform: pick && Object.keys(counts).length === 6 &&
+        Object.values(counts).every(n => n === 9),
+      movedBack: pick ? cols[pick[4]] : null, expected: 'g',
+      pinnedKept: pickPinned ? cols[pickPinned[4]] : null,
+      overfull: P.balance(cost, pinned3, 9) === null,
+    };
     return res;
   });
 
-  const ok = errors.length === 0 && out.trials + out.solveGiveUp.length === 40 &&
+  const bal = out.balance || {};
+  const balanceOk = bal.nearestGreen === 8 && bal.nearestBlue === 10 &&
+    bal.balancedUniform === true && bal.movedBack === 'g' && bal.pinnedKept === 'b' &&
+    bal.overfull === true;
+  const ok = balanceOk && errors.length === 0 && out.trials + out.solveGiveUp.length === 40 &&
     !out.stateMismatch.length && !out.solveWrong.length && !out.importReject.length &&
     !out.gridMismatch.length && out.maxSol > 0 &&
     out.validReread === true &&
