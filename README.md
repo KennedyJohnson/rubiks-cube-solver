@@ -31,13 +31,13 @@ Open `index.html` in a browser — no server, no dependencies.
 | `rubiks-hover-check.js` / `rubiks-xray-check.js` | hover highlight + x-ray |
 | `rubiks-p2-exact.js` | phase 2 is optimal inside the 10-move subgroup |
 | `rubiks-tables-fetch.js` | precomputed tables load over http |
-| `photo-import.js` | face grids → cubies round trip: 40 scrambles, state identical, each solved |
-| `photo-synthetic.js` | rendered face photos (perspective, warm/cool/dim light, noise, blur, JPEG, rotation) decode back to the right grid |
+| `photo-import.js` | face grids → cubies round trip: 40 scrambles, state identical, each solved; the 9-of-each-colour assignment fixes an impossible 10/8 scan and keeps hand-set cells |
+| `photo-synthetic.js` | 20 single-frame cases plus seven six-face runs: warm/cool/dim light, noise, blur, JPEG, glare, rooms, real perspective at 30-60° tilt, keystone and roll, and the off-centre and too-small frames that must be refused |
 | `photo-real.js` | three real faces cropped from a licensed photo classify correctly |
 | `photo-flow.js` | full UI flow: six photos → review → Solve → move tape, cube solved |
 | `photo-ui.js` | colour picker, jump back to one face and redo it, retake prompt with "use anyway", refused frame |
 | `photo-static.js` | one-shot capture from Chromium's fake camera: nothing is decoded while the preview is live, one click reads exactly one frame and nothing later, a frame with no face and a frame of the wrong face both ask for a retake |
-| `photo-online.js` | hand-labelled real photos (`tests/photo-online.json`) plus a corpus scan |
+| `photo-online.js` | hand-labelled real photos (`tests/photo-online.json`) plus a 29-photo unlabelled corpus that only reports faces found vs refused |
 
 ## Photo input
 
@@ -45,7 +45,7 @@ Tap **📷 Photo input**, then photograph the six faces in the order shown: Up, 
 
 The camera opens on a plain live preview with the square guide; **nothing is read until you tap Capture**. That freezes the frame, reads it once, and draws the grid it found over it — green when the face fills the square. Nothing else touches the camera until you tap Capture again or Retake, so the preview never flickers and a moving cube is never read.
 
-One read, one verdict: a good frame shows the nine swatches to check and edit; a frame that is not good enough keeps its frozen picture, says why ("Move closer", "face not square", "Avoid glare", "Too dark", or which face it thinks it is) and offers **Retake** (back to the live preview) or, when it did read nine colours it simply does not trust, **Use anyway** with the doubtful squares outlined.
+One read, one verdict: a good frame (the face fills at least 60% of the square) shows the nine swatches to check and edit; a frame that is not good enough keeps its frozen picture, says why ("Move closer", "face not square", "Avoid glare", "Too dark", or which face it thinks it is) and offers **Retake** (back to the live preview) or, when it did read nine colours it simply does not trust, **Use anyway** with the doubtful squares outlined.
 
 Every square can be changed: tap it and a small picker opens with the six colours named — white, yellow, red, green, blue, orange — plus Cancel (Escape closes it, arrow keys move, focus returns to the square). Unsure cells are outlined, and when a frame is not good enough the sheet asks for another instead of guessing:
 
@@ -58,13 +58,15 @@ The review screen shows all six faces as a net; tap a face chip (Up, Left, Front
 How a face is read:
 
 - Nine cell patches are sampled from the square, each a median over the middle of the sticker; near-black pixels (the plastic between stickers) and blown-out highlights are dropped.
-- **The cube's own grid is found first**: a candidate 3x3 is scored by bright, evenly-lit cells with dark seams and dark corners, swept over position, size and tilt, so a face that sits off-centre or a little sideways is sampled where the stickers really are instead of at the guide's thirds.
+- **The cube's own grid is found first**: a candidate 3x3 is scored by bright, evenly-lit cells with dark seams, a dark plastic border and dark corners, swept over position, size and tilt, so a face that sits off-centre or a little sideways is sampled where the stickers really are instead of at the guide's thirds.
+- **A face held at an angle is a quadrilateral, not a parallelogram.** The best square is used as the starting point, then its four corners are walked inwards/outwards and the 3x3 is sampled through the quad's homography: each cell is read along the face's own rows and columns, so foreshortened corner cells land on their stickers. The affine square stays as the fallback when the quad collapses, runs off the photo, or fits worse than the square. A face held past about 60° is not trusted: its cells come back outlined even when the fit looks clean.
 - Colours are compared in hue/saturation plus lightness relative to the brightest cell in the photo. The white balance comes from the face centres, whose colours are known — white is pulled to neutral and a chromatic centre only takes the palette's hue, so a face full of warm stickers cannot drag the gains and turn its white centre blue.
 - Each cell keeps the median of its middle 80% of pixels by brightness (specular highlights and the plastic seams are dropped), and a cell is marked unsure when it is close to two colours, mixed, too dark, washed out, or not a sticker colour at all.
 - The six face centres are the six colour classes: each is measured under the same light as the stickers it labels, and every other cell takes the nearest centre. A cell with no clear winner is outlined as unsure.
+- **Nine of every colour**: matching each cell on its own can leave ten blues and eight greens, which no cube can have. On the review screen all 54 cells are matched again together as a minimum-cost assignment with nine cells per colour, so the grid that reaches the solver always adds up. The six centres and every cell you set by hand are fixed; a cell the assignment had to move off its nearest colour stays outlined.
 - The 54 facelets are then turned into the 20 corner and edge pieces through the app's own net layout (`NET_POS`), not by replaying moves. Corners get their rotation from where their three stickers point, edges from two stickers plus the cross product. Impossible scans are refused with the faces to recheck: a corner that comes out mirrored, a piece that appears twice, a single flipped edge, a single twisted corner, or a swap of two pieces.
 
-Known limits: the standard colour scheme (white up, yellow down, green front, blue back, red right, orange left) is assumed; a strong specular wash, a face that fills less than about two thirds of the square, a hand or background that reads as stickers, and non-standard sticker colours can all cost a cell or trigger the retake prompt. Orange and yellow, and red and orange, are the tightest pairs. One photo cannot recover the faces you cannot see, which is why the scan is six photos rather than one.
+Known limits: the standard colour scheme (white up, yellow down, green front, blue back, red right, orange left) is assumed. A face filling less than 60% of the square is refused ("move closer"), and so is one whose longest edge is more than ~2.2x its shortest (too steep to place the seams). Past about 60° of tilt the cells come back outlined instead of trusted. A strong specular wash, a hand or background that reads as stickers, and non-standard sticker colours can each cost a cell or trigger the retake prompt. Cubes with a white or coloured plastic body (bright seams instead of dark ones) read poorly, and so do metallic or pastel sticker sets. Orange and yellow, and red and orange, are the tightest pairs. One photo cannot recover the faces you cannot see, which is why the scan is six photos rather than one.
 
 ## Solver tables
 
@@ -88,12 +90,19 @@ tail comes from, and the inverse scramble is always a 20-move solution. Re-run w
 ## Photo corpus test
 
 `node tests/photo-online.js <image-dir>` checks hand-labelled faces from freely
-licensed Wikimedia Commons photos and, when the directory also holds the
-downloader's `index.json`, reports how many photos in a larger corpus let a face
-be found at all. **No photos are committed**: `tests/photo-online.json` holds the
-URL, licence and attribution, and the test skips with a message when the images
-are missing. The four local phone shots from the bug report are listed there too
-and are used when present.
+licensed Wikimedia Commons photos, and reports separately how many photos in a
+29-photo Commons corpus let a face be found at all. The corpus entries are not
+labelled: they are three-quarter views, small cubes and cubes outside the app's
+model, so they say only "found" or "refused", never "correct". **No photos are
+committed**: `tests/photo-online.json` holds the URL, licence and attribution of
+every file, and the test skips with a message when the images are missing. Save
+each file under its `file` name. The four local phone shots from the bug report
+are listed there too and are used when present.
+
+The three labelled Commons additions are white-bodied or pastel cubes, which the
+reader is not built for; their entries assert only that the grid is flagged
+rather than accepted. On the two local phone shots that are present here the
+reader gets 17 of 18 cells right, and the cell it misses is outlined.
 
 Photos in the repository are only the three rectified face crops under
 `tests/fixtures/` (CC BY-SA 3.0, see below).
