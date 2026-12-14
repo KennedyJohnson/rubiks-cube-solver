@@ -18,7 +18,7 @@ Open `index.html` in a browser — no server, no dependencies.
 
 ## Tests
 
-Playwright-based checks (`node tests/<name>.js`); they open `index.html` from this directory:
+[Playwright](https://playwright.dev/) checks (`node tests/<name>.js`); they open `index.html` from this directory:
 
 | script | checks |
 |---|---|
@@ -62,10 +62,22 @@ Regenerate with `node tools/gen-tables.js`.
 ## Photo fixtures
 
 `tests/fixtures/rubiks-face-{left,right,top}.jpg` are 320x320 crops of
-"Rubiks cube by keqs" by Lars Karlsson (Wikimedia Commons, CC BY-SA 3.0), rectified to a square; the licence covers those crops too.
+"[Rubiks cube by keqs](https://commons.wikimedia.org/wiki/File:Rubiks_cube_by_keqs.jpg)" by Lars Karlsson (Wikimedia Commons, CC BY-SA 3.0), rectified to a square; the licence covers those crops too.
 
-## Sources
+## Sources and credits
 
+Solver:
+
+- [Cube Explorer](https://kociemba.org/cube.htm) — Herbert Kociemba's two-phase algorithm; the move set and coordinates follow it.
+- [min2phase.js](https://github.com/cs0x7f/min2phase.js) — phase-2 move set and pruning, adapted here.
+- [node-two-phase-algorithm](https://github.com/daniel-j/node-two-phase-algorithm) — Kociemba port, second reference for the same phase-2 ordering.
 - [cube20.org](https://www.cube20.org) — God's Number is 20 (HTM); the distance table behind the scramble lengths above.
 - [arXiv 2501.00144](https://arxiv.org/abs/2501.00144) — demigod-style sampling: mean 18.3 moves over 500k random positions.
 - [rubiks-cube-solver.com](https://rubiks-cube-solver.com) — notation and turn conventions.
+
+Photo reading:
+
+- [Grey-world assumption](https://stubber.math-inf.uni-greifswald.de/~ebner/resources/uniG/encyclopedia-CC.pdf) — Buchsbaum's average-grey estimate of the light (in Marc Ebner, *Color Constancy*); this is the channel scale the scan applies across all six photos.
+- [HSL and HSV](https://en.wikipedia.org/wiki/HSL_and_HSV) — the hue/saturation/lightness features each sticker is matched on.
+
+Similar tools: [Twizzle](https://alpha.twizzle.net/) (3D cube with a solver), [rubiks-cube-solver.com](https://rubiks-cube-solver.com) (photo input), [Cube Explorer](https://kociemba.org/cube.htm) (desktop solver).
