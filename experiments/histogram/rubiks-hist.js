@@ -1,16 +1,17 @@
 // Histogram run: N random 20-move scrambles, solve each, record solution length.
 // Usage: node rubiks-hist.js [count] [outfile]
 const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
-const fs = require('fs');
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
 const N = parseInt(process.argv[2] || '1000', 10);
-const OUT = process.argv[3] || '/home/ken/Documents/Github/rubiks-cube-solver/experiments/histogram/rubiks-hist.json';
+const OUT = process.argv[3] || path.join(__dirname, 'rubiks-hist.json');
 
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(String(e)));
-  await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
+  await page.goto('file://' + path.join(ROOT, 'index.html'));
   await page.evaluate(() => window.__rubiks.ensureTables());
   await page.waitForFunction(() => window.__rubiks && window.__rubiks.tablesReady, null, { timeout: 120000 });
 
@@ -25,7 +26,7 @@ const OUT = process.argv[3] || '/home/ken/Documents/Github/rubiks-cube-solver/ex
         const scr = R.randomScramble(20);
         for (const m of scr) R.applyMoveInstant(m);
         let sol = null;
-        try { sol = R.solveCube(); } catch (e) {}
+        try { sol = await (R.solveAsync ? R.solveAsync() : Promise.resolve(R.solveCube())); } catch (e) {}
         out.push(sol === null ? null : sol.length);
         if (sol) {
           for (const m of sol) R.applyMoveInstant(m);   // back to solved
