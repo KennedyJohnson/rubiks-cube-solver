@@ -62,7 +62,7 @@ during that load. Regenerate with `node tools/gen-tables.js`.
 
 `experiments/histogram/` ran 1000 random 20-move scrambles through the solver and
 recorded its move count: 0 failures, min 11, median 20, mean 19.7, max 23
-(`rubiks-hist.png`). The search is near-optimal for a two-phase solver but not
+([histogram](experiments/histogram/rubiks-hist.png?v=2)). The search is near-optimal for a two-phase solver but not
 globally optimal: some scrambles cancel in the word itself, which is where the short
 tail comes from, and the inverse scramble is always a 20-move solution. Re-run with
 `node experiments/histogram/rubiks-hist.js 1000 out.json`, plot with
