@@ -1,10 +1,11 @@
 const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const path = require('path');
 (async () => {
   const browser = await chromium.launch();
   const out = [];
   for (const vp of [{width:1280,height:900},{width:753,height:1321},{width:375,height:812},{width:900,height:500},{width:376,height:660},{width:1024,height:380}]) {
     const page = await browser.newPage({ viewport: vp });
-    await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
+    await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
     await page.waitForSelector('#movepad button');
     await page.waitForTimeout(200);
     const r = await page.evaluate(() => {

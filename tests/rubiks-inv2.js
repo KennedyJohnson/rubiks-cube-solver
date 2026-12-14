@@ -1,9 +1,10 @@
 const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const path = require('path');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   page.on('pageerror', e => console.log('PAGEERROR:', e.message));
-  await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
+  await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
   await page.waitForSelector('#movepad button');
   const out = await page.evaluate(() => {
     const vecEq = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
