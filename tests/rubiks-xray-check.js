@@ -1,4 +1,5 @@
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
+const os = require('os');
 const path = require('path');
 (async () => {
   const browser = await chromium.launch();
@@ -15,7 +16,7 @@ const path = require('path');
       xray: document.querySelector('.cube').classList.contains('xray'),
       hl: document.querySelectorAll('.face.hl').length,
     }));
-    if (name === "B'") await page.screenshot({ path: '/tmp/opencode/rubiks-xray-B.png', clip: { x: 380, y: 60, width: 520, height: 400 } });
+    if (name === "B'") await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-xray-B.png'), clip: { x: 380, y: 60, width: 520, height: 400 } });
     await page.mouse.move(50, 500);
     await page.waitForTimeout(250);
   }

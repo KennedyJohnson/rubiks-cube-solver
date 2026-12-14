@@ -9,7 +9,7 @@
 // rotated/scaled to 320x320. Share-alike applies to the crops.
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 
 const DIR = path.join(__dirname, 'fixtures');
 const FACES = [

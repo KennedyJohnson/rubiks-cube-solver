@@ -1,4 +1,4 @@
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const path = require('path');
 (async () => {
   const browser = await chromium.launch();

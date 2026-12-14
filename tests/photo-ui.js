@@ -2,8 +2,9 @@
 // from the review screen, the retake prompt for a frame the app is not sure
 // about, and a refused frame with no face in it.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const FACE = [['w','y','g'],['r','w','r'],['y','y','r']];
@@ -180,7 +181,7 @@ window.__face = function(rows, palette, o){
   const unsure = await state();
   let useAnyway = null;
   const prompt = await state();
-  await page.screenshot({ path: '/tmp/opencode/rubiks-retake.png' });
+  await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-retake.png') });
   if (prompt.useAnyway) {
     await page.click('#photo-use-anyway');
     useAnyway = await state();

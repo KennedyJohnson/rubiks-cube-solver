@@ -1,4 +1,5 @@
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
+const os = require('os');
 const path = require('path');
 (async () => {
   const browser = await chromium.launch();
@@ -14,7 +15,7 @@ const path = require('path');
   };
   // the whole layer lights up: 9 on the outward face + 12 around the sides
   const cR = await hover("R");
-  await page.screenshot({ path: '/tmp/opencode/rubiks-hover-R.png' });
+  await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-hover-R.png') });
   // every lit sticker must belong to a cubie in the turned layer
   const inLayer = (axis, layer) => page.evaluate(([a, l]) => {
     const owner = f => window.__rubiks.cubies.find(c => c.el.contains(f));
@@ -24,7 +25,7 @@ const path = require('path');
   const rLayer = await inLayer(0, 1);
   const cU = await hover("U'");
   const uLayer = await inLayer(1, -1);
-  await page.screenshot({ path: '/tmp/opencode/rubiks-hover-U.png' });
+  await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-hover-U.png') });
   await page.mouse.move(640, 60);
   const cNone = await count();
   // after a turn, hover still highlights the right layer
@@ -38,7 +39,7 @@ const path = require('path');
   await page.waitForTimeout(200);
   await hover("R");
   const cNet = await page.evaluate(() => document.querySelectorAll('.net .nc.hl').length);
-  await page.screenshot({ path: '/tmp/opencode/rubiks-hover-flat.png' });
+  await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-hover-flat.png') });
   await page.mouse.move(640, 60);
   const netNone = await page.evaluate(() => document.querySelectorAll('.net .nc.hl').length);
   await page.click('#flat');

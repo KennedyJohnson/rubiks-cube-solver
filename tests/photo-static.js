@@ -14,7 +14,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const TMP = path.join(os.tmpdir(), 'rubiks-photo-static');
@@ -137,12 +137,12 @@ const state = page => page.evaluate(() => {
   const still = await withCamera(vids.still, async page => {
     await page.waitForTimeout(1500);
     const live = await state(page);
-    await page.screenshot({ path: '/tmp/opencode/rubiks-static-live.png' });
+    await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-static-live.png') });
     await page.click('#photo-shot');
     await page.waitForFunction(() => document.querySelectorAll('#photo-swatches button').length === 9,
       null, { timeout: 5000 });
     const shot = await state(page);
-    await page.screenshot({ path: '/tmp/opencode/rubiks-static-good.png' });
+    await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-static-good.png') });
     await page.waitForTimeout(1200);
     const later = await state(page);
     return { live, shot, later };
@@ -154,7 +154,7 @@ const state = page => page.evaluate(() => {
     await page.click('#photo-shot');
     await page.waitForFunction(() => !document.getElementById('photo-retake').hidden, null, { timeout: 5000 });
     const shot = await state(page);
-    await page.screenshot({ path: '/tmp/opencode/rubiks-static-bad.png' });
+    await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-static-bad.png') });
     await page.click('#photo-retake-go');
     await page.waitForTimeout(300);
     const back = await state(page);

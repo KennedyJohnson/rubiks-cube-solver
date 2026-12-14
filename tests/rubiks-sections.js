@@ -1,4 +1,5 @@
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
+const os = require('os');
 const path = require('path');
 (async () => {
   const browser = await chromium.launch();
@@ -14,7 +15,7 @@ const path = require('path');
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('Solved'), null, { timeout: 120000 });
   const tape = await page.evaluate(() => [...document.querySelectorAll('#tape span')].map(s => (s.className === 'lbl' ? '[' + s.textContent + ']' : s.textContent)).join(' '));
   const labels = await page.evaluate(() => [...document.querySelectorAll('#tape span.lbl')].map(s => s.textContent));
-  await page.screenshot({ path: '/tmp/opencode/rubiks-sections.png', clip: { x: 0, y: 560, width: 1280, height: 340 } });
+  await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-sections.png'), clip: { x: 0, y: 560, width: 1280, height: 340 } });
   console.log(JSON.stringify({ errors, manualTape, labels, tape: tape.slice(0, 400) }));
   await browser.close();
   // labels read "scramble · 3" / "solve · 3": check the section names and counts

@@ -1,7 +1,7 @@
 // The hosted site must load the precomputed tables from tables/*.bin.gz
 // (fast) rather than rebuilding them with BFS. Serves the repo over http and
 // checks load time + a real solve.
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const repo = path.join(__dirname, '..');
 const TYPE = { '.html': 'text/html', '.gz': 'application/octet-stream' };

@@ -1,4 +1,5 @@
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
+const os = require('os');
 const path = require('path');
 (async () => {
   const browser = await chromium.launch();
@@ -11,7 +12,7 @@ const path = require('path');
   // 1) hover highlight must land on stickered faces now
   await page.locator('#movepad button', { hasText: /^R$/ }).hover();
   const hl = await page.evaluate(() => [...document.querySelectorAll('.face.hl')].map(f => f.dataset.c || null));
-  await page.screenshot({ path: '/tmp/opencode/rubiks-steps-hover.png' });
+  await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-steps-hover.png') });
   await page.mouse.move(640, 60);
 
   // 2) random scramble & solve: capture steps line mid-solve
@@ -19,7 +20,7 @@ const path = require('path');
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('Scrambl'), null, { timeout: 10000 });
   await page.waitForFunction(() => /moves left/.test(document.getElementById('steps').textContent), null, { timeout: 120000 });
   const midSteps = await page.textContent('#steps');
-  await page.screenshot({ path: '/tmp/opencode/rubiks-steps-mid.png' });
+  await page.screenshot({ path: path.join(os.tmpdir(), 'rubiks-steps-mid.png') });
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('Solved'), null, { timeout: 120000 });
   const finStatus = await page.textContent('#status');
   const finSteps = await page.textContent('#steps');

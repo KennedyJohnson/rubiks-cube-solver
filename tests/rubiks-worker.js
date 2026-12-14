@@ -2,7 +2,7 @@
 // search, the slider stays smooth, and a visitor who never touches the cube
 // downloads no tables. Without workers the page must still solve
 // synchronously, so that fallback is checked too.
-const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const repo = path.join(__dirname, '..');
 const TYPE = { '.html': 'text/html', '.gz': 'application/octet-stream' };
