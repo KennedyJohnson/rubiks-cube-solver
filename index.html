@@ -291,11 +291,65 @@
     align-items:center; justify-content:center; font-weight:600; color:#fff;
     background:rgba(255,138,30,.18); border:2px dashed var(--accent);
   }
-  .photo-grid{
-    position:absolute; inset:0; display:grid; pointer-events:none;
-    grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+  /* the guide is only a frame: the app draws the grid it actually found on
+     top, so the third lines never pretend to be the cube's own seams */
+  .photo-frame{
+    position:absolute; inset:0; pointer-events:none; border:2px solid rgba(255,255,255,.28);
+    border-radius:14px; transition:border-color .15s, box-shadow .15s;
   }
-  .photo-grid i{ border:1px solid rgba(255,255,255,.2); }
+  .photo-stage.good .photo-frame{ border-color:rgba(90,208,110,.85); box-shadow:inset 0 0 0 2px rgba(90,208,110,.25); }
+  .photo-stage.bad .photo-frame{ border-color:rgba(226,131,107,.75); }
+  #photo-overlay{ pointer-events:none; }
+  .photo-live{
+    position:absolute; left:50%; bottom:10px; transform:translateX(-50%);
+    padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:600;
+    background:rgba(8,10,16,.72); color:#fff; white-space:nowrap;
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+  }
+  .photo-live.good{ background:rgba(28,110,50,.85); }
+  .photo-live.bad{ background:rgba(120,40,30,.85); }
+  .photo-live[hidden]{ display:none; }
+  .photo-flash{
+    position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none;
+    transition:opacity .22s ease-out;
+  }
+  .photo-flash.on{ opacity:.55; transition:none; }
+  .photo-tap{ font-size:12.5px; color:var(--muted); text-align:center; }
+  .photo-retake{
+    display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:12px;
+    background:rgba(226,131,107,.10); border:1px solid rgba(226,131,107,.45);
+  }
+  .photo-retake[hidden]{ display:none; }
+  .photo-retake p{ font-size:13px; line-height:1.45; color:#f0c8bb; }
+  .photo-retake-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .photo-faces{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .photo-faces .fchip{
+    font:600 12.5px/1 inherit; color:var(--ink); background:#141b28;
+    border:1px solid #263043; border-radius:9px; padding:8px 4px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:5px;
+  }
+  .photo-faces .fchip:hover{ background:#1c2534; border-color:#344056; }
+  .photo-faces .fchip i{ width:9px; height:9px; border-radius:3px; background:var(--fc); flex:none; }
+  .photo-faces .fchip.miss{ opacity:.5; }
+  .photo-faces .fchip em{ font-style:normal; color:#e8b06b; font-weight:700; }
+  .photo-actions.two{ grid-template-columns:1fr 1fr; }
+  .photo-actions.two .chip{ font-size:12.5px; padding:7px 0; }
+  .photo-picker{
+    position:fixed; z-index:60; width:224px; padding:10px; border-radius:14px;
+    background:#10161f; border:1px solid #2a3446;
+    box-shadow:0 24px 50px -18px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .photo-picker[hidden]{ display:none; }
+  .photo-picker-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .photo-picker-grid .pk{
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    font:600 11.5px/1 inherit; color:var(--ink); background:#151c29;
+    border:1px solid #263043; border-radius:9px; padding:7px 2px 6px; cursor:pointer;
+  }
+  .photo-picker-grid .pk:hover,.photo-picker-grid .pk:focus-visible{ background:#1d2637; border-color:#3b4a63; outline:none; }
+  .photo-picker-grid .pk[aria-pressed="true"]{ border-color:#fff; box-shadow:0 0 0 1px #fff inset; }
+  .photo-picker-grid .pk i{ width:22px; height:22px; border-radius:6px; box-shadow:inset 0 1px 2px rgba(255,255,255,.35), inset 0 -2px 4px rgba(0,0,0,.3); }
+  #photo-picker-cancel{ width:100%; margin-top:8px; padding:6px 0; font-size:12.5px; }
   .photo-msg{
     position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
     padding:26px; text-align:center; font-size:13.5px; line-height:1.55; color:var(--muted);
@@ -388,8 +442,11 @@
       <div class="photo-stage" id="photo-stage">
         <video id="photo-video" playsinline muted hidden></video>
         <canvas id="photo-canvas" width="384" height="384" hidden></canvas>
-        <div class="photo-grid" id="photo-grid" aria-hidden="true"></div>
+        <canvas id="photo-overlay" width="384" height="384" aria-hidden="true"></canvas>
+        <div class="photo-frame" aria-hidden="true"></div>
         <div class="photo-msg" id="photo-msg">Hold one face inside the square. Upload a photo, drop one here, paste one, or start the camera.</div>
+        <div class="photo-live" id="photo-live" hidden role="status" aria-live="polite"></div>
+        <div class="photo-flash" id="photo-flash" aria-hidden="true"></div>
       </div>
 
       <div class="photo-src">
@@ -398,11 +455,21 @@
         <button class="chip" id="photo-shot" hidden>◉ Capture</button>
         <input type="file" id="photo-file" accept="image/*" hidden>
       </div>
-      <div class="photo-swatches" id="photo-swatches" aria-label="decoded face — tap a sticker to change its colour"></div>
+      <p class="photo-tap" id="photo-tap">Tap any square to change its colour</p>
+      <div class="photo-swatches" id="photo-swatches" aria-label="decoded face"></div>
+      <div class="photo-retake" id="photo-retake" hidden>
+        <p id="photo-retake-why"></p>
+        <div class="photo-retake-row">
+          <button class="chip" id="photo-retake-go">Retake</button>
+          <button class="chip" id="photo-use-anyway">Use anyway</button>
+        </div>
+      </div>
     </div>
 
     <div id="photo-review" hidden>
       <div class="review-net" id="review-net" aria-label="six scanned faces"></div>
+      <p class="photo-tap">Tap any square to change its colour, or pick a face to redo it</p>
+      <div class="photo-faces" id="photo-faces" aria-label="jump to a face"></div>
     </div>
 
     <div class="photo-actions">
@@ -410,10 +477,17 @@
       <button class="chip" id="photo-rot">⟳ Rotate</button>
       <button class="chip" id="photo-next">Next →</button>
     </div>
-    <button class="chip" id="photo-restart">Start over</button>
+    <div class="photo-actions two">
+      <button class="chip" id="photo-redo">Redo this face</button>
+      <button class="chip" id="photo-restart">Start over</button>
+    </div>
     <p class="photo-note" id="photo-note"></p>
   </div>
 </section>
+<div class="photo-picker" id="photo-picker" hidden role="dialog" aria-modal="true" aria-label="Pick a sticker colour">
+  <div class="photo-picker-grid" id="photo-picker-grid"></div>
+  <button class="chip" id="photo-picker-cancel">Cancel</button>
+</div>
 
 <div class="foot">
 <div class="backwrap"><a class="backlink" href="https://kennedyjohnson.github.io/" target="_blank" rel="noopener">&#8592; Back to my portfolio</a></div>
@@ -1375,7 +1449,18 @@ for(const key of PHOTO_STEPS){
   PHOTO_UP[key]={up,color:FACE_TARGET[ua+","+up[ua]]};
 }
 
-// ---- colour: sampled patches -> perceptual features ----
+// ---- colour: find the face's own grid, then read the cells ----
+// A face is a 3x3 block of stickers with dark plastic between them, so the
+// square whose interior seams are darkest compared with its own cells is the
+// cube's grid. Deriving the nine cell centres from that grid (instead of from
+// the guide's thirds) is what makes a shifted or edge-to-edge face read the
+// cube rather than the wall beside it.
+const PHOTO_MIN_CELL=0.205;    // cell size / guide the sweep will consider (0.6 of the guide)
+const PHOTO_MIN_SIZE=0.62;      // face width / guide width
+const PHOTO_MIN_SEAM=0.05;      // below this there is no 3x3 grid at all
+const PHOTO_MIN_MARGIN=0.10;    // colour margin for a confident cell
+const PHOTO_WHITE_MAX_S=0.16;   // balanced saturation a white cell may have
+
 function photoHsv(r,g,b){
   const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn;
   let h=0;
@@ -1393,47 +1478,254 @@ function photoMedian(a){
   const n=a.length;
   return n&1 ? a[(n-1)>>1] : (a[n/2-1]+a[n/2])/2;
 }
-// median of a patch per channel, skipping the black plastic between stickers
-// and blown-out highlights; falls back to the plain median when a cell is
-// almost all shadow
-function photoSampleFace(cv){
+const photoLum=p=>0.2126*p[0]+0.7152*p[1]+0.0722*p[2];
+function photoFrame(cv){
   const w=cv.width, h=cv.height;
-  const px=cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;
-  const half=Math.max(3,Math.round(w/20));
-  const out=[];
-  for(let r=0;r<3;r++) for(let c=0;c<3;c++){
-    const cx=(c+0.5)*w/3, cy=(r+0.5)*h/3;
-    const keep=[], all=[];
-    for(let y=Math.floor(cy-half);y<=Math.ceil(cy+half);y+=2)
-      for(let x=Math.floor(cx-half);x<=Math.ceil(cx+half);x+=2){
-        if(x<0||y<0||x>=w||y>=h) continue;
-        const i=(y*w+x)*4, R=px[i], G=px[i+1], B=px[i+2];
-        const p={r:R,g:G,b:B};
-        all.push(p);
-        const mx=Math.max(R,G,B), mn=Math.min(R,G,B);
-        if(mx<26) continue;                       // shadow / gap
-        if(mx>250&&mx-mn<16) continue;            // clipped highlight
-        keep.push(p);
+  const data=cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;
+  return {data,w,h};
+}
+// brightness at a point, 0 outside the frame, so a candidate grid that hangs
+// off the edge of the photo scores worse than one that fits
+function photoBright(frame,x,y){
+  if(!(x>=0&&y>=0&&x<frame.w&&y<frame.h)) return 0;
+  const d=frame.data, i=((y|0)*frame.w+(x|0))*4;
+  return Math.max(d[i],d[i+1],d[i+2])/255;
+}
+// score one candidate grid: bright, evenly-lit cells, dark seams between them.
+// The uniformity term is what separates a cube face (flat stickers) from the
+// ceiling light or a curtain, which also have bright cells and dark edges.
+function photoGridScore(frame,cx,cy,sx,sy,th){
+  const cs=Math.cos(th), sn=Math.sin(th);
+  const at=(u,v)=>photoBright(frame, cx+(u*sx*cs-v*sy*sn), cy+(u*sx*sn+v*sy*cs));
+  const cells=[], seams=[], spreads=[];
+  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){
+    const v=[];
+    for(let du=-1;du<=1;du++) for(let dv=-1;dv<=1;dv++) v.push(at(i+du*0.13,j+dv*0.13));
+    const mean=v.reduce((a,b)=>a+b,0)/9;
+    let sd=0;
+    for(const x of v) sd+=(x-mean)*(x-mean);
+    cells.push(mean);
+    spreads.push(Math.sqrt(sd/9)/Math.max(0.06,mean));
+  }
+  for(let k=-1;k<=1;k+=2){
+    for(let j=-1;j<=1;j++){
+      for(let d=-1;d<=1;d++){
+        seams.push(at(k*0.5,j+d*0.10));
+        seams.push(at(j+d*0.10,k*0.5));
       }
-    const use=keep.length>=24?keep:all;
-    out.push({r:photoMedian(use.map(p=>p.r)),
-              g:photoMedian(use.map(p=>p.g)),
-              b:photoMedian(use.map(p=>p.b))});
+    }
+  }
+  // the four corners of a cube face are where the plastic cross is thickest,
+  // so they are dark; a grid stretched over the cube and the wall puts its
+  // corners on the background instead
+  const corners=[at(1.5,1.5),at(-1.5,1.5),at(1.5,-1.5),at(-1.5,-1.5)].sort((a,b)=>a-b);
+  const cornerV=(corners[1]+corners[2])/2;
+  cells.sort((a,b)=>a-b);
+  seams.sort((a,b)=>a-b);
+  spreads.sort((a,b)=>a-b);
+  const cellV=cells[4], seamV=seams[seams.length>>1];
+  const contrast=(cellV-seamV)/Math.max(cellV,0.12);
+  // stickers are lit colour; a dark corner of the room, or a grid half outside
+  // the guide, is not a face however clean its seams look
+  const gate=Math.min(1,Math.max(0,(cellV-0.22)/0.22));
+  const uniform=1-Math.min(1,spreads[4]/0.30);
+  return {score:contrast*gate*uniform, contrast, gate, uniform, cornerV, cellV, seamV};
+}
+function photoGridAt(frame,st){
+  const g=photoGridScore(frame,st.cx,st.cy,st.sx,st.sy,st.th);
+  const over=(st.cx-1.5*st.sx)<-0.04*frame.w||(st.cx+1.5*st.sx)>1.04*frame.w||
+             (st.cy-1.5*st.sy)<-0.04*frame.h||(st.cy+1.5*st.sy)>1.04*frame.h;
+  if(over) g.score*=0.3;      // the face has to sit inside the guide
+  // gentle priors: the user is holding one face in the middle of the square, so
+  // a small bright square near the corner of the frame is not the cube
+  const R=Math.min(frame.w,frame.h);
+  const off=Math.hypot(st.cx-frame.w/2,st.cy-frame.h/2)/R;
+  g.score*=Math.exp(-(off*off)/(0.25*0.25));
+  g.score*=0.5+0.5*Math.min(1,(st.sx+st.sy)*1.5/R);
+  g.over=over;
+  return g;
+}
+// two passes: a sweep of size and offset over the middle of the guide, then a
+// local refine that also tilts and stretches the grid. The score is sharp at
+// the right grid but nearly flat a few percent away, so a plain hill climb
+// stalls; a coarse sweep with a fixed budget is both faster and more reliable.
+function photoFindGrid(frame){
+  const R=Math.min(frame.w,frame.h);
+  const cx0=frame.w/2, cy0=frame.h/2;
+  let best=null;
+  for(let si=0;si<9;si++){
+    const cell=(PHOTO_MIN_CELL+si*0.019)*R;
+    for(let xi=-5;xi<=5;xi++) for(let yi=-5;yi<=5;yi++){
+      const c={cx:cx0+xi*0.055*R, cy:cy0+yi*0.055*R, sx:cell, sy:cell, th:0};
+      const g=photoGridAt(frame,c);
+      if(!best||g.score>best.score) best=Object.assign(c,g);
+    }
+  }
+  for(let pass=0;pass<3;pass++){
+    const dc=[0.018,0.006,0.0025][pass]*R, dp=[0.03,0.01,0.004][pass]*R;
+    const dt=[0.08,0.03,0.012][pass];
+    for(const k of [-1,0,1]){
+      for(const j of [-1,0,1]){
+        for(const i of [-1,0,1]){
+          const c={cx:best.cx+i*dp, cy:best.cy+j*dp,
+                   sx:best.sx+k*dc, sy:best.sy+k*dc, th:best.th+ (k? 0: 0)};
+          const g=photoGridAt(frame,c);
+          if(g.score>best.score) best=Object.assign(c,g);
+        }
+      }
+    }
+    // tilt and stretch, one axis at a time
+    for(const d of [-dt,dt]){
+      let c=Object.assign({},best,{th:best.th+d});
+      let g=photoGridAt(frame,c);
+      if(g.score>best.score) best=Object.assign(c,g);
+      c=Object.assign({},best,{sx:best.sx*(1+d)});
+      g=photoGridAt(frame,c);
+      if(g.score>best.score) best=Object.assign(c,g);
+      c=Object.assign({},best,{sy:best.sy*(1+d)});
+      g=photoGridAt(frame,c);
+      if(g.score>best.score) best=Object.assign(c,g);
+    }
+  }
+  return best;
+}
+function photoCellsOf(st){
+  const cs=Math.cos(st.th), sn=Math.sin(st.th);
+  const cells=[];
+  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++)
+    cells.push({x:st.cx+(i*st.sx*cs-j*st.sy*sn), y:st.cy+(i*st.sx*sn+j*st.sy*cs)});
+  return cells;
+}
+// a candidate is only good if its nine patches really are flat stickers: this
+// is the check that throws out a bigger grid laid over the cube and the wall
+function photoVerify(frame,st){
+  const cells=photoSampleCells(frame,{cells:photoCellsOf(st),cellX:st.sx,cellY:st.sy});
+  const spreads=cells.map(c=>c.spread).sort((a,b)=>a-b);
+  const uniform=1-Math.min(1,spreads[4]/0.26);
+  return {score:st.score*uniform*uniform, uniform, cells, st};
+}
+function photoFaceBounds(frame){
+  const R=Math.min(frame.w,frame.h);
+  const best=photoFindGrid(frame);
+  const size=(best.sx+best.sy)*1.5/R;      // face width as a share of the guide
+  const aspect=best.sx/Math.max(1,best.sy);
+  const cs=Math.cos(best.th), sn=Math.sin(best.th);
+  const cells=best.cellData||photoCellsOf(best);
+  const out={cells, cellX:best.sx, cellY:best.sy, angle:best.th, score:best.score,
+             verified:best.verified||best.score, flat:best.uniform==null?1:best.uniform,
+             cellV:best.cellV, seamV:best.seamV, size, aspect,
+             offCentre:Math.hypot(best.cx-frame.w/2,best.cy-frame.h/2)/R};
+  if(best.cellV<0.10) out.reason="dark";
+  else if((best.verified||best.score)<PHOTO_MIN_SEAM) out.reason="noface";
+  else if(size<PHOTO_MIN_SIZE) out.reason="small";
+  else if(aspect<0.82||aspect>1.22) out.reason="shape";
+  out.ok=!out.reason;
+  return out;
+}
+// one cell's colour: the median of the patch after dropping the brightest 18%
+// (specular) and the darkest 10% (plastic seam or shadow). Keeping the colour
+// of the bright half is what stops a glossy sticker washing out to white.
+function photoCellColour(px){
+  const n=px.length;
+  if(n<8) return {r:0,g:0,b:0,n,spread:1,lowChroma:0};
+  const order=px.map((p,i)=>i).sort((a,b)=>photoLum(px[a])-photoLum(px[b]));
+  const lo=Math.floor(n*0.10), hi=Math.max(lo+1,Math.ceil(n*0.82));
+  const use=[];
+  for(let i=lo;i<hi;i++) use.push(px[order[i]]);
+  const pick=ch=>photoMedian(use.map(p=>p[ch]));
+  const out={r:pick(0),g:pick(1),b:pick(2),n};
+  const lums=use.map(photoLum);
+  const mean=lums.reduce((a,b)=>a+b,0)/lums.length;
+  out.spread=Math.sqrt(lums.reduce((a,v)=>a+(v-mean)*(v-mean),0)/lums.length)/Math.max(6,mean);
+  // the shadowed part of the patch keeps a washed-out sticker's hue
+  const mid=[];
+  for(let i=lo;i<Math.max(lo+1,Math.floor(n*0.45));i++) mid.push(px[order[i]]);
+  const mr=photoMedian(mid.map(p=>p[0])), mg=photoMedian(mid.map(p=>p[1]));
+  const mb=photoMedian(mid.map(p=>p[2])), mx=Math.max(mr,mg,mb);
+  out.lowChroma=mx>8?(mx-Math.min(mr,mg,mb))/mx:0;
+  return out;
+}
+function photoSampleCells(frame,bounds){
+  const pitch=bounds?Math.min(bounds.cellX,bounds.cellY):Math.min(frame.w,frame.h)/3;
+  const half=Math.max(3,Math.round(pitch*0.22));
+  const out=[];
+  for(let k=0;k<9;k++){
+    const c=bounds?bounds.cells[k]
+      :{x:(k%3+0.5)*frame.w/3, y:((k/3|0)+0.5)*frame.h/3};
+    const px=[];
+    for(let y=Math.round(c.y)-half;y<=Math.round(c.y)+half;y+=2)
+      for(let x=Math.round(c.x)-half;x<=Math.round(c.x)+half;x+=2){
+        if(x<0||y<0||x>=frame.w||y>=frame.h) continue;
+        const i=(y*frame.w+x)*4, d=frame.data;
+        px.push([d[i],d[i+1],d[i+2]]);
+      }
+    out.push(photoCellColour(px));
   }
   return out;
 }
-// the scan's own white balance: one grey-world channel scale for the whole
-// set of photos, so a warm or cool cast is pulled back the same way on every
-// face. Six faces hold all six sticker colours, so their average is close to
-// grey; scaling per photo instead would tilt each face by its own colours.
-function photoGains(cells){
-  let mr=0,mg=0,mb=0;
-  for(const c of cells){ mr+=c.r; mg+=c.g; mb+=c.b; }
-  const n=Math.max(1,cells.length);
-  mr/=n; mg/=n; mb/=n;
-  const grey=Math.max(1,(mr+mg+mb)/3);
-  const gain=v=>Math.min(1.30,Math.max(0.77,Math.pow(grey/Math.max(1,v),0.8)));
-  return [gain(mr),gain(mg),gain(mb)];
+function photoSampleFace(cv,bounds){
+  const frame=cv.data?cv:photoFrame(cv);
+  return photoSampleCells(frame,bounds||photoFaceBounds(frame));
+}
+// the scan's own white balance: channel gains from the six face centres, whose
+// colours are known, so a face full of warm stickers cannot drag the gains and
+// turn its white centre blue. White centres are pulled to neutral, the others
+// to the palette colour for that centre.
+const PHOTO_CANON_RGB=(()=>{
+  const out={};
+  for(const c of PHOTO_COLORS){
+    const m=/^#([0-9a-f]{6})$/i.exec(PHOTO_HEX[c]);
+    const n=m?parseInt(m[1],16):0x808080;
+    out[c]={r:(n>>16)&255,g:(n>>8)&255,b:n&255};
+  }
+  return out;
+})();
+function photoHsvToRgb(h,s,v){
+  const i=Math.floor(h*6)%6, f=h*6-Math.floor(h*6);
+  const p=v*(1-s), q=v*(1-f*s), t=v*(1-(1-f)*s);
+  const rgb=[[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i];
+  return {r:rgb[0]*255,g:rgb[1]*255,b:rgb[2]*255};
+}
+// What a centre of a known colour should measure under this light. White maps
+// to neutral; a chromatic centre keeps its own lightness and saturation and
+// only takes the palette's hue, so the gain corrects the cast instead of
+// demanding that a real sticker be as saturated as the palette swatch.
+function photoCentreTarget(rgb,colour){
+  if(colour==="w") return {r:1,g:1,b:1};
+  const pal=PHOTO_CANON_RGB[colour]||{r:128,g:128,b:128};
+  const m=photoHsv(rgb.r/255,rgb.g/255,rgb.b/255);
+  const ph=photoHsv(pal.r/255,pal.g/255,pal.b/255).h;
+  return photoHsvToRgb(ph,m.s,m.v);
+}
+function photoChroma(rgb){
+  const r=Math.max(1,rgb.r), g=Math.max(1,rgb.g), b=Math.max(1,rgb.b);
+  const m=Math.cbrt(r*g*b);
+  return [r/m,g/m,b/m];
+}
+// centres: [{rgb:{r,g,b}, target:"w"|"y"|...}] one per face scanned so far
+function photoGains(centres){
+  const logs=[[],[],[]];
+  for(const c of centres){
+    if(!c||!c.rgb||!c.target) continue;
+    const m=photoChroma(c.rgb);
+    const t=photoChroma(photoCentreTarget(c.rgb,c.target));
+    for(let i=0;i<3;i++) logs[i].push(Math.log(t[i]/m[i]));
+  }
+  if(!logs[0].length) return [1,1,1];
+  return logs.map(l=>{
+    const v=photoMedian(l.slice())*0.8;      // damped, so one odd centre can't swing it
+    return Math.min(1.30,Math.max(0.77,Math.exp(v)));
+  });
+}
+function photoCentres(skip,extra){
+  const out=[];
+  for(const key of PHOTO_STEPS){
+    const rec=PHOTO.faces[key];
+    if(rec&&rec.cells&&key!==skip)
+      out.push({rgb:rec.cells[4],target:FACE_TARGET[key]});
+  }
+  if(extra) out.push(extra);
+  return out;
 }
 // feature vector: hue and saturation as a circle (so white sits near the
 // origin whatever its hue) plus lightness relative to the brightest cell, so
@@ -1448,22 +1740,29 @@ function photoFeatures(cells,gains){
     return [Math.cos(s.h*6.2831853)*s.s, Math.sin(s.h*6.2831853)*s.s, (s.v/vmax)*0.55];
   });
 }
-// every cell measured so far, so the gains cover the whole scan
 function photoAllCells(skip){
   const out=[];
   for(const key of PHOTO_STEPS){
     const rec=PHOTO.faces[key];
-    if(rec&&key!==skip) out.push(...rec.cells);
+    if(rec&&rec.cells&&key!==skip) out.push(...rec.cells);
   }
   return out;
 }
 const PHOTO_CANON=(()=>{
   const out={};
   for(const c of PHOTO_COLORS){
-    const m=/^#([0-9a-f]{6})$/i.exec(PHOTO_HEX[c]);
-    const n=m?parseInt(m[1],16):0x808080;
-    const s=photoHsv(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);
+    const rgb=PHOTO_CANON_RGB[c];
+    const s=photoHsv(rgb.r/255,rgb.g/255,rgb.b/255);
     out[c]=[Math.cos(s.h*6.2831853)*s.s, Math.sin(s.h*6.2831853)*s.s, s.v*0.55];
+  }
+  return out;
+})();
+const PHOTO_HUE_CANON=(()=>{
+  const out={};
+  for(const c of PHOTO_COLORS){
+    const rgb=PHOTO_CANON_RGB[c];
+    const s=photoHsv(rgb.r/255,rgb.g/255,rgb.b/255);
+    out[c]=[Math.cos(s.h*6.2831853)*s.s, Math.sin(s.h*6.2831853)*s.s];
   }
   return out;
 })();
@@ -1475,6 +1774,48 @@ function photoNearest(feat,anchors){
     if(d<bd){ second=bd; bd=d; best=c; } else if(d<second) second=d;
   }
   return {color:best,dist:bd,margin:second-bd};
+}
+// hue-and-saturation only: used to ask "is this cell a saturated colour at
+// all", where lightness (a cast, a dim room) must not count as evidence
+function photoNearestHue(rgb){
+  const s=photoHsv(rgb.r/255,rgb.g/255,rgb.b/255);
+  const f=[Math.cos(s.h*6.2831853)*s.s, Math.sin(s.h*6.2831853)*s.s];
+  let best="w", bd=Infinity, second=Infinity;
+  for(const c in PHOTO_HUE_CANON){
+    const a=PHOTO_HUE_CANON[c];
+    const d=Math.hypot(f[0]-a[0],f[1]-a[1]);
+    if(d<bd){ second=bd; bd=d; best=c; } else if(d<second) second=d;
+  }
+  return {color:best,dist:bd,margin:second-bd,sat:s.s};
+}
+// Should the app tell the user their centre is not the face they think it is?
+// Only a confident, saturated *other* colour counts: a neutral centre under a
+// warm or cool cast is still white, and a close call is not evidence.
+function photoCentreVerdict(rgb,want){
+  const near=photoNearestHue(rgb);
+  const sure=near.dist<0.35&&near.margin>0.10;
+  return {color:near.color, dist:near.dist, margin:near.margin, sat:near.sat, sure,
+          warn:near.color!==want&&near.color!=="w"&&near.sat>0.30&&sure,
+          matches:near.color===want||(want==="w"&&near.sat<0.30)};
+}
+// per-cell doubts, with a reason so the retake prompt can name what to fix
+function photoCellDoubts(cells,labels,gains){
+  const bal=cells.map(c=>photoHsv(Math.min(1,c.r*gains[0]/255),
+    Math.min(1,c.g*gains[1]/255), Math.min(1,c.b*gains[2]/255)));
+  const lums=cells.map(c=>photoLum([c.r,c.g,c.b]));
+  const medL=photoMedian(lums.slice());
+  const out=[];
+  for(let i=0;i<9;i++){
+    const c=cells[i];
+    if(c.n<8||lums[i]<20) out.push("dark");
+    else if(c.spread>0.34) out.push("mixed");
+    else if(labels[i]==="w"&&bal[i].s>PHOTO_WHITE_MAX_S) out.push("wash");
+    else if(bal[i].s<0.20&&c.lowChroma>0.24) out.push("wash");
+    else if(lums[i]>medL*1.7+12&&bal[i].s<0.24&&c.lowChroma>0.18) out.push("glare");
+    else if(bal[i].s>0.25&&photoNearestHue(c).dist>0.42) out.push("foreign");
+    else out.push(null);
+  }
+  return out;
 }
 // the six face centres are the six classes: each face is photographed knowing
 // which colour its centre is, so every centre is an anchor measured under this
@@ -1692,44 +2033,70 @@ function photoSquare(src,rot){
 }
 function photoDecode(src,rot){
   const canvas=photoSquare(src,rot);
-  const cells=photoSampleFace(canvas);
-  const gains=photoGains(photoAllCells(PHOTO_STEPS[PHOTO.step]).concat(cells));
-  const feats=photoFeatures(cells,gains);
+  const frame=photoFrame(canvas);
+  const bounds=photoFaceBounds(frame);
+  const cells=photoSampleCells(frame,bounds);
   const key=PHOTO_STEPS[PHOTO.step];
-  const anchors=photoAnchors({[FACE_TARGET[key]]:feats[4]});
+  const want=FACE_TARGET[key];
+  const gains=photoGains(photoCentres(key,{rgb:cells[4],target:want}));
+  const feats=photoFeatures(cells,gains);
+  const anchors=photoAnchors({[want]:feats[4]});
   const labels=feats.map(f=>photoNearest(f,anchors));
-  return {canvas,cells,gains,feats,rot:rot||0,
-          grid:labels.map(l=>l.color),
-          margins:labels.map(l=>l.margin),
-          low:labels.map(l=>l.margin<0.09)};
+  const grid=labels.map(l=>l.color);
+  const doubts=photoCellDoubts(cells,grid,gains);
+  const margins=labels.map(l=>l.margin);
+  const low=margins.map((m,i)=>m<PHOTO_MIN_MARGIN||!!doubts[i]);
+  return {canvas,frame,bounds,cells,gains,feats,rot:rot||0,grid,margins,low,doubts,
+          centre:photoCentreVerdict(cells[4],want),want};
 }
 
 // ---- the sheet ----
-const PHOTO={open:false,step:0,faces:{},stream:null,returnTo:null};
+// PHOTO.pending holds a decode the app is not sure about: it is shown with the
+// doubtful cells outlined and only becomes the face's record when the user
+// picks "Use anyway" (or retakes).
+const PHOTO={open:false,step:0,faces:{},stream:null,returnTo:null,
+             pending:null,last:null,autoTimer:null,autoKey:"",autoSince:0,
+             picker:null,armed:false};
+const PHOTO_PICK_ORDER=["w","y","r","g","b","o"];   // reading order in the picker
+const PHOTO_AUTO_MS=120;        // live decode interval (about 8 a second)
+const PHOTO_STABLE_MS=700;      // the same nine colours for this long = steady
+
 const photoEl=document.getElementById("photo");
 const photoScanView=document.getElementById("photo-scan");
 const photoReviewView=document.getElementById("photo-review");
 const photoStage=document.getElementById("photo-stage");
 const photoVideo=document.getElementById("photo-video");
 const photoCanvas=document.getElementById("photo-canvas");
-const photoGrid=document.getElementById("photo-grid");
+const photoOverlay=document.getElementById("photo-overlay");
 const photoMsg=document.getElementById("photo-msg");
+const photoLiveEl=document.getElementById("photo-live");
+const photoFlashEl=document.getElementById("photo-flash");
 const photoNetEl=document.getElementById("photo-net");
 const photoArrow=document.getElementById("photo-arrow");
 const photoStepN=document.getElementById("photo-step-n");
 const photoStepFace=document.getElementById("photo-step-face");
 const photoUpEl=document.getElementById("photo-up");
+const photoTapEl=document.getElementById("photo-tap");
 const photoSwEl=document.getElementById("photo-swatches");
+const photoRetakeEl=document.getElementById("photo-retake");
+const photoRetakeWhy=document.getElementById("photo-retake-why");
+const photoRetakeGo=document.getElementById("photo-retake-go");
+const photoUseAnywayBtn=document.getElementById("photo-use-anyway");
 const photoNoteEl=document.getElementById("photo-note");
 const photoBackBtn=document.getElementById("photo-back");
 const photoRotBtn=document.getElementById("photo-rot");
 const photoNextBtn=document.getElementById("photo-next");
+const photoRedoBtn=document.getElementById("photo-redo");
+const photoRestartBtn=document.getElementById("photo-restart");
 const photoFileEl=document.getElementById("photo-file");
 const photoShotBtn=document.getElementById("photo-shot");
 const photoCamBtn=document.getElementById("photo-cam");
 const photoReviewNet=document.getElementById("review-net");
+const photoFacesEl=document.getElementById("photo-faces");
+const photoPickerEl=document.getElementById("photo-picker");
+const photoPickerGrid=document.getElementById("photo-picker-grid");
+const photoPickerCancel=document.getElementById("photo-picker-cancel");
 const PHOTO_NET_CELLS={}, PHOTO_REVIEW_CELLS={};
-for(let i=0;i<9;i++) photoGrid.appendChild(document.createElement("i"));
 for(const key of PHOTO_STEPS){
   const off=PHOTO_OFFSET[key];
   PHOTO_NET_CELLS[key]=[];
@@ -1741,9 +2108,32 @@ for(const key of PHOTO_STEPS){
     PHOTO_NET_CELLS[key].push(d);
   }
 }
+for(const key of PHOTO_STEPS){
+  const off=PHOTO_OFFSET[key];
+  PHOTO_REVIEW_CELLS[key]=[];
+  for(let i=0;i<9;i++){
+    const b=document.createElement("button");
+    b.type="button";
+    b.style.gridColumnStart=off[0]+(i%3)+1;
+    b.style.gridRowStart=off[1]+((i/3)|0)+1;
+    photoReviewNet.appendChild(b);
+    PHOTO_REVIEW_CELLS[key].push(b);
+  }
+}
+
 function photoSay(text,cls){
   photoNoteEl.className="photo-note"+(cls?" "+cls:"");
   photoNoteEl.textContent=text||"";
+}
+function photoLive(text,cls){
+  photoLiveEl.hidden=!text;
+  photoLiveEl.className="photo-live"+(cls?" "+cls:"");
+  photoLiveEl.textContent=text||"";
+}
+function photoFlash(){
+  if(REDUCED) return;
+  photoFlashEl.classList.add("on");
+  setTimeout(()=>photoFlashEl.classList.remove("on"),180);
 }
 function photoPaintNet(){
   const cur=PHOTO.step<6?PHOTO_STEPS[PHOTO.step]:null;
@@ -1757,37 +2147,139 @@ function photoPaintNet(){
     });
   }
 }
+function photoCurrentDec(){
+  const key=PHOTO.step<6?PHOTO_STEPS[PHOTO.step]:null;
+  if(!key) return null;
+  return PHOTO.faces[key]||
+    (PHOTO.pending&&PHOTO.pending.verdict.level!=="refused"?PHOTO.pending.dec:null)||null;
+}
 function photoShowStage(){
-  const key=PHOTO_STEPS[PHOTO.step];
-  const rec=PHOTO.faces[key];
-  photoVideo.hidden=!(PHOTO.stream&&!rec);
+  const key=PHOTO.step<6?PHOTO_STEPS[PHOTO.step]:null;
+  const rec=photoCurrentDec();
+  const live=!!(PHOTO.stream&&key&&!rec);
+  photoVideo.hidden=!live;
   photoCanvas.hidden=!rec;
   photoMsg.hidden=!!(rec||PHOTO.stream);
   if(rec){
     const ctx=photoCanvas.getContext("2d");
     ctx.clearRect(0,0,photoCanvas.width,photoCanvas.height);
     ctx.drawImage(rec.canvas,0,0);
+    photoOverlayDraw(rec.bounds);
+  }else if(!live){
+    const ctx=photoOverlay.getContext("2d");
+    ctx.clearRect(0,0,photoOverlay.width,photoOverlay.height);
   }
 }
+// draw the grid the app actually found, so the user can see whether the cube
+// lines up with what is being read
+function photoOverlayDraw(bounds){
+  const ctx=photoOverlay.getContext("2d");
+  const S=photoOverlay.width;
+  ctx.clearRect(0,0,S,S);
+  if(!bounds||!bounds.cells) return;
+  const colour=bounds.ok?"rgba(90,208,110,.95)":"rgba(226,131,107,.9)";
+  ctx.strokeStyle=colour;
+  ctx.lineWidth=2;
+  const cs=Math.cos(bounds.angle), sn=Math.sin(bounds.angle);
+  const at=(u,v)=>[bounds.cells[4].x+(u*bounds.cellX*cs-v*bounds.cellY*sn),
+                   bounds.cells[4].y+(u*bounds.cellX*sn+v*bounds.cellY*cs)];
+  const quad=(u0,v0,u1,v1)=>{
+    const pts=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>at(u,v));
+    ctx.beginPath();
+    pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.closePath();
+    ctx.stroke();
+  };
+  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++) quad(i-0.5,j-0.5,i+0.5,j+0.5);
+  ctx.lineWidth=3;
+  quad(-1.5,-1.5,1.5,1.5);
+}
+// the colour picker: six labelled choices instead of cycling through them
+function photoClosePicker(){
+  if(!PHOTO.picker) return;
+  const back=PHOTO.picker.anchor;
+  PHOTO.picker=null;
+  photoPickerEl.hidden=true;
+  if(back&&back.focus) back.focus();
+}
+function photoOpenPicker(anchor,current,onPick){
+  photoClosePicker();
+  PHOTO.picker={anchor,onPick};
+  photoPickerGrid.innerHTML="";
+  const buttons=[];
+  for(const c of PHOTO_PICK_ORDER){
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="pk";
+    b.dataset.c=c;
+    b.setAttribute("aria-pressed",String(c===current));
+    b.setAttribute("aria-label",FACE_NAME[c]);
+    const dot=document.createElement("i");
+    dot.style.background=COLOR[c];
+    const label=document.createElement("span");
+    label.textContent=FACE_NAME[c];
+    b.appendChild(dot);
+    b.appendChild(label);
+    b.addEventListener("click",()=>{
+      const fn=PHOTO.picker&&PHOTO.picker.onPick;
+      photoClosePicker();
+      if(fn) fn(c);
+    });
+    photoPickerGrid.appendChild(b);
+    buttons.push(b);
+  }
+  photoPickerEl.hidden=false;
+  const r=anchor.getBoundingClientRect();
+  const pr=photoPickerEl.getBoundingClientRect();
+  const vw=window.innerWidth, vh=window.innerHeight;
+  let left=Math.min(vw-8-pr.width,Math.max(8,r.left+r.width/2-pr.width/2));
+  let top=r.bottom+8;
+  if(top+pr.height>vh-8) top=Math.max(8,r.top-8-pr.height);
+  photoPickerEl.style.left=left+"px";
+  photoPickerEl.style.top=top+"px";
+  const cur=buttons.find(b=>b.getAttribute("aria-pressed")==="true")||buttons[0];
+  if(cur) cur.focus();
+}
+photoPickerCancel.addEventListener("click",photoClosePicker);
+document.addEventListener("keydown",e=>{
+  if(!PHOTO.picker) return;
+  if(e.key==="Escape"){ e.preventDefault(); photoClosePicker(); return; }
+  if(e.key==="ArrowRight"||e.key==="ArrowLeft"||e.key==="ArrowDown"||e.key==="ArrowUp"){
+    const list=[...photoPickerGrid.querySelectorAll(".pk")];
+    const i=list.indexOf(document.activeElement);
+    if(i<0) return;
+    const step=(e.key==="ArrowRight"||e.key==="ArrowDown")?1:-1;
+    list[(i+step+list.length)%list.length].focus();
+    e.preventDefault();
+  }
+});
+// swatches: tap a square, pick a colour
 function photoRenderSwatches(){
-  const key=PHOTO_STEPS[PHOTO.step], rec=PHOTO.faces[key];
+  const key=PHOTO.step<6?PHOTO_STEPS[PHOTO.step]:null;
+  const rec=photoCurrentDec();
+  const readOnly=!!(PHOTO.pending&&!PHOTO.faces[key||""]);
   photoSwEl.innerHTML="";
+  photoTapEl.hidden=!rec;
   if(!rec) return;
   rec.grid.forEach((c,i)=>{
     const b=document.createElement("button");
     b.type="button";
     b.dataset.c=c;
     b.style.background=COLOR[c];
-    b.title=FACE_NAME[c]+(i===4?" — the centre fixes this face's colour":" — tap to change");
+    b.setAttribute("aria-label",FACE_NAME[c]+" sticker "+(i+1)+" of 9");
+    b.title=i===4?FACE_NAME[c]+" — the centre fixes this face's colour"
+                 :FACE_NAME[c]+" — tap to change";
     if(rec.low[i]) b.classList.add("low");
     if(i===4) b.disabled=true;
+    else if(readOnly) b.disabled=true;
     else b.addEventListener("click",()=>{
-      rec.grid[i]=PHOTO_COLORS[(PHOTO_COLORS.indexOf(rec.grid[i])+1)%6];
-      rec.edit[i]=true;
-      rec.low[i]=false;
-      photoRenderSwatches();
-      photoPaintNet();
-      photoSay("Changed to "+FACE_NAME[rec.grid[i]]+".");
+      photoOpenPicker(b,rec.grid[i],colour=>{
+        rec.grid[i]=colour;
+        rec.edit[i]=true;
+        rec.low[i]=false;
+        if(PHOTO.faces[key]){ photoRenderSwatches(); photoPaintNet(); }
+        photoSay("Set that square to "+FACE_NAME[colour]+".");
+      });
     });
     photoSwEl.appendChild(b);
   });
@@ -1807,16 +2299,49 @@ function photoRenderScan(){
   photoPaintNet();
   photoShowStage();
   photoRenderSwatches();
+  // the retake prompt, when a decode is not trusted
+  const pend=PHOTO.pending;
+  photoRetakeEl.hidden=!pend;
+  if(pend){
+    photoRetakeWhy.textContent=pend.verdict.message;
+    photoUseAnywayBtn.hidden=pend.verdict.level!=="unsure";
+    photoRetakeGo.textContent=PHOTO.stream?"Retake":"Choose photo";
+  }
   photoRotBtn.disabled=!rec;
   photoBackBtn.disabled=step===0;
-  photoNextBtn.disabled=!rec;
+  photoRedoBtn.disabled=!(PHOTO.faces[key]||PHOTO.pending)&&!PHOTO.stream;
+  photoNextBtn.disabled=!rec||!!PHOTO.pending;
   photoNextBtn.textContent=step===5?"Review →":"Next →";
+  photoStage.classList.toggle("good",!!rec&&!PHOTO.pending&&!!(rec.bounds&&rec.bounds.ok));
+  photoStage.classList.toggle("bad",!!PHOTO.pending&&PHOTO.pending.verdict.level==="refused");
+}
+function photoRenderFaces(){
+  photoFacesEl.innerHTML="";
+  PHOTO_STEPS.forEach((key,i)=>{
+    const rec=PHOTO.faces[key];
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="fchip"+(rec?"":" miss");
+    b.setAttribute("aria-label","Go to the "+PHOTO_NAME[key]+" face"+(rec?"":" (not scanned)"));
+    const dot=document.createElement("i");
+    dot.style.background=COLOR[FACE_TARGET[key]];
+    b.appendChild(dot);
+    b.appendChild(document.createTextNode(PHOTO_NAME[key]));
+    if(rec&&rec.low.some(Boolean)){
+      const em=document.createElement("em");
+      em.textContent="?";
+      em.title="one or more squares were unsure";
+      b.appendChild(em);
+    }
+    b.addEventListener("click",()=>{ PHOTO.step=i; photoRender(); });
+    photoFacesEl.appendChild(b);
+  });
 }
 function photoRenderReview(){
   photoScanView.hidden=true;
   photoReviewView.hidden=false;
   // one white balance over all six photos, then every cell re-matched
-  const gains=photoGains(photoAllCells());
+  const gains=photoGains(photoCentres());
   const anchors=photoAnchors();
   for(const key of PHOTO_STEPS){
     const rec=PHOTO.faces[key];
@@ -1825,24 +2350,10 @@ function photoRenderReview(){
     rec.feats=photoFeatures(rec.cells,gains);
     rec.feats.forEach((f,i)=>{
       const near=photoNearest(f,anchors);
-      rec.low[i]=near.margin<0.09;
+      rec.low[i]=near.margin<PHOTO_MIN_MARGIN;
       if(i!==4&&!rec.edit[i]) rec.grid[i]=near.color;
     });
     rec.grid[4]=FACE_TARGET[key];
-  }
-  if(!Object.keys(PHOTO_REVIEW_CELLS).length){
-    for(const key of PHOTO_STEPS){
-      const off=PHOTO_OFFSET[key];
-      PHOTO_REVIEW_CELLS[key]=[];
-      for(let i=0;i<9;i++){
-        const b=document.createElement("button");
-        b.type="button";
-        b.style.gridColumnStart=off[0]+(i%3)+1;
-        b.style.gridRowStart=off[1]+((i/3)|0)+1;
-        photoReviewNet.appendChild(b);
-        PHOTO_REVIEW_CELLS[key].push(b);
-      }
-    }
   }
   for(const key of PHOTO_STEPS){
     const rec=PHOTO.faces[key];
@@ -1852,18 +2363,24 @@ function photoRenderReview(){
       b.dataset.c=c||"";
       b.disabled=i===4||!rec;
       b.title=c?FACE_NAME[c]+(i===4?" (centre)":" — tap to change"):"not scanned";
+      if(c&&rec.low[i]) b.classList.add("low"); else b.classList.remove("low");
       b.onclick=i===4||!rec?null:()=>{
-        rec.grid[i]=PHOTO_COLORS[(PHOTO_COLORS.indexOf(rec.grid[i])+1)%6];
-        rec.edit[i]=true;
-        photoRenderReview();
+        photoOpenPicker(b,rec.grid[i],colour=>{
+          rec.grid[i]=colour;
+          rec.edit[i]=true;
+          rec.low[i]=false;
+          photoRenderReview();
+        });
       };
     });
   }
+  photoRenderFaces();
   photoBackBtn.disabled=false;
   photoRotBtn.disabled=true;
   photoNextBtn.textContent="Solve ✔";
   photoNextBtn.disabled=false;
-  photoSay("Tap a sticker to change its colour. Six faces, 54 stickers.");
+  photoRedoBtn.disabled=true;
+  photoSay("");
 }
 function photoRender(){
   if(PHOTO.step>=6){ photoRenderReview(); return; }
@@ -1871,17 +2388,93 @@ function photoRender(){
   photoReviewView.hidden=true;
   photoRenderScan();
 }
-function photoStartFace(src){
+// what the decoder thinks of a frame, in words the user can act on
+function photoAssess(dec){
+  const b=dec.bounds;
+  if(!b.ok){
+    const why={small:"Move closer — the face has to fill the square.",
+               noface:"Fill the square with one face, flat on.",
+               shape:"Hold the cube flat towards the camera, not at an angle.",
+               dark:"Too dark — add some light."}[b.reason]||"No face found in the square.";
+    return {level:"refused",reason:b.reason,message:why,doubts:[]};
+  }
+  const doubt=[];
+  dec.low.forEach((low,i)=>{ if(low) doubt.push({i,why:dec.doubts[i]||"close"}); });
+  if(!dec.centre.matches){
+    return {level:"unsure",reason:"centre",doubts:doubt,
+      message:"This looks like the "+FACE_NAME[dec.centre.color]+" face, but this step is the "
+        +FACE_NAME[dec.want]+" face — check the cube, or pick the right face below."};
+  }
+  if(doubt.length){
+    const kinds=doubt.map(d=>d.why);
+    let message="Not sure about this face — move closer and fill the square.";
+    if(kinds.some(k=>k==="wash"||k==="glare"))
+      message="Avoid glare — tilt the cube or block the light, then take it again.";
+    else if(kinds.includes("mixed"))
+      message="Hold steady — part of the face is blurred or half in shadow.";
+    else if(kinds.includes("dark"))
+      message="Too dark for one of the stickers — move closer or add light.";
+    else if(kinds.includes("foreign"))
+      message="Something else is in the frame — keep fingers and background out of the square.";
+    return {level:"unsure",reason:kinds[0],message,doubts:doubt};
+  }
+  return {level:"ok",doubts:[]};
+}
+function photoCommit(rec){
+  PHOTO.pending=null;
+  PHOTO.faces[PHOTO_STEPS[PHOTO.step]]=rec;
+  PHOTO.last=null;
+  photoSay("");
+  photoRenderScan();
+}
+function photoStartFace(src,rot){
   const key=PHOTO_STEPS[PHOTO.step];
-  const dec=photoDecode(src,0);
-  PHOTO.faces[key]=Object.assign(dec,{img:src,edit:new Array(9).fill(false)});
-  const canon=photoNearest(dec.feats[4],PHOTO_CANON);
-  const want=FACE_TARGET[key];
-  if(canon.color!==want&&canon.margin>0.08)
-    photoSay("This centre reads "+FACE_NAME[canon.color]+", but this step is the "+FACE_NAME[want]
-      +" face — is that the right face?", "warn");
-  else
-    photoSay("Tap any swatch that's wrong, then Next.");
+  const dec=photoDecode(src,rot||0);
+  const verdict=photoAssess(dec);
+  const rec=Object.assign(dec,{img:src,edit:new Array(9).fill(false)});
+  if(PHOTO.faces[key]) delete PHOTO.faces[key];
+  PHOTO.last=dec;
+  if(verdict.level==="ok"){ photoCommit(rec); return; }
+  PHOTO.pending={dec,verdict};
+  photoSay(verdict.message,"warn");
+  photoRenderScan();
+}
+function photoUseAnyway(){
+  const pend=PHOTO.pending;
+  if(!pend||!pend.dec) return;
+  photoFlash();
+  photoCommit(pend.dec);
+  photoSay("Kept, with the doubtful squares outlined — tap one to fix it.");
+}
+function photoRetake(){
+  const key=PHOTO_STEPS[PHOTO.step];
+  PHOTO.pending=null;
+  PHOTO.last=null;
+  delete PHOTO.faces[key];
+  PHOTO.autoKey="";
+  PHOTO.autoSince=0;
+  if(PHOTO.stream){
+    photoSay("Line the face up in the square — it captures on its own when steady.","");
+    photoLive("Waiting for a clear face","");
+    photoRenderScan();
+  }else{
+    photoFileEl.value="";
+    photoFileEl.click();
+  }
+}
+function photoRedoFace(){
+  const key=PHOTO_STEPS[PHOTO.step];
+  delete PHOTO.faces[key];
+  PHOTO.pending=null;
+  PHOTO.last=null;
+  PHOTO.autoKey="";
+  PHOTO.autoSince=0;
+  if(PHOTO.stream){
+    photoLive("Waiting for a clear face","");
+    photoSay("Redo the "+PHOTO_NAME[key]+" face — it captures when steady.","");
+  }else{
+    photoSay("Take a new photo of the "+PHOTO_NAME[key]+" face, or upload one.","");
+  }
   photoRenderScan();
 }
 function photoStopCam(){
@@ -1891,6 +2484,11 @@ function photoStopCam(){
   photoVideo.hidden=true;
   photoShotBtn.hidden=true;
   photoCamBtn.textContent="🎥 Camera";
+  photoStage.classList.remove("good","bad");
+  if(PHOTO.autoTimer){ clearInterval(PHOTO.autoTimer); PHOTO.autoTimer=null; }
+  photoLive("");
+  const ctx=photoOverlay.getContext("2d");
+  ctx.clearRect(0,0,photoOverlay.width,photoOverlay.height);
 }
 async function photoCamera(){
   if(PHOTO.stream){ photoStopCam(); photoShowStage(); return; }
@@ -1915,18 +2513,62 @@ async function photoCamera(){
   photoReviewView.hidden=true;
   // a live view replaces whatever this face had
   delete PHOTO.faces[PHOTO_STEPS[PHOTO.step]];
+  PHOTO.pending=null;
+  PHOTO.autoKey="";
+  PHOTO.autoSince=0;
   photoSwEl.innerHTML="";
   photoRotBtn.disabled=true;
   photoNextBtn.disabled=true;
   photoShowStage();
-  photoSay("Fill the square with one face, then tap Capture.");
+  photoLive("Waiting for a clear face","");
+  photoSay("Fill the square with one face — it captures on its own when steady.","");
+  if(PHOTO.autoTimer) clearInterval(PHOTO.autoTimer);
+  PHOTO.autoTimer=setInterval(photoAutoTick,PHOTO_AUTO_MS);
 }
 function photoCapture(){
   if(!PHOTO.stream||!photoVideo.videoWidth){
     photoSay("The camera isn't streaming yet.","warn");
     return;
   }
-  photoStartFace(photoVideo);
+  photoStartFace(photoVideo,0);
+  if(!PHOTO.pending) photoFlash();
+}
+// live loop: decode the current frame, say why it is not good enough yet, and
+// capture by itself once the same nine colours have held still
+function photoAutoTick(){
+  if(!PHOTO.open||!PHOTO.stream||PHOTO.step>=6) return;
+  const key=PHOTO_STEPS[PHOTO.step];
+  if(PHOTO.faces[key]||PHOTO.pending) return;
+  const v=photoVideo;
+  if(!v.videoWidth||v.readyState<2) return;
+  let dec;
+  try{ dec=photoDecode(v,0); }catch(e){ return; }
+  PHOTO.last=dec;
+  const verdict=photoAssess(dec);
+  photoOverlayDraw(dec.bounds);
+  photoStage.classList.toggle("good",verdict.level==="ok");
+  photoStage.classList.toggle("bad",verdict.level==="refused");
+  if(verdict.level!=="ok"){
+    PHOTO.autoKey="";
+    PHOTO.autoSince=0;
+    photoLive(verdict.message,verdict.level==="refused"?"bad":"");
+    return;
+  }
+  const sig=dec.grid.join("");
+  const now=performance.now();
+  if(sig!==PHOTO.autoKey){
+    PHOTO.autoKey=sig;
+    PHOTO.autoSince=now;
+    photoLive("Hold steady…","");
+    return;
+  }
+  if(now-PHOTO.autoSince>=PHOTO_STABLE_MS){
+    photoCapture();
+    photoLive("Captured ✓","good");
+    photoSay("");
+  }else{
+    photoLive("Hold steady…","");
+  }
 }
 function photoLoadFile(file){
   if(!file||!/^image\//.test(file.type||"")){
@@ -1935,27 +2577,24 @@ function photoLoadFile(file){
   }
   const url=URL.createObjectURL(file);
   const img=new Image();
-  img.onload=()=>{ URL.revokeObjectURL(url); photoStartFace(img); };
+  img.onload=()=>{ URL.revokeObjectURL(url); photoStartFace(img,0); };
   img.onerror=()=>{ URL.revokeObjectURL(url); photoSay("Couldn't read that image — try another file.","warn"); };
   img.src=url;
 }
 function photoRotate(){
-  const key=PHOTO_STEPS[PHOTO.step], rec=PHOTO.faces[key];
+  const key=PHOTO_STEPS[PHOTO.step];
+  const rec=PHOTO.faces[key]||(PHOTO.pending&&PHOTO.pending.dec);
   if(!rec||!rec.img) return;
-  const rot=(rec.rot+1)%4;
-  const dec=photoDecode(rec.img,rot);
-  PHOTO.faces[key]=Object.assign(dec,{img:rec.img,edit:new Array(9).fill(false)});
-  photoSay("Turned the face a quarter turn.");
-  photoRenderScan();
+  photoStartFace(rec.img,((rec.rot||0)+1)%4);
+  if(PHOTO.faces[key]||PHOTO.pending) photoSay("Turned the face a quarter turn.","");
 }
 function photoSolveScan(){
   const grids={};
   for(const key of PHOTO_STEPS) grids[key]=PHOTO.faces[key]?PHOTO.faces[key].grid:null;
+  const missing=PHOTO_STEPS.filter(k=>!grids[k]);
+  if(missing.length){ photoSay("Scan the "+PHOTO_NAME[missing[0]]+" face first.","warn"); return; }
   const res=importFacelets(grids);
-  if(!res.ok){
-    photoSay(res.error,"err");
-    return;
-  }
+  if(!res.ok){ photoSay(res.error,"err"); return; }
   photoApplyPlaced(res.placed);
   userMoves=[];
   photoClose();
@@ -1969,14 +2608,17 @@ function photoOpenSheet(){
   let s=0;
   while(s<6&&PHOTO.faces[PHOTO_STEPS[s]]) s++;
   PHOTO.step=s;
+  PHOTO.pending=null;
   photoSay("");
   photoRender();
   document.getElementById("photo-close").focus();
 }
 function photoClose(){
+  photoClosePicker();
   photoStopCam();
   photoEl.hidden=true;
   PHOTO.open=false;
+  PHOTO.stage=null;
   photoStage.classList.remove("drop");
   if(PHOTO.returnTo&&PHOTO.returnTo.focus) PHOTO.returnTo.focus();
 }
@@ -1984,6 +2626,18 @@ document.getElementById("photo-open").addEventListener("click",photoOpenSheet);
 document.getElementById("photo-close").addEventListener("click",photoClose);
 photoCamBtn.addEventListener("click",photoCamera);
 photoShotBtn.addEventListener("click",photoCapture);
+photoRetakeGo.addEventListener("click",photoRetake);
+photoUseAnywayBtn.addEventListener("click",photoUseAnyway);
+photoRedoBtn.addEventListener("click",photoRedoFace);
+photoRestartBtn.addEventListener("click",()=>{
+  PHOTO.faces={};
+  PHOTO.pending=null;
+  PHOTO.step=0;
+  PHOTO.autoKey="";
+  PHOTO.autoSince=0;
+  if(!PHOTO.stream) photoStopCam();
+  photoRender();
+});
 document.getElementById("photo-pick").addEventListener("click",()=>{
   photoFileEl.value="";
   photoFileEl.click();
@@ -1993,12 +2647,6 @@ photoFileEl.addEventListener("change",()=>{
   if(f) photoLoadFile(f);
 });
 photoRotBtn.addEventListener("click",photoRotate);
-document.getElementById("photo-restart").addEventListener("click",()=>{
-  PHOTO.faces={};
-  PHOTO.step=0;
-  photoStopCam();
-  photoRender();
-});
 photoBackBtn.addEventListener("click",()=>{
   if(PHOTO.step>=6) PHOTO.step=5;
   else if(PHOTO.step>0) PHOTO.step--;
@@ -2007,7 +2655,10 @@ photoBackBtn.addEventListener("click",()=>{
 photoNextBtn.addEventListener("click",()=>{
   if(PHOTO.step>=6){ photoSolveScan(); return; }
   if(!PHOTO.faces[PHOTO_STEPS[PHOTO.step]]) return;
+  PHOTO.pending=null;
   PHOTO.step=Math.min(6,PHOTO.step+1);
+  PHOTO.autoKey="";
+  PHOTO.autoSince=0;
   photoRender();
 });
 photoEl.addEventListener("dragover",e=>{
@@ -2036,7 +2687,9 @@ document.addEventListener("paste",e=>{
   }
 });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&PHOTO.open) photoClose();
+  // the picker handles its own Escape (and marks the event), so one press must
+  // not close the picker and the whole sheet
+  if(e.key==="Escape"&&PHOTO.open&&!PHOTO.picker&&!e.defaultPrevented) photoClose();
 });
 
 // test hooks
@@ -2054,11 +2707,15 @@ window.__rubiks={cubies,applyMoveInstant,randomScramble,solveCube,
   get tablesReady(){ return tablesReady; },
   get tables(){ return {pruneC,pruneE,dbC,dbE}; },
   photo:{
-    steps:PHOTO_STEPS, net:PHOTO_NET, cell:PHOTO_CELL, up:PHOTO_UP,
+    steps:PHOTO_STEPS, net:PHOTO_NET, cell:PHOTO_CELL, up:PHOTO_UP, targets:FACE_TARGET,
     facelets:photoFacelets, import:importFacelets, apply:photoApplyPlaced,
-    decode:photoDecode, square:photoSquare, sample:photoSampleFace,
-    features:photoFeatures, gains:photoGains, cells:photoAllCells, nearest:photoNearest,
+    decode:photoDecode, square:photoSquare, sample:photoSampleFace, frame:photoFrame,
+    score:photoGridScore, bounds:photoFaceBounds, pix:photoBright, assess:photoAssess,
+    features:photoFeatures, gains:photoGains, cells:photoAllCells, centres:photoCentres,
+    nearest:photoNearest, centreVerdict:photoCentreVerdict, nearestHue:photoNearestHue,
     anchors:photoAnchors, canon:PHOTO_CANON, state:stateFromCubies,
+    auto:{minMargin:PHOTO_MIN_MARGIN, stableMs:PHOTO_STABLE_MS, interval:PHOTO_AUTO_MS,
+          minSize:PHOTO_MIN_SIZE, minSeam:PHOTO_MIN_SEAM, whiteMaxS:PHOTO_WHITE_MAX_S},
     get session(){ return PHOTO; }
   },
   ensureTables};
