@@ -62,7 +62,8 @@ const COLOURS = ['w', 'y', 'o', 'r', 'g', 'b'];
     const refused = !got.ok;
     const level = got.verdict.level;
     let pass;
-    if (f.expect === 'unsure') pass = level !== 'ok' /* refused or unsure both fine */ ;
+    if (f.expect === 'unsure' || f.expect === 'retake')
+      pass = level !== 'ok';        // refused or unsure: it must not answer
     else if (f.expect === 'exact-or-unsure') pass = exact || (okAllowed && level === 'unsure');
     else pass = exact;
     rows.push({ file: f.file, title: f.title, expect: f.expect, detected: got.ok,
