@@ -38,6 +38,7 @@ Open `index.html` in a browser — no server, no dependencies.
 | `photo-real.js` | three real faces cropped from a licensed photo classify correctly |
 | `photo-flow.js` | full UI flow: six photos → review → Solve → move tape, cube solved |
 | `photo-ui.js` | colour picker, jump back to one face and redo it, retake prompt with "use anyway", refused frame |
+| `photo-shots.js` | Ken's own phone shots (local only, see below): grid, method, seam gap and "approximate" per shot, and no silent wrong answer |
 | `photo-static.js` | one-shot capture from Chromium's fake camera: nothing is decoded while the preview is live, one click reads exactly one frame and nothing later, a frame with no face and a frame of the wrong face both ask for a retake |
 | `photo-online.js` | hand-labelled real photos (`tests/photo-online.json`) plus a 29-photo unlabelled corpus that only reports faces found vs refused |
 
@@ -92,6 +93,21 @@ tail comes from, and the inverse scramble is always a 20-move solution. Re-run w
 `node experiments/histogram/rubiks-hist.js 1000 out.json`, plot with
 `python3 experiments/histogram/rubiks-hist-plot.py out.json`.
 
+## Photo phone-shot test
+
+`node tests/photo-shots.js <dir>` runs the five phone screenshots from the bug
+reports (not committed: they show a person and a room). Crop the guide square
+out of each one (448x448 in all five) into that directory. The screenshots are
+of the app, so the fifth one has the app's own green grid drawn on it; the copy
+used here has those lines inpainted out, otherwise the fit is measured against a
+picture that already has a grid on it.
+
+The test reports, per shot, the grid, whether the square or the four-corner quad
+was used, the seam gap (brightness on the four seam lines vs the nine cell
+centres: near 1 means the lines run along the dark plastic) and whether the app
+calls the grid approximate. It fails if a shot is answered confidently and
+wrongly.
+
 ## Photo corpus test
 
 `node tests/photo-online.js <image-dir>` checks hand-labelled faces from freely
@@ -111,6 +127,20 @@ reader gets 17 of 18 cells right, and the cell it misses is outlined.
 
 Photos in the repository are only the three rectified face crops under
 `tests/fixtures/` (CC BY-SA 3.0, see below).
+
+## What the scanning code borrows
+
+The geometry is the standard four-point projective transform: the eight
+coefficients of a homography are solved from four point pairs (the same maths as
+OpenCV's `getPerspectiveTransform` / `findHomography`, written out in plain JS),
+and the face is read through that map. Face finding is a coarse-to-fine search
+scored on "bright cells, dark seams, dark rim", then a seam snap: rectify the
+quad, project the darkness on each axis, find the four boundary lines (two inner
+seams, two outer edges) as an evenly spaced lattice, intersect them and refit.
+That is the order Kociemba's `vision2.py` and the open-source cube scanners use
+(contour → quad → perspective warp → sample nine cells), and the "both dividers
+have to be present" check is theirs too. No code was copied; the solver here
+already credited Kociemba's two-phase algorithm.
 
 ## Photo fixtures
 

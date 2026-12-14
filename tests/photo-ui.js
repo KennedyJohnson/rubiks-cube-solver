@@ -17,6 +17,53 @@ window.__face = function(rows, palette, o){
   const W = 420, cv = document.createElement('canvas');
   cv.width = cv.height = W;
   const c = cv.getContext('2d');
+  if (o.quad) {
+    const q = o.quad.map(([x, y]) => [x * W, y * W]);
+    const src = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const A = [], b = [];
+    for (let k = 0; k < 4; k++) {
+      const [x, y] = src[k], [X, Y] = q[k];
+      A.push([x, y, 1, 0, 0, 0, -X * x, -X * y]); b.push(X);
+      A.push([0, 0, 0, x, y, 1, -Y * x, -Y * y]); b.push(Y);
+    }
+    const x = (() => {
+      const n = 8, M = A.map((r, i) => r.concat([b[i]]));
+      for (let i = 0; i < n; i++) {
+        let p = i;
+        for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r;
+        [M[i], M[p]] = [M[p], M[i]];
+        const d = M[i][i] || 1e-9;
+        for (let r = i + 1; r < n; r++) {
+          const f = M[r][i] / d;
+          for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c];
+        }
+      }
+      const out = new Array(n).fill(0);
+      for (let i = n - 1; i >= 0; i--) {
+        let sum = M[i][n];
+        for (let c = i + 1; c < n; c++) sum -= M[i][c] * out[c];
+        out[i] = sum / (M[i][i] || 1e-9);
+      }
+      return out;
+    })();
+    const map = ([u, v]) => {
+      const d = x[6] * u + x[7] * v + 1;
+      return [(x[0] * u + x[1] * v + x[2]) / d, (x[3] * u + x[4] * v + x[5]) / d];
+    };
+    c.fillStyle = '#121214'; c.fillRect(0, 0, W, W);
+    const gap = 0.05;
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+      const pts = [[(i + gap) / 3, (j + gap) / 3], [(i + 1 - gap) / 3, (j + gap) / 3],
+                   [(i + 1 - gap) / 3, (j + 1 - gap) / 3], [(i + gap) / 3, (j + 1 - gap) / 3]]
+        .map(p => map(p));
+      c.beginPath();
+      pts.forEach((p, k) => (k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+      c.closePath();
+      c.fillStyle = palette[rows[j][i]];
+      c.fill();
+    }
+    return cv.toDataURL('image/png');
+  }
   if (o.wall) {
     const g = c.createLinearGradient(0,0,0,W);
     g.addColorStop(0,'#9a9da3'); g.addColorStop(1,'#7b7e85');
@@ -145,7 +192,49 @@ window.__face = function(rows, palette, o){
   await page.waitForFunction(() => !document.getElementById('photo-retake').hidden, null, { timeout: 5000 });
   const wall = await state();
 
+  // 6) manual adjust: drag a corner off the face, then put it back
+  await page.click('#photo-redo');
+  await page.setInputFiles('#photo-file', { name: 'q.png', mimeType: 'image/png', buffer: await png(FACE) });
+  await page.waitForFunction(() => { const S = window.__rubiks.photo.session;
+    return !!S.pending || !!S.faces[window.__rubiks.photo.steps[S.step]]; }, null, { timeout: 5000 });
+  const readFace = () => page.evaluate(() => {
+    const S = window.__rubiks.photo.session;
+    const r = S.faces[window.__rubiks.photo.steps[S.step]] || (S.pending && S.pending.dec);
+    return { grid: r.grid.join(''), method: r.bounds.method,
+      gap: r.bounds.seam ? +r.bounds.seam.gap.toFixed(3) : null,
+      quad: r.bounds.quad ? r.bounds.quad.map(q => q.map(v => Math.round(v))) : null };
+  });
+  const beforeAdjust = await readFace();
+  await page.click('#photo-adjust-btn');
+  const adjustMode = await page.evaluate(() => ({
+    shown: !document.getElementById('photo-adjust').hidden,
+    handles: document.querySelectorAll('.photo-adjust .ph').length,
+    label: document.getElementById('photo-adjust-btn').textContent,
+    corners: [...document.querySelectorAll('.photo-adjust .ph')].map(h => [h.style.left, h.style.top]),
+  }));
+  // drive the handles the way a finger would: down on the handle, move, up
+  const dragHandle = (k, u, v) => page.evaluate(([k, u, v]) => {
+    const h = document.querySelectorAll('.photo-adjust .ph')[k];
+    const r = document.getElementById('photo-stage').getBoundingClientRect();
+    const S = 384;
+    const opts = { bubbles: true, cancelable: true, pointerId: 7,
+      clientX: r.left + u / S * r.width, clientY: r.top + v / S * r.height };
+    h.dispatchEvent(new PointerEvent('pointerdown', opts));
+    h.dispatchEvent(new PointerEvent('pointermove', opts));
+    h.dispatchEvent(new PointerEvent('pointerup', opts));
+  }, [k, u, v]);
+  await dragHandle(1, 0.62 * 384, 0.30 * 384);         // deliberately inside the face
+  const offQ = await readFace();
+  await dragHandle(1, beforeAdjust.quad ? beforeAdjust.quad[1][0] : 372,
+                      beforeAdjust.quad ? beforeAdjust.quad[1][1] : 4);   // back again
+  const backQ = await readFace();
+  await page.click('#photo-adjust-reset');
+  await page.waitForTimeout(200);
+  const afterReset = await readFace();
+  await page.click('#photo-adjust-done');
+
   const out = { errors, clean, tapHint, tapVisible, pickerOpen, pickerClosed, afterPick,
+    beforeAdjust, adjustMode, offQ, backQ, afterReset,
     pickerClosedAfter, before, review, jumped, redone, keptFaces: Object.keys(kept), jumpBackOk,
     prompt: { retake: prompt.retake, why: prompt.why, useAnyway: prompt.useAnyway, next: prompt.next },
     useAnyway, wall: { retake: wall.retake, why: wall.why, swatches: wall.swatches.length, next: wall.next } };
@@ -160,7 +249,12 @@ window.__face = function(rows, palette, o){
     jumpBackOk && redone.faces.length === 5 &&
     prompt.retake && prompt.why.length > 10 && prompt.next === true &&
     (!useAnyway || (useAnyway.swatches.length === 9 && useAnyway.next === false)) &&
-    wall.retake && wall.swatches.length === 0 && wall.next === true;
+    wall.retake && wall.swatches.length === 0 && wall.next === true &&
+    adjustMode.shown && adjustMode.handles === 4 && /Done/.test(adjustMode.label) &&
+    beforeAdjust.method !== 'manual' && beforeAdjust.grid.length === 9 && beforeAdjust.gap > 0.3 &&
+    offQ.method === 'manual' && offQ.gap < beforeAdjust.gap &&
+    backQ.method === 'manual' && backQ.grid === beforeAdjust.grid && backQ.gap > beforeAdjust.gap - 0.05 &&
+    afterReset.method !== 'manual' && afterReset.grid === beforeAdjust.grid;
   console.log(JSON.stringify({ ...out, ok }, null, 1));
   console.log(ok ? 'PASS' : 'FAIL');
   await browser.close();
