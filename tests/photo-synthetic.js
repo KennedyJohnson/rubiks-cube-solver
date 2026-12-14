@@ -348,6 +348,9 @@ const CASES = [
     { name: 'big face, shifted up and left', rows: BLUE_FACE, opts: { place: { scale: 0.94, dx: 0.02, dy: 0.0 }, dim: 0.95, noise: 5, jpeg: 0.65 } },
     { name: 'small face in a room', rows: WHITE_FACE, opts: { place: { scale: 0.55, dx: 0.2, dy: 0.2 }, dim: 0.95, noise: 4, jpeg: 0.6 }, expect: 'refused' },
     { name: '60 degree tilt is never called good', rows: WHITE_FACE, opts: { quad: tiltQuad(60, 'x'), dim: 0.95, noise: 4, jpeg: 0.7 }, expect: 'refused' },
+    { name: '45 degree pitch (keystone)', rows: BLUE_FACE, opts: { quad: tiltQuad(45, 'x'), blur: 1.5, dim: 0.8, noise: 6, jpeg: 0.5 }, notApprox: true },
+    { name: 'rolled 28 degrees', rows: WHITE_FACE, opts: { quad: tiltQuad(0, 'y', 28), dim: 0.95, noise: 5, blur: 0.5, jpeg: 0.65 }, notApprox: true },
+    { name: 'defocus, thin seams, dim light', rows: WHITE_FACE, opts: { gap: 0.015, blur: 2.5, dim: 0.5, noise: 8, jpeg: 0.5 }, notApprox: true },
     { name: 'glare caught, not solid', rows: WHITE_FACE, opts: { topLight: 0.75, dim: 1.0, noise: 4, blur: 0.5, jpeg: 0.6 }, allow: [0,1,2], mustFlag: true },
     { name: 'blank wall', block: true, expect: 'refused' },
   ];
@@ -378,7 +381,7 @@ const CASES = [
       return { ok: dec.bounds.ok, reason: dec.bounds.reason || null,
                size: +dec.bounds.size.toFixed(2), score: +dec.bounds.score.toFixed(2),
                method: dec.bounds.method, edgeRatio: dec.bounds.edgeRatio == null ? null : +dec.bounds.edgeRatio.toFixed(2),
-               grid: dec.grid, low: dec.low, verdict: P.assess(dec) };
+               approx: dec.bounds.approximate, grid: dec.grid, low: dec.low, verdict: P.assess(dec) };
     }, [url, key]);
     const expect = c.expect || 'decode';
     const want = c.rows ? c.rows.flat() : null;
@@ -388,9 +391,10 @@ const CASES = [
     const pass = expect === 'refused'
       ? verdict.level !== 'ok'
       : r.ok && wrong.every(i => allow.includes(i)) &&
+        (!c.notApprox || !r.approx) &&
         (!c.mustFlag || wrong.every(i => r.low[i]));
     direct.push({ name: c.name, expect, ok: r.ok, reason: r.reason, size: r.size, score: r.score,
-      method: r.method, edgeRatio: r.edgeRatio,
+      method: r.method, edgeRatio: r.edgeRatio, approx: r.approx,
       grid: r.grid.join(''), want: want ? want.join('') : '-', wrong, flagged: r.low.filter(Boolean).length,
       verdict: verdict.level, why: verdict.message || '', pass });
   }
