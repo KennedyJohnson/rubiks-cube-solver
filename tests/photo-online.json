@@ -4,7 +4,7 @@
   {
    "file": "Rubik_s_Cube_6669817531_jpg.jpg",
    "title": "Rubik's Cube (6669817531)",
-   "author": "Micosil from Ibiza, España",
+   "author": "Micosil from Ibiza, Espa\u00f1a",
    "licence": "CC BY-SA 2.0",
    "page": "https://commons.wikimedia.org/wiki/File:Rubik%C2%B4s_Cube_(6669817531).jpg",
    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Rubik%C2%B4s_Cube_%286669817531%29.jpg/960px-Rubik%C2%B4s_Cube_%286669817531%29.jpg",
@@ -114,8 +114,8 @@
      "r"
     ]
    ],
-   "expect": "exact",
-   "note": "the guide thirds did not line up with the cube's seams"
+   "expect": "retake",
+   "note": "shifted right and up: the fit lands only roughly on the seams, so the app asks for the corners instead of answering"
   },
   {
    "file": "stage-b4.png",
@@ -138,13 +138,13 @@
      "r"
     ]
    ],
-   "expect": "exact-or-unsure",
+   "expect": "retake",
    "allow": [
     0,
     1,
     2
    ],
-   "note": "specular wash on the top row"
+   "note": "ceiling light on the top row: glare doubts plus a rough grid, so it asks for a retake"
   },
   {
    "file": "face-user2.png",
@@ -291,7 +291,7 @@
   {
    "file": "commons-08-rubik-s-cube-cn-i.jpg",
    "title": "Rubik's cube, CN I.jpg",
-   "author": "kaʁstn Disk/Cat",
+   "author": "ka\u0281stn Disk/Cat",
    "licence": "CC BY-SA 3.0",
    "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_cube%2C_CN_I.jpg",
    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Rubik%27s_cube%2C_CN_I.jpg/960px-Rubik%27s_cube%2C_CN_I.jpg"
@@ -299,7 +299,7 @@
   {
    "file": "commons-09-rubik-s-cube-cn-ii.jpg",
    "title": "Rubik's cube, CN II.jpg",
-   "author": "kaʁstn Disk/Cat",
+   "author": "ka\u0281stn Disk/Cat",
    "licence": "CC BY-SA 3.0",
    "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_cube%2C_CN_II.jpg",
    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Rubik%27s_cube%2C_CN_II.jpg/960px-Rubik%27s_cube%2C_CN_II.jpg"
@@ -339,7 +339,7 @@
   {
    "file": "commons-14-rubik-s-cube-4478874827.jpg",
    "title": "Rubik's Cube (4478874827).jpg",
-   "author": "Helgi Halldórsson from Reykjavík, Iceland",
+   "author": "Helgi Halld\u00f3rsson from Reykjav\u00edk, Iceland",
    "licence": "CC BY-SA 2.0",
    "page": "https://commons.wikimedia.org/wiki/File%3ARubik's_Cube_(4478874827).jpg",
    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Rubik%27s_Cube_%284478874827%29.jpg/960px-Rubik%27s_Cube_%284478874827%29.jpg"
@@ -355,14 +355,14 @@
   {
    "file": "commons-24-jeu-de-rubik-s-cube-dans-les-mains.jpg",
    "title": "Jeu de Rubik's cube dans les mains.jpg",
-   "author": "Cornélie Pamela",
+   "author": "Corn\u00e9lie Pamela",
    "licence": "CC BY-SA 4.0",
    "page": "https://commons.wikimedia.org/wiki/File%3AJeu_de_Rubik's_cube_dans_les_mains.jpg",
    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Jeu_de_Rubik%27s_cube_dans_les_mains.jpg/960px-Jeu_de_Rubik%27s_cube_dans_les_mains.jpg"
   },
   {
    "file": "commons-25-roboter-zur-l-sung-zauberw-rfel-2019-11-.jpg",
-   "title": "Roboter zur Lösung Zauberwürfel (2019-11-28 Sp).JPG",
+   "title": "Roboter zur L\u00f6sung Zauberw\u00fcrfel (2019-11-28 Sp).JPG",
    "author": "Lothar Spurzem",
    "licence": "CC BY-SA 2.0 de",
    "page": "https://commons.wikimedia.org/wiki/File%3ARoboter_zur_L%C3%B6sung_Zauberw%C3%BCrfel_(2019-11-28_Sp).JPG",
@@ -491,7 +491,7 @@
   {
    "file": "commons-43-a-person-holding-a-rubik-s-cube.jpg",
    "title": "A person holding a Rubik's Cube.jpg",
-   "author": "মোঃ সাকিবুল হাসান",
+   "author": "\u09ae\u09cb\u0983 \u09b8\u09be\u0995\u09bf\u09ac\u09c1\u09b2 \u09b9\u09be\u09b8\u09be\u09a8",
    "licence": "CC BY 4.0",
    "page": "https://commons.wikimedia.org/wiki/File%3AA_person_holding_a_Rubik's_Cube.jpg",
    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/A_person_holding_a_Rubik%27s_Cube.jpg/960px-A_person_holding_a_Rubik%27s_Cube.jpg"

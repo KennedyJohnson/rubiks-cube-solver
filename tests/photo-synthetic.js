@@ -396,6 +396,33 @@ const CASES = [
   }
   const directFail = direct.filter(d => !d.pass);
 
+  // ---- a rotated, keystoned face drawn from a known lattice ----
+  // The grid is drawn inside an exact quad, so the corners the fit reports can
+  // be compared with the truth. A plain affine square cannot follow perspective,
+  // so the error reported for an "affine" method is the size of that limitation.
+  const KEYSTONE = [[0.10,0.02],[0.99,0.14],[0.90,1.00],[0.01,0.86]];
+  const keyUrl = await page.evaluate(([g,o]) => window.__synth(g,o),
+    [WHITE_FACE.flat().map(c => palette[c]), { quad: KEYSTONE, W: 480 }]);
+  const key = await page.evaluate(async ([url,truth]) => {
+    const P = window.__rubiks.photo;
+    P.session.faces = {}; P.session.step = 0;
+    const img = await new Promise((res,rej) => { const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+    const dec = P.decode(img,0), bd = dec.bounds;
+    const got = bd.quad || [[-1.5,-1.5],[1.5,-1.5],[1.5,1.5],[-1.5,1.5]]
+      .map(([u,v]) => { const p = bd.map(u,v); return [p[0],p[1]]; });
+    const err = got.map((p,i) => Math.round(Math.hypot(p[0]-truth[i][0], p[1]-truth[i][1])));
+    return { method: bd.method, grid: dec.grid.join(''),
+      gap: bd.seam ? +bd.seam.gap.toFixed(2) : null,
+      err, meanErr: Math.round(err.reduce((a,b)=>a+b,0)/4) };
+  }, [keyUrl, KEYSTONE.map(([x,y]) => [x*384, y*384])]);
+  const keyPass = key.grid === WHITE_FACE.flat().join('') && key.gap >= 0.5 &&
+    key.meanErr <= (key.method === 'quad' ? 30 : 90);
+  direct.push({ name: 'keystoned face, known corners', expect: 'decode', ok: true,
+    size: null, score: null, grid: key.grid, want: WHITE_FACE.flat().join(''), wrong: [],
+    flagged: 0, verdict: '-', why: key.method + ', mean corner error ' + key.meanErr + 'px (' + key.err.join('/') + ')',
+    pass: keyPass });
+
+
   const allWrong = report.flatMap(r => r.wrongCells);
   const allReview = report.flatMap(r => r.reviewWrong);
   const cells = report.length * 54;
