@@ -12,12 +12,13 @@ Open `index.html` in a browser — no server, no dependencies.
 
 - **Scramble & solve** — 20-move random scramble; a two-phase solver enumerates every way into the 10-move subgroup, then solves those endpoints cheapest-first and keeps the shortest total. Live progress (moves left, stickers correct, faces done).
 - **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button lights every sticker on the layer it turns (and the same band in the flat net), and if that layer is on the far side of your view the cube goes x-ray so you can see it.
+- **Photo input** — point a camera (or upload / drop / paste a photo) at the six faces of a real cube, one at a time. Each photo is decoded to a 3x3 grid of sticker colours, matched against the six face centres, and turned into the same 20-piece state the solver uses; then the normal solve runs and the 3D cube animates the answer.
 - **Move tape** — kept after solving, split into labelled scramble/solve sections with move counts.
 - **Drag to rotate** the view; Reset restores the default view.
 
 ## Tests
 
-Playwright-based checks (`node tests/<name>.js`); they open `index.html` from this directory:
+[Playwright](https://playwright.dev/) checks (`node tests/<name>.js`); they open `index.html` from this directory:
 
 | script | checks |
 |---|---|
@@ -30,6 +31,23 @@ Playwright-based checks (`node tests/<name>.js`); they open `index.html` from th
 | `rubiks-hover-check.js` / `rubiks-xray-check.js` | hover highlight + x-ray |
 | `rubiks-p2-exact.js` | phase 2 is optimal inside the 10-move subgroup |
 | `rubiks-tables-fetch.js` | precomputed tables load over http |
+| `photo-import.js` | face grids → cubies round trip: 40 scrambles, state identical, each solved |
+| `photo-synthetic.js` | rendered face photos (perspective, warm/cool/dim light, noise, blur, JPEG, rotation) decode back to the right grid |
+| `photo-real.js` | three real faces cropped from a licensed photo classify correctly |
+| `photo-flow.js` | full UI flow: six photos → review → Solve → move tape, cube solved |
+
+## Photo input
+
+Tap **📷 Photo input**, then photograph the six faces in the order shown: Up, Left, Front, Right, Back, Down, each time holding the cube so the edge named on screen (e.g. "blue edge at the top" for the white face) points up and the face fills the square. Camera, file upload, drag-and-drop and paste all work; with no camera (or permission denied) the upload path is all that runs. Each face shows the decoded 3x3 swatches — tap one to change its colour, or rotate the face a quarter turn if it was held sideways — and the last screen shows all six faces as a net before solving.
+
+How a face is read:
+
+- Nine cell patches are sampled from the square, each a median over the middle of the sticker; near-black pixels (the plastic between stickers) and blown-out highlights are dropped.
+- Colours are compared in hue/saturation plus lightness relative to the brightest cell in the photo, after one damped grey-world channel scale over the whole scan, so a warm or cool light does not repaint the cube.
+- The six face centres are the six colour classes: each is measured under the same light as the stickers it labels, and every other cell takes the nearest centre. A cell with no clear winner is outlined as unsure.
+- The 54 facelets are then turned into the 20 corner and edge pieces through the app's own net layout (`NET_POS`), not by replaying moves. Corners get their rotation from where their three stickers point, edges from two stickers plus the cross product. Impossible scans are refused with the faces to recheck: a corner that comes out mirrored, a piece that appears twice, a single flipped edge, a single twisted corner, or a swap of two pieces.
+
+Known limits: the standard colour scheme (white up, yellow down, green front, blue back, red right, orange left) is assumed; glare across a sticker, a monochrome or very dim light, and cubes with non-standard sticker colours can all cost a cell — that is what the swatch tap is for. One photo cannot recover the faces you cannot see, which is why the scan is six photos rather than one.
 
 ## Solver tables
 
@@ -50,8 +68,25 @@ tail comes from, and the inverse scramble is always a 20-move solution. Re-run w
 `node experiments/histogram/rubiks-hist.js 1000 out.json`, plot with
 `python3 experiments/histogram/rubiks-hist-plot.py out.json`.
 
-## Sources
+## Photo fixtures
 
+`tests/fixtures/rubiks-face-{left,right,top}.jpg` are 320x320 crops of
+"[Rubiks cube by keqs](https://commons.wikimedia.org/wiki/File:Rubiks_cube_by_keqs.jpg)" by Lars Karlsson (Wikimedia Commons, CC BY-SA 3.0), rectified to a square; the licence covers those crops too.
+
+## Sources and credits
+
+Solver:
+
+- [Cube Explorer](https://kociemba.org/cube.htm) — Herbert Kociemba's two-phase algorithm; the move set and coordinates follow it.
+- [min2phase.js](https://github.com/cs0x7f/min2phase.js) — phase-2 move set and pruning, adapted here.
+- [node-two-phase-algorithm](https://github.com/daniel-j/node-two-phase-algorithm) — Kociemba port, second reference for the same phase-2 ordering.
 - [cube20.org](https://www.cube20.org) — God's Number is 20 (HTM); the distance table behind the scramble lengths above.
 - [arXiv 2501.00144](https://arxiv.org/abs/2501.00144) — demigod-style sampling: mean 18.3 moves over 500k random positions.
 - [rubiks-cube-solver.com](https://rubiks-cube-solver.com) — notation and turn conventions.
+
+Photo reading:
+
+- [Grey-world assumption](https://stubber.math-inf.uni-greifswald.de/~ebner/resources/uniG/encyclopedia-CC.pdf) — Buchsbaum's average-grey estimate of the light (in Marc Ebner, *Color Constancy*); this is the channel scale the scan applies across all six photos.
+- [HSL and HSV](https://en.wikipedia.org/wiki/HSL_and_HSV) — the hue/saturation/lightness features each sticker is matched on.
+
+Similar tools: [Twizzle](https://alpha.twizzle.net/) (3D cube with a solver), [rubiks-cube-solver.com](https://rubiks-cube-solver.com) (photo input), [Cube Explorer](https://kociemba.org/cube.htm) (desktop solver).
