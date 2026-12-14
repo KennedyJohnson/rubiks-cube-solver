@@ -71,30 +71,37 @@ const COLOURS = ['w', 'y', 'o', 'r', 'g', 'b'];
       verdict: level, why: got.verdict.message || '', pass });
   }
 
-  // a wider corpus, if the downloader left its index.json next to the images
+  // the wider corpus: no labels, only "was a face found at all". The list
+  // comes from the manifest, or from an index.json a downloader left behind.
   let corpus = null;
-  const indexPath = path.join(dir, 'index.json');
-  if (fs.existsSync(indexPath)) {
-    const index = JSON.parse(fs.readFileSync(indexPath, 'utf8')).filter(x => x.file);
-    const stats = { images: 0, detected: 0, refused: 0, reasons: {}, noFile: 0 };
-    for (const it of index) {
-      const p = path.join(dir, it.file);
-      if (!fs.existsSync(p)) { stats.noFile++; continue; }
-      const url = 'data:image/jpeg;base64,' + fs.readFileSync(p).toString('base64');
-      const r = await page.evaluate(async url => {
-        const P = window.__rubiks.photo;
-        const img = await new Promise((res, rej) => {
-          const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url;
-        });
-        P.session.faces = {}; P.session.step = 0;
-        const dec = P.decode(img, 0);
-        return { ok: dec.bounds.ok, reason: dec.bounds.reason || null };
-      }, url);
-      stats.images++;
-      if (r.ok) stats.detected++;
-      else { stats.refused++; stats.reasons[r.reason] = (stats.reasons[r.reason] || 0) + 1; }
+  {
+    const listed = (manifest.corpus || []).filter(x => x.file);
+    const indexPath = path.join(dir, 'index.json');
+    const index = listed.length ? listed
+      : (fs.existsSync(indexPath) ? JSON.parse(fs.readFileSync(indexPath, 'utf8')).filter(x => x.file) : []);
+    if (index.length) {
+      const stats = { images: 0, detected: 0, refused: 0, reasons: {}, noFile: 0 };
+      for (const it of index) {
+        const p = path.join(dir, it.file);
+        if (!fs.existsSync(p)) { stats.noFile++; continue; }
+        const url = 'data:image/jpeg;base64,' + fs.readFileSync(p).toString('base64');
+        const r = await page.evaluate(async url => {
+          const P = window.__rubiks.photo;
+          const img = await new Promise((res, rej) => {
+            const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url;
+          });
+          P.session.faces = {}; P.session.step = 0;
+          const dec = P.decode(img, 0);
+          return { ok: dec.bounds.ok, reason: dec.bounds.reason || null, method: dec.bounds.method,
+                   size: +dec.bounds.size.toFixed(2) };
+        }, url);
+        stats.images++;
+        if (r.ok) stats.detected++;
+        else { stats.refused++; stats.reasons[r.reason] = (stats.reasons[r.reason] || 0) + 1; }
+        if (r.method === 'quad') stats.quad = (stats.quad || 0) + 1;
+      }
+      corpus = stats;
     }
-    corpus = stats;
   }
 
   const cells = rows.length * 9;
