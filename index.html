@@ -1425,7 +1425,9 @@ function photoSampleFace(cv){
 // the scan's own white balance: one grey-world channel scale for the whole
 // set of photos, so a warm or cool cast is pulled back the same way on every
 // face. Six faces hold all six sticker colours, so their average is close to
-// grey; scaling per photo instead would tilt each face by its own colours.
+// grey (Buchsbaum's grey-world assumption); the scale is damped and clamped
+// so one dark or skewed face cannot flip the others. Scaling per photo
+// instead would tilt each face by its own colours.
 function photoGains(cells){
   let mr=0,mg=0,mb=0;
   for(const c of cells){ mr+=c.r; mg+=c.g; mb+=c.b; }
