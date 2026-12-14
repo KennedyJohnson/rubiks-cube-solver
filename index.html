@@ -323,7 +323,27 @@
   .photo-faces .fchip i{ width:9px; height:9px; border-radius:3px; background:var(--fc); flex:none; }
   .photo-faces .fchip.miss{ opacity:.5; }
   .photo-faces .fchip em{ font-style:normal; color:#e8b06b; font-weight:700; }
-  .photo-actions.two{ grid-template-columns:1fr 1fr; }
+  .photo-actions.two{ grid-template-columns:1fr 1fr 1fr; }
+  /* the four corners of the grid the app found, so the user can put them right
+     with a thumb when the auto-fit misses */
+  .photo-adjust{ position:absolute; inset:0; touch-action:none; }
+  .photo-adjust[hidden]{ display:none; }
+  .photo-adjust .ph{
+    position:absolute; width:44px; height:44px; margin:0; padding:0; border:0;
+    background:none; transform:translate(-50%,-50%); cursor:grab; touch-action:none;
+  }
+  .photo-adjust .ph::after{
+    content:""; position:absolute; inset:12px; border-radius:50%;
+    background:rgba(255,214,10,.95); border:2px solid #10161f;
+    box-shadow:0 0 0 2px rgba(255,214,10,.35), 0 2px 6px rgba(0,0,0,.6);
+  }
+  .photo-adjust .ph:active{ cursor:grabbing; }
+  .photo-adjust .ph:focus-visible::after{ outline:2px solid #fff; outline-offset:3px; }
+  .photo-adjust-bar{
+    position:absolute; left:50%; bottom:8px; transform:translateX(-50%);
+    display:flex; gap:8px;
+  }
+  .photo-adjust-bar .chip{ font-size:12.5px; padding:6px 14px; background:rgba(16,22,31,.92); }
   .photo-actions.two .chip{ font-size:12.5px; padding:7px 0; }
   .photo-picker{
     position:fixed; z-index:60; width:224px; padding:10px; border-radius:14px;
@@ -437,6 +457,16 @@
         <div class="photo-frame" aria-hidden="true"></div>
         <div class="photo-msg" id="photo-msg">Hold one face inside the square. Upload a photo, drop one here, paste one, or start the camera.</div>
         <div class="photo-flash" id="photo-flash" aria-hidden="true"></div>
+        <div class="photo-adjust" id="photo-adjust" hidden>
+          <button class="ph" data-k="0" type="button" aria-label="Top left corner"></button>
+          <button class="ph" data-k="1" type="button" aria-label="Top right corner"></button>
+          <button class="ph" data-k="2" type="button" aria-label="Bottom right corner"></button>
+          <button class="ph" data-k="3" type="button" aria-label="Bottom left corner"></button>
+          <div class="photo-adjust-bar">
+            <button class="chip" id="photo-adjust-reset" type="button">Reset</button>
+            <button class="chip" id="photo-adjust-done" type="button">Done</button>
+          </div>
+        </div>
       </div>
 
       <div class="photo-src">
@@ -468,6 +498,7 @@
       <button class="chip" id="photo-next">Next →</button>
     </div>
     <div class="photo-actions two">
+      <button class="chip" id="photo-adjust-btn">Adjust grid</button>
       <button class="chip" id="photo-redo">Redo this face</button>
       <button class="chip" id="photo-restart">Start over</button>
     </div>
@@ -2022,6 +2053,71 @@ function photoGridAt(frame,st){
   const pts=PHOTO_FACE_CORNERS.map(([u,v])=>{ const p=at(u,v); return [p[0],p[1]]; });
   return photoPriors(frame,g,pts,st.cx,st.cy,(st.sx+st.sy)/2);
 }
+// A face is three cells across, so its four boundary lines are an evenly
+// spaced lattice. Projecting darkness over the middle of the guide finds that
+// lattice even when the corner walk starts in the wrong basin: the seams are
+// long straight lines, while a square a few degrees off only clips them here
+// and there. One axis at a time, so this is also how a tilted face is found.
+function photoProfileLattice(frame,vertical){
+  const W=vertical?frame.w:frame.h, H=vertical?frame.h:frame.w;
+  const prof=new Float32Array(W);
+  const lo=Math.round(0.18*H), hi=Math.round(0.82*H);
+  for(let i=0;i<W;i++){
+    let s=0;
+    for(let j=lo;j<hi;j++){
+      const x=vertical?i:j, y=vertical?j:i;
+      s+=1-photoBright(frame,x,y);
+    }
+    prof[i]=s/Math.max(1,hi-lo);
+  }
+  const sm=new Float32Array(W);          // a seam is a few pixels wide
+  for(let i=0;i<W;i++){
+    let s=0,n=0;
+    for(let d=-2;d<=2;d++){ const p=i+d; if(p>=0&&p<W){ s+=prof[p]; n++; } }
+    sm[i]=s/n;
+  }
+  let best=null;
+  const stp=Math.max(1.5,W*0.003);
+  // score only what is certainly on the face: the two inner seams against the
+  // three cell middles. The outer lines are the face's rim, and a face that
+  // overflows the guide may have them outside the picture entirely, so they
+  // set the extent but do not vote on the fit.
+  for(let d=W*0.20;d<=W*0.50;d+=stp){
+    for(let p0=-0.55*W;p0<=0.35*W;p0+=stp){
+      const in1=p0+d, in2=p0+2*d;
+      if(in1<2||in2>W-3||in2-in1<W*0.15) continue;
+      const seam=(sm[Math.round(in1)]+sm[Math.round(in2)])/2;
+      let cells=0,nc=0;
+      for(let k=0;k<3;k++){
+        const x=Math.round(p0+(k+0.5)*d);
+        if(x<2||x>W-3) continue;
+        cells+=sm[x]; nc++;
+      }
+      if(nc<2) continue;
+      const score=seam-cells/nc;
+      if(!best||score>best.score) best={score,p0,d,pos:[0,1,2,3].map(k=>Math.round(p0+k*d))};
+    }
+  }
+  return best;
+}
+
+function photoLatticeX(frame){
+  if(!frame._lx) frame._lx=photoProfileLattice(frame,true);
+  return frame._lx;
+}
+function photoLatticeY(frame){
+  if(!frame._ly) frame._ly=photoProfileLattice(frame,false);
+  return frame._ly;
+}
+// the grid the projections found, as a quad: the four boundary lines are where
+// the seams are, so this is the anchor the corner walk is judged against
+function photoProfileQuad(frame){
+  const lx=photoLatticeX(frame), ly=photoLatticeY(frame);
+  if(!lx||!ly||lx.score<0.02||ly.score<0.02) return null;
+  const x0=lx.pos[0], x3=lx.pos[3], y0=ly.pos[0], y3=ly.pos[3];
+  return [[x0,y0],[x3,y0],[x3,y3],[x0,y3]];
+}
+
 // two passes: a sweep of size and offset over the middle of the guide, then a
 // local refine that also tilts and stretches the grid. The score is sharp at
 // the right grid but nearly flat a few percent away, so a plain hill climb
@@ -2183,6 +2279,175 @@ function photoRefineQuad(frame,st){
   return best;
 }
 
+// ---- seam snapping ----
+// The corner walk sees the seams at twelve points: enough to find the face, not
+// always enough to sit exactly on its grid, because a square a few degrees off
+// scores nearly as well. This step rectifies the current quad, projects the
+// darkness onto each axis, finds the four dark lines per direction (the two
+// inner seams and the two outer edges), intersects them into a 4x4 lattice and
+// fits a homography through those intersections. It is the "detect the lines,
+// then perspective-warp" order cube scanners use (see README for sources).
+const PHOTO_SNAP_N=120;
+function photoSnapQuad(frame,q){
+  window.__snapWhy="";
+  const N=PHOTO_SNAP_N;
+  const map=photoQuadMap(q);
+  const dark=new Float32Array(N*N);
+  for(let j=0;j<N;j++){
+    const v=3*((j+0.5)/N)-1.5;
+    for(let i=0;i<N;i++){
+      const u=3*((i+0.5)/N)-1.5;
+      const p=map(u,v);
+      dark[j*N+i]=1-photoBright(frame,p[0],p[1]);
+    }
+  }
+  const col=new Float32Array(N), row=new Float32Array(N);
+  for(let i=0;i<N;i++){
+    let a=0,b=0;
+    for(let j=0;j<N;j++){ a+=dark[j*N+i]; b+=dark[i*N+j]; }
+    col[i]=a/N; row[i]=b/N;
+  }
+  // The four boundaries (outer edge, two seams, outer edge) are three equal
+  // cells, so instead of chasing four independent peaks we fit a period and a
+  // phase: the (p0,d) whose lines are darkest *and* whose cell middles are
+  // brightest. The outer two lines may fall just outside the patch (a face
+  // that overflows the guide), so only the visible part of the lattice counts.
+  const lattice=(prof)=>{
+    let best=null;
+    const lo=N/3*0.80, hi=N/3*1.45, stp=N/3*0.01;
+    for(let d=lo;d<=hi;d+=stp){
+      for(let p0=-0.7*N;p0<=0.7*N;p0+=stp){
+        let lines=0,nl=0,cells=0,nc=0;
+        for(let k=0;k<4;k++){
+          const x=Math.round(p0+k*d);
+          if(x<0||x>N-1) continue;
+          lines+=prof[x]; nl++;
+        }
+        for(let k=0;k<3;k++){
+          const x=Math.round(p0+(k+0.5)*d);
+          if(x<0||x>N-1) continue;
+          cells+=prof[x]; nc++;
+        }
+        if(nl<2||nc<2) continue;          // a face that overflows the guide
+                                          // still shows its two inner seams
+        const centre=p0+1.5*d;
+        // ... and it should be the face's own cell size, near the middle of
+        // the patch: without these two priors the search happily walks off the
+        // edge and calls two dark pixels a grid
+        const score=lines/nl-cells/nc
+          -0.6*Math.max(0,Math.abs(d-N/3)-0.12*N/3)/(N/3)
+          -0.4*Math.abs(centre-N/2)/N;
+        if(!best||score>best.score) best={score,p0,d,pos:[0,1,2,3].map(k=>Math.round(p0+k*d))};
+      }
+    }
+    return best;
+  };
+  const lu=lattice(col), lv=lattice(row);
+  if(!lu||!lv){ window.__snapWhy="nolines"; return null; }
+  const lx=lu.pos, ly=lv.pos;
+  window.__snapInfo={lx,ly,gapU:+lu.score.toFixed(3),gapV:+lv.score.toFixed(3)};
+  // the lattice has to be clearly better than "no grid at all"
+  if(lu.score<0.02||lv.score<0.02){ window.__snapWhy="flat"; return null; }
+  // 4x4 lattice of intersections -> a homography in the least-squares sense.
+  // The image coordinates are centred and scaled first: pixel magnitudes next
+  // to face coordinates of order one make the normal equations hopeless.
+  const pts=[];
+  for(let j=0;j<4;j++) for(let i=0;i<4;i++){
+    const u=3*((lx[i]+0.5)/N)-1.5, v=3*((ly[j]+0.5)/N)-1.5;
+    const p=map(u,v);
+    pts.push({U:-1.5+i,V:-1.5+j,X:p[0],Y:p[1]});
+  }
+  let mx=0,my=0,mag=0;
+  for(const p of pts){ mx+=p.X/16; my+=p.Y/16; }
+  for(const p of pts) mag+=Math.hypot(p.X-mx,p.Y-my)/16;
+  const sc=mag>1?1/mag:1;
+  const A=[], b=[];
+  for(const p of pts){
+    const X=(p.X-mx)*sc, Y=(p.Y-my)*sc, U=p.U, V=p.V;
+    A.push([U,V,1,0,0,0,-U*X,-V*X]); b.push(X);
+    A.push([0,0,0,U,V,1,-U*Y,-V*Y]); b.push(Y);
+  }
+  const M=Array.from({length:8},()=>new Array(8).fill(0)), rhs=new Array(8).fill(0);
+  for(let r=0;r<A.length;r++){
+    for(let i2=0;i2<8;i2++){
+      rhs[i2]+=A[r][i2]*b[r];
+      for(let j2=0;j2<8;j2++) M[i2][j2]+=A[r][i2]*A[r][j2];
+    }
+  }
+  for(let i2=0;i2<8;i2++) M[i2][i2]+=1e-9;
+  const h=photoSolve8(M,rhs);
+  if(!h||!isFinite(h[0])){ window.__snapWhy="solve"; return null; }
+  const proj=(u,v)=>{
+    // the fit uses face coordinates directly, so no -1.5 shift here
+    const a=u, c=v, w=h[6]*a+h[7]*c+1;
+    if(Math.abs(w)<1e-6) return [NaN,NaN];
+    return [(h[0]*a+h[1]*c+h[2])/w/sc+mx,(h[3]*a+h[4]*c+h[5])/w/sc+my];
+  };
+  const out=PHOTO_FACE_CORNERS.map(([u,v])=>proj(u,v));
+  window.__snapDbg={h:h.map(v=>+v.toFixed(3)),out:out.map(p=>p.map(v=>Math.round(v))),
+    pts:pts.slice(0,4).map(p=>[Math.round(p.X),Math.round(p.Y)])};
+  if(!photoQuadValid(out)){ window.__snapWhy="invalid"; return null; }
+  // a snap corrects the grid, it does not go looking for a new one
+  const edgeLen=Math.min(
+    Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]),
+    Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1]),
+    Math.hypot(q[3][0]-q[2][0],q[3][1]-q[2][1]),
+    Math.hypot(q[0][0]-q[3][0],q[0][1]-q[3][1]));
+  for(let k=0;k<4;k++){
+    if(!isFinite(out[k][0])) return null;
+    if(Math.hypot(out[k][0]-q[k][0],out[k][1]-q[k][1])>edgeLen*0.55){ window.__snapWhy="far"; return null; }
+  }
+  window.__snapWhy="ok";
+  return out;
+}
+// the four corners of an affine grid, so it can go through the same snap
+function photoAffineQuad(st){
+  const at=photoAffineMap(st);
+  return PHOTO_FACE_CORNERS.map(([u,v])=>{ const p=at(u,v); return [p[0],p[1]]; });
+}
+
+// A dense seam measure: brightness along the four internal seam lines against
+// the nine cell centres. The sweep's twelve-point seam sample cannot tell a
+// grid that sits on the plastic from one that clips a corner off every sticker;
+// eleven points along each line can. Used to rank and polish the finalists.
+function photoSeamScore(frame,map){
+  const seam=[], cell=[];
+  for(const k of [-0.5,0.5]){
+    for(let n=0;n<11;n++){
+      const t=-1.35+n*0.27;
+      let p=map(k,t); seam.push(photoBright(frame,p[0],p[1]));
+      p=map(t,k); seam.push(photoBright(frame,p[0],p[1]));
+    }
+  }
+  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){
+    const p=map(i,j); cell.push(photoBright(frame,p[0],p[1]));
+  }
+  const se=photoMedian(seam), ce=photoMedian(cell);
+  const gap=(ce-se)/Math.max(0.10,ce);
+  const gate=Math.min(1,Math.max(0,(ce-0.16)/0.20));   // dark picture: no evidence
+  return {score:Math.max(0,gap)*gate, gap, seam:se, cell:ce};
+}
+// Walk the four corners down the dense seam score: the last few pixels of
+// alignment, where the sweep's shape score is flat.
+function photoSeamPolish(frame,q){
+  let best=q, bestS=photoSeamScore(frame,photoQuadMap(q)).score;
+  const R=Math.min(frame.w,frame.h);
+  for(const step of [0.012,0.005,0.002]){
+    for(let pass=0;pass<3;pass++){
+      let moved=false;
+      for(let k=0;k<4;k++) for(let ax=0;ax<2;ax++) for(const dir of [-1,1]){
+        const t=best.map(p=>p.slice());
+        t[k][ax]+=dir*step*R;
+        if(!photoQuadValid(t)) continue;
+        const sc=photoSeamScore(frame,photoQuadMap(t)).score;
+        if(sc>bestS+1e-6){ best=t; bestS=sc; moved=true; }
+      }
+      if(!moved) break;
+    }
+  }
+  return {quad:best, score:bestS};
+}
+
 // The bound grid: nine cell centres plus the local cell axes, so a patch is
 // sampled where the sticker actually is even when the face is warped.
 function photoGridBounds(map,q,method,score,g){
@@ -2228,11 +2493,30 @@ function photoFaceBounds(frame){
     const av=photoVerify(frame,aff);
     if(!v||av.score>v.score){ b=aff; v=av; best=st; }
   }
+  // the quads that get a chance: the refined corner fit and the affine square,
+  // each also with its seams snapped. Master's rule decides between them: only
+  // a quad whose *verified* score beats the affine square is used, so the snap
+  // can only help.
   const fit=photoRefineQuad(frame,best);
-  if(fit){
-    const qb=photoGridBounds(photoQuadMap(fit.quad),fit.quad,"quad",fit.score,fit.g);
+  const quads=[];
+  if(fit) quads.push(fit.quad);
+  quads.push(photoAffineQuad(best));
+  for(const q0 of quads.slice()){
+    if(!photoQuadValid(q0)) continue;
+    const s1=photoSnapQuad(frame,q0);
+    if(s1) quads.push(s1);
+  }
+  for(const q0 of quads){
+    if(!photoQuadValid(q0)) continue;
+    // the snapped quad has to look like a face at all: a candidate that has
+    // wandered into a corner of the picture is not worth more scoring
+    const e=photoQuadEdges(q0);
+    const size=(e.len[0]+e.len[1]+e.len[2]+e.len[3])/4/R;
+    if(size<0.55||e.ratio>1.8) continue;
+    const g=photoQuadAt(frame,q0);
+    const qb=photoGridBounds(photoQuadMap(q0),q0,"quad",g.score,g);
     const qv=photoVerify(frame,qb);
-    if(qv.uniform>=v.uniform-0.02&&qv.score>v.score*1.01&&fit.score>best.score*1.01){ b=qb; v=qv; }
+    if(qv.uniform>=v.uniform-0.02&&qv.score>v.score*1.01){ b=qb; v=qv; }
   }
   b.score=v.score;
   b.flat=v.uniform;
@@ -2254,8 +2538,49 @@ function photoFaceBounds(frame){
   else if(size<PHOTO_MIN_SIZE) out.reason="small";
   else if(q&&edges.ratio>2.2) out.reason="shape";
   else if(!q&&(aspect<0.82||aspect>1.22)) out.reason="shape";
+  out.seam=photoSeamScore(frame,b.map);
+  out.approximate=out.seam.score<0.18;
   out.ok=!out.reason;
   return out;
+}
+// How well the grid sits on the face: the brightness on the four internal seam
+// lines against the nine cell centres. Near 1 means the lines run along the
+// dark plastic and the cells are bright; near 0 means they cut through stickers.
+// This is the number the tests use to report alignment.
+function photoSeamGap(frame,bounds){
+  const pt=(u,v)=>{ const p=bounds.map(u,v); return [p[0],p[1]]; };
+  const seam=[], cell=[];
+  for(const k of [-0.5,0.5]){
+    for(let n=-14;n<=14;n++){
+      const t=n/10;
+      let p=pt(k,t); seam.push(photoBright(frame,p[0],p[1]));
+      p=pt(t,k); seam.push(photoBright(frame,p[0],p[1]));
+    }
+  }
+  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){
+    const p=pt(i,j); cell.push(photoBright(frame,p[0],p[1]));
+  }
+  seam.sort((a,b)=>a-b); cell.sort((a,b)=>a-b);
+  const s=seam[seam.length>>1], c=cell[cell.length>>1];
+  return {gap:+( (c-s)/Math.max(0.08,c) ).toFixed(3), seam:+s.toFixed(3), cell:+c.toFixed(3)};
+}
+// A quad the user placed by hand: the same sampler, no framing refusal, since
+// they are looking at the picture and the app is not.
+function photoFaceBoundsManual(frame,quad){
+  const g=photoQuadAt(frame,quad);
+  const b=photoGridBounds(photoQuadMap(quad),quad,"manual",g.score,g);
+  const v=photoVerify(frame,b);
+  const e=photoQuadEdges(quad);
+  const R=Math.min(frame.w,frame.h);
+  let cx=0, cy=0;
+  for(const p of quad){ cx+=p[0]/4; cy+=p[1]/4; }
+  const seam=photoSeamScore(frame,b.map);
+  return {cells:b.cells, basis:b.basis, map:b.map, quad, method:"manual",
+          cellX:b.cellX, cellY:b.cellY, angle:b.angle, score:g.score,
+          verified:g.score, flat:v.uniform, cellV:g.cellV, seamV:g.seamV,
+          size:(e.len[0]+e.len[1]+e.len[2]+e.len[3])/4/R, aspect:e.ratio,
+          edgeRatio:e.ratio, offCentre:Math.hypot(cx-frame.w/2,cy-frame.h/2)/R,
+          seam, approximate:seam.score<0.18, manual:true, ok:true};
 }
 // one cell's colour: the median of the patch after dropping the brightest 18%
 // (specular) and the darkest 10% (plastic seam or shadow). Keeping the colour
@@ -2775,11 +3100,11 @@ function photoSquare(src,rot){
   ctx.restore();
   return cv;
 }
-function photoDecode(src,rot){
+function photoDecode(src,rot,quad){
   PHOTO.decodes=(PHOTO.decodes||0)+1;      // how many frames have been read
   const canvas=photoSquare(src,rot);
   const frame=photoFrame(canvas);
-  const bounds=photoFaceBounds(frame);
+  const bounds=quad?photoFaceBoundsManual(frame,quad):photoFaceBounds(frame);
   const cells=photoSampleCells(frame,bounds);
   const key=PHOTO_STEPS[PHOTO.step];
   const want=FACE_TARGET[key];
@@ -2800,7 +3125,8 @@ function photoDecode(src,rot){
 // doubtful cells outlined and only becomes the face's record when the user
 // picks "Use anyway" (or retakes).
 const PHOTO={open:false,step:0,faces:{},stream:null,returnTo:null,
-             pending:null,picker:null,decodes:0};
+             pending:null,picker:null,decodes:0,
+             adjust:false,adjustQuad:null,dragK:-1,manualQuad:null};
 const PHOTO_PICK_ORDER=["w","y","r","g","b","o"];   // reading order in the picker
 
 const photoEl=document.getElementById("photo");
@@ -2837,6 +3163,11 @@ const photoFacesEl=document.getElementById("photo-faces");
 const photoPickerEl=document.getElementById("photo-picker");
 const photoPickerGrid=document.getElementById("photo-picker-grid");
 const photoPickerCancel=document.getElementById("photo-picker-cancel");
+const photoAdjustBtn=document.getElementById("photo-adjust-btn");
+const photoAdjustEl=document.getElementById("photo-adjust");
+const photoAdjustReset=document.getElementById("photo-adjust-reset");
+const photoAdjustDone=document.getElementById("photo-adjust-done");
+const photoHandles=[...photoAdjustEl.querySelectorAll(".ph")];
 const PHOTO_NET_CELLS={}, PHOTO_REVIEW_CELLS={};
 for(const key of PHOTO_STEPS){
   const off=PHOTO_OFFSET[key];
@@ -2918,7 +3249,7 @@ function photoShowStage(){
     ctx.clearRect(0,0,photoOverlay.width,photoOverlay.height);
     const playing=photoVideo.play();
     if(playing&&playing.catch) playing.catch(()=>{});
-  }else{
+  }else if(!PHOTO.adjust){
     const ctx=photoOverlay.getContext("2d");
     ctx.clearRect(0,0,photoOverlay.width,photoOverlay.height);
   }
@@ -3064,13 +3395,19 @@ function photoRenderScan(){
     photoUseAnywayBtn.hidden=pend.verdict.level!=="unsure";
     photoRetakeGo.textContent=PHOTO.stream?"Retake":"Choose photo";
   }
-  photoRotBtn.disabled=!rec;
+  photoRotBtn.disabled=!rec||PHOTO.adjust;
+  photoAdjustBtn.disabled=!photoStageSource();
   photoBackBtn.disabled=step===0;
   photoRedoBtn.disabled=!(PHOTO.faces[key]||PHOTO.pending);
   photoNextBtn.disabled=!rec||!!PHOTO.pending;
   photoNextBtn.textContent=step===5?"Review →":"Next →";
   photoStage.classList.toggle("good",!!rec&&!PHOTO.pending&&!!(rec.bounds&&rec.bounds.ok));
   photoStage.classList.toggle("bad",!!PHOTO.pending&&PHOTO.pending.verdict.level==="refused");
+  // say so when the grid sat only roughly on the seams, instead of blaming the
+  // light: the corners can be put right by hand
+  if(PHOTO.adjust) photoDrawAdjust();
+  else if(rec&&rec.bounds&&rec.bounds.approximate&&!PHOTO.pending)
+    photoSay("The grid is only approximate — use Adjust grid if a square looks wrong.","warn");
 }
 function photoRenderFaces(){
   photoFacesEl.innerHTML="";
@@ -3167,6 +3504,12 @@ function photoAssess(dec){
   }
   const doubt=[];
   dec.low.forEach((low,i)=>{ if(low) doubt.push({i,why:dec.doubts[i]||"close"}); });
+  // the grid not sitting on the seams makes every colour reading suspect, so
+  // say that instead of blaming the light (or worse, answering anyway)
+  if(dec.bounds.approximate){
+    return {level:"unsure",reason:"grid",doubts:doubt,
+      message:"The grid doesn't line up with the face — drag the corners with Adjust grid, or take the photo again."};
+  }
   if(!dec.centre.matches){
     return {level:"unsure",reason:"centre",doubts:doubt,
       message:"This looks like the "+FACE_NAME[dec.centre.color]+" face, but this step is the "
@@ -3193,9 +3536,9 @@ function photoCommit(rec){
   photoSay("");
   photoRenderScan();
 }
-function photoStartFace(src,rot){
+function photoStartFace(src,rot,quad){
   const key=PHOTO_STEPS[PHOTO.step];
-  const dec=photoDecode(src,rot||0);
+  const dec=photoDecode(src,rot||0,quad||null);
   const verdict=photoAssess(dec);
   const rec=Object.assign(dec,{img:src,edit:new Array(9).fill(false)});
   if(PHOTO.faces[key]) delete PHOTO.faces[key];
@@ -3212,6 +3555,7 @@ function photoUseAnyway(){
   photoSay("Kept, with the doubtful squares outlined — tap one to fix it.");
 }
 function photoRetake(){
+  if(PHOTO.adjust) photoAdjustStop();
   const key=PHOTO_STEPS[PHOTO.step];
   PHOTO.pending=null;
   delete PHOTO.faces[key];
@@ -3224,6 +3568,7 @@ function photoRetake(){
   }
 }
 function photoRedoFace(){
+  if(PHOTO.adjust) photoAdjustStop();
   const key=PHOTO_STEPS[PHOTO.step];
   delete PHOTO.faces[key];
   PHOTO.pending=null;
@@ -3234,7 +3579,139 @@ function photoRedoFace(){
   }
   photoRenderScan();
 }
+// ---- manual grid: four corners the user can put right ----
+// The auto-fit is usually within a few pixels, but a grid that lands on the
+// sticker edges reads the cube's seams as colour and flags cells for no reason.
+// These handles are the guaranteed way out: drag the corners onto the face's
+// edge and the frame is read again through exactly the same sampler.
+function photoCornersOf(bounds){
+  if(bounds.quad) return bounds.quad.map(p=>[p[0],p[1]]);
+  const map=bounds.map;
+  const pts=[[-1.5,-1.5],[1.5,-1.5],[1.5,1.5],[-1.5,1.5]].map(([u,v])=>{
+    const p=map(u,v); return [p[0],p[1]];
+  });
+  return pts;
+}
+function photoDrawAdjust(){
+  const q=PHOTO.adjustQuad;
+  const stage=photoStage.getBoundingClientRect();
+  const S=photoOverlay.width;
+  if(stage.width&&q){
+    photoHandles.forEach((h,k)=>{
+      // a corner outside the picture still needs something to grab: pin the
+      // handle to the edge, the value itself stays as it is
+      const px=Math.max(0.6,Math.min(99.4,q[k][0]/S*100));
+      const py=Math.max(0.6,Math.min(99.4,q[k][1]/S*100));
+      h.style.left=px+"%";
+      h.style.top=py+"%";
+    });
+  }
+  const ctx=photoOverlay.getContext("2d");
+  ctx.clearRect(0,0,S,S);
+  if(!q) return;
+  ctx.strokeStyle="rgba(255,214,10,.95)";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  q.forEach((p,k)=>k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.closePath();
+  ctx.stroke();
+  ctx.lineWidth=1;
+  for(let k=1;k<=2;k++){
+    const t=k/3;
+    const a=[q[0][0]+(q[1][0]-q[0][0])*t,q[0][1]+(q[1][1]-q[0][1])*t];
+    const b=[q[3][0]+(q[2][0]-q[3][0])*t,q[3][1]+(q[2][1]-q[3][1])*t];
+    const c=[q[0][0]+(q[3][0]-q[0][0])*t,q[0][1]+(q[3][1]-q[0][1])*t];
+    const d=[q[1][0]+(q[2][0]-q[1][0])*t,q[1][1]+(q[2][1]-q[1][1])*t];
+    ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c[0],c[1]); ctx.lineTo(d[0],d[1]); ctx.stroke();
+  }
+}
+function photoAdjustStart(){
+  const rec=photoStageSource();
+  if(!rec||!rec.bounds) return;
+  PHOTO.adjust=true;
+  PHOTO.adjustQuad=photoCornersOf(rec.bounds);
+  PHOTO.manualQuad=null;
+  photoAdjustEl.hidden=false;
+  photoAdjustBtn.textContent="Done";
+  photoDrawAdjust();
+  photoSay("Drag the four corners onto the face's edge — it reads again when you let go.","");
+}
+function photoAdjustStop(){
+  PHOTO.adjust=false;
+  PHOTO.dragK=-1;
+  photoAdjustEl.hidden=true;
+  photoAdjustBtn.textContent="Adjust grid";
+  PHOTO.adjustQuad=null;
+  photoRenderScan();
+}
+function photoAdjustRedecode(){
+  const rec=photoStageSource();
+  if(!rec||!rec.img||!PHOTO.adjustQuad) return;
+  PHOTO.manualQuad=PHOTO.adjustQuad.map(p=>p.slice());
+  photoStartFace(rec.img,rec.rot||0,PHOTO.manualQuad);
+  photoSay("Re-read with your grid.","");
+  photoRenderScan();
+  if(PHOTO.adjust) photoDrawAdjust();
+}
+photoHandles.forEach((h,k)=>{
+  h.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    PHOTO.dragK=k;
+    try{ h.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  h.addEventListener("pointermove",e=>{
+    if(PHOTO.dragK!==k) return;
+    const r=photoStage.getBoundingClientRect();
+    const S=photoOverlay.width;
+    const x=(e.clientX-r.left)/Math.max(1,r.width)*S;
+    const y=(e.clientY-r.top)/Math.max(1,r.height)*S;
+    PHOTO.adjustQuad[k]=[Math.max(-0.2*S,Math.min(1.2*S,x)),Math.max(-0.2*S,Math.min(1.2*S,y))];
+    photoDrawAdjust();
+  });
+  const end=e=>{
+    if(PHOTO.dragK!==k) return;
+    PHOTO.dragK=-1;
+    try{ h.releasePointerCapture(e.pointerId); }catch(err){}
+    photoAdjustRedecode();
+  };
+  h.addEventListener("pointerup",end);
+  h.addEventListener("pointercancel",end);
+  h.addEventListener("keydown",e=>{
+    const step=e.shiftKey?8:2;
+    const dx=e.key==="ArrowRight"?step:e.key==="ArrowLeft"?-step:0;
+    const dy=e.key==="ArrowDown"?step:e.key==="ArrowUp"?-step:0;
+    if(!dx&&!dy) return;
+    e.preventDefault();
+    PHOTO.adjustQuad[k][0]+=dx;
+    PHOTO.adjustQuad[k][1]+=dy;
+    photoAdjustRedecode();
+  });
+});
+photoAdjustBtn.addEventListener("click",()=>{
+  if(PHOTO.adjust) photoAdjustStop();
+  else photoAdjustStart();
+});
+photoAdjustDone.addEventListener("click",()=>photoAdjustStop());
+photoAdjustReset.addEventListener("click",()=>{
+  const rec=photoStageSource();
+  if(!rec||!rec.img) return;
+  PHOTO.manualQuad=null;
+  PHOTO.adjust=false;
+  photoStartFace(rec.img,rec.rot||0,null);
+  photoRenderScan();
+  const again=photoStageSource();
+  if(again&&again.bounds){
+    PHOTO.adjust=true;
+    PHOTO.adjustQuad=photoCornersOf(again.bounds);
+    photoAdjustEl.hidden=false;
+    photoDrawAdjust();
+  }
+  photoSay("Back to the grid the app found.","");
+});
+
 function photoStopCam(){
+  if(PHOTO.adjust) photoAdjustStop();
   if(PHOTO.stream) for(const t of PHOTO.stream.getTracks()) t.stop();
   PHOTO.stream=null;
   photoVideo.srcObject=null;
@@ -3283,6 +3760,8 @@ function photoCapture(){
     return;
   }
   try{ photoVideo.pause(); }catch(e){}
+  if(PHOTO.adjust) photoAdjustStop();
+  PHOTO.manualQuad=null;
   photoStartFace(photoVideo,0);
   if(!PHOTO.pending) photoFlash();
 }
@@ -3429,6 +3908,8 @@ window.__rubiks={cubies,applyMoveInstant,randomScramble,solveCube,
     facelets:photoFacelets, import:importFacelets, apply:photoApplyPlaced,
     decode:photoDecode, square:photoSquare, sample:photoSampleFace, frame:photoFrame,
     score:photoGridScore, bounds:photoFaceBounds, pix:photoBright, assess:photoAssess,
+    seamGap:photoSeamGap, snap:photoSnapQuad, manualBounds:photoFaceBoundsManual, quadMap:photoQuadMap,
+    lattice:(fr,v)=>photoProfileLattice(fr,v),
     features:photoFeatures, gains:photoGains, cells:photoAllCells, centres:photoCentres,
     nearest:photoNearest, centreVerdict:photoCentreVerdict, nearestHue:photoNearestHue,
     anchors:photoAnchors, canon:PHOTO_CANON, state:stateFromCubies,
