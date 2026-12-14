@@ -1,0 +1,150 @@
+{
+ "note": "Hand-labelled faces from freely licensed Wikimedia Commons photos plus Ken's four local phone shots. Images are NOT in the repository. Fetch the online ones with `url`, put them in one directory, and run `node tests/photo-online.js <dir>`; the local entries are used when present.",
+ "faces": [
+  {
+   "file": "Rubik_s_Cube_6669817531_jpg.jpg",
+   "title": "Rubik's Cube (6669817531)",
+   "author": "Micosil from Ibiza, Espa\u00f1a",
+   "licence": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Rubik%C2%B4s_Cube_(6669817531).jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Rubik%C2%B4s_Cube_%286669817531%29.jpg/960px-Rubik%C2%B4s_Cube_%286669817531%29.jpg",
+   "rows": [
+    [
+     "r",
+     "y",
+     "o"
+    ],
+    [
+     "g",
+     "y",
+     "g"
+    ],
+    [
+     "r",
+     "y",
+     "o"
+    ]
+   ],
+   "note": "front face of the cube, fills the frame; orange vs red under this light was not clear to me, so those two cells are not counted",
+   "uncertain": [
+    2,
+    8
+   ]
+  },
+  {
+   "file": "face-user.png",
+   "local": true,
+   "title": "Ken's phone, cropped to the guide",
+   "rows": [
+    [
+     "w",
+     "y",
+     "g"
+    ],
+    [
+     "r",
+     "w",
+     "r"
+    ],
+    [
+     "y",
+     "y",
+     "r"
+    ]
+   ],
+   "expect": "exact-or-unsure",
+   "note": "first report: the white balance turned the white centre blue; the bottom-right sticker is cut off by the crop",
+   "allow": [
+    8
+   ]
+  },
+  {
+   "file": "stage-b2.png",
+   "local": true,
+   "title": "Ken's phone, face filling about 70% of the guide",
+   "rows": [
+    [
+     "w",
+     "y",
+     "g"
+    ],
+    [
+     "r",
+     "w",
+     "r"
+    ],
+    [
+     "y",
+     "y",
+     "r"
+    ]
+   ],
+   "expect": "unsure",
+   "allow": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "note": "hand and room around the cube"
+  },
+  {
+   "file": "stage-b3.png",
+   "local": true,
+   "title": "Ken's phone, face shifted right and up",
+   "rows": [
+    [
+     "w",
+     "y",
+     "g"
+    ],
+    [
+     "r",
+     "w",
+     "r"
+    ],
+    [
+     "y",
+     "y",
+     "r"
+    ]
+   ],
+   "expect": "exact",
+   "note": "the guide thirds did not line up with the cube's seams"
+  },
+  {
+   "file": "stage-b4.png",
+   "local": true,
+   "title": "Ken's phone, ceiling light on the top row",
+   "rows": [
+    [
+     "w",
+     "y",
+     "g"
+    ],
+    [
+     "r",
+     "w",
+     "r"
+    ],
+    [
+     "y",
+     "y",
+     "r"
+    ]
+   ],
+   "expect": "exact-or-unsure",
+   "allow": [
+    0,
+    1,
+    2
+   ],
+   "note": "specular wash on the top row"
+  }
+ ]
+}
