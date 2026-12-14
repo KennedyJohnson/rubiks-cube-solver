@@ -17,7 +17,7 @@ const repo = path.join(__dirname, '..');
       return btoa(s);
     };
     const t = window.__rubiks.tables;
-    return { pruneC: enc(t.pruneC), pruneE: enc(t.pruneE), dbC: enc(t.dbC), dbE: enc(t.dbE) };
+    return { pruneC: enc(t.pruneC), pruneE: enc(t.pruneE), dbE: enc(t.dbE) };
   });
   await browser.close();
   fs.mkdirSync(path.join(repo, 'tables'), { recursive: true });

@@ -11,9 +11,8 @@ const OUT = process.argv[3] || '/home/ken/Documents/Github/rubiks-cube-solver/ex
   const errs = [];
   page.on('pageerror', e => errs.push(String(e)));
   await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
+  await page.evaluate(() => window.__rubiks.ensureTables());
   await page.waitForFunction(() => window.__rubiks && window.__rubiks.tablesReady, null, { timeout: 120000 });
-  // raise the search caps for the experiment (harder states than the UI meets)
-  await page.evaluate(() => { window.__capP1 = 2000000; window.__capP2 = 60000000; });
 
   const results = [];
   const t0 = Date.now();
