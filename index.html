@@ -1611,11 +1611,18 @@ for(const key of PHOTO_STEPS){
 // cube's grid. Deriving the nine cell centres from that grid (instead of from
 // the guide's thirds) is what makes a shifted or edge-to-edge face read the
 // cube rather than the wall beside it.
+//
+// A face held at an angle is not a parallelogram: the far side of the square
+// is smaller than the near side. So the grid is fitted in two stages — a
+// centre/size/tilt sweep, then a projective refine of the four corners, where
+// the three rows and columns are sampled through the quad's homography. The
+// affine grid stays as the fallback when the quad is not trustworthy.
 const PHOTO_MIN_CELL=0.205;    // cell size / guide the sweep will consider (0.6 of the guide)
-const PHOTO_MIN_SIZE=0.62;      // face width / guide width
+const PHOTO_MIN_SIZE=0.60;      // face width / guide width
 const PHOTO_MIN_SEAM=0.05;      // below this there is no 3x3 grid at all
 const PHOTO_MIN_MARGIN=0.10;    // colour margin for a confident cell
 const PHOTO_WHITE_MAX_S=0.16;   // balanced saturation a white cell may have
+const PHOTO_MAX_EDGE_RATIO=2.8; // longest face edge / shortest before a quad is "not a square"
 
 function photoHsv(r,g,b){
   const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn;
@@ -1647,16 +1654,76 @@ function photoBright(frame,x,y){
   const d=frame.data, i=((y|0)*frame.w+(x|0))*4;
   return Math.max(d[i],d[i+1],d[i+2])/255;
 }
+
+// ---- grid geometry: (u,v) are face coordinates in cells ----
+// -1.5..1.5 spans the face and the integers are the cell centres, so the same
+// sampling code works for a parallelogram and for a warped quad.
+const PHOTO_FACE_CORNERS=[[-1.5,-1.5],[1.5,-1.5],[1.5,1.5],[-1.5,1.5]];
+// the maps write into one scratch pair: the scorer calls them ~300k times a
+// frame, and an array per sample is most of the cost
+const PHOTO_PT=[0,0];
+function photoAffineMap(st){
+  const cs=Math.cos(st.th), sn=Math.sin(st.th);
+  return (u,v)=>{
+    PHOTO_PT[0]=st.cx+u*st.sx*cs-v*st.sy*sn;
+    PHOTO_PT[1]=st.cy+u*st.sx*sn+v*st.sy*cs;
+    return PHOTO_PT;
+  };
+}
+function photoSolve8(A,b){
+  const n=8;
+  for(let i=0;i<n;i++){
+    let p=i;
+    for(let r=i+1;r<n;r++) if(Math.abs(A[r][i])>Math.abs(A[p][i])) p=r;
+    if(p!==i){
+      const t=A[p]; A[p]=A[i]; A[i]=t;
+      const tb=b[p]; b[p]=b[i]; b[i]=tb;
+    }
+    const d=A[i][i]||1e-12;
+    for(let r=i+1;r<n;r++){
+      const f=A[r][i]/d;
+      if(!f) continue;
+      for(let c=i;c<n;c++) A[r][c]-=f*A[i][c];
+      b[r]-=f*b[i];
+    }
+  }
+  const x=new Array(n);
+  for(let i=n-1;i>=0;i--){
+    let s=b[i];
+    for(let c=i+1;c<n;c++) s-=A[i][c]*x[c];
+    x[i]=s/(A[i][i]||1e-12);
+  }
+  return x;
+}
+// the homography that maps the face's square onto the four corners, as a
+// function of face coordinates. No OpenCV: four point pairs are eight linear
+// equations in the eight free coefficients.
+function photoQuadMap(q){
+  const src=[[0,0],[1,0],[1,1],[0,1]];
+  const A=[], b=[];
+  for(let k=0;k<4;k++){
+    const [x,y]=src[k], X=q[k][0], Y=q[k][1];
+    A.push([x,y,1,0,0,0,-X*x,-X*y]); b.push(X);
+    A.push([0,0,0,x,y,1,-Y*x,-Y*y]); b.push(Y);
+  }
+  const h=photoSolve8(A,b);
+  return (u,v)=>{
+    const s=(u+1.5)/3, t=(v+1.5)/3;
+    const w=h[6]*s+h[7]*t+1;
+    PHOTO_PT[0]=(h[0]*s+h[1]*t+h[2])/w;
+    PHOTO_PT[1]=(h[3]*s+h[4]*t+h[5])/w;
+    return PHOTO_PT;
+  };
+}
 // score one candidate grid: bright, evenly-lit cells, dark seams between them.
 // The uniformity term is what separates a cube face (flat stickers) from the
 // ceiling light or a curtain, which also have bright cells and dark edges.
-function photoGridScore(frame,cx,cy,sx,sy,th){
-  const cs=Math.cos(th), sn=Math.sin(th);
-  const at=(u,v)=>photoBright(frame, cx+(u*sx*cs-v*sy*sn), cy+(u*sx*sn+v*sy*cs));
+function photoGridScoreAt(frame,at){
+  const px=(u,v)=>{ const p=at(u,v); return photoBright(frame,p[0],p[1]); };
   const cells=[], seams=[], spreads=[];
   for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){
     const v=[];
-    for(let du=-1;du<=1;du++) for(let dv=-1;dv<=1;dv++) v.push(at(i+du*0.13,j+dv*0.13));
+    for(let du=-1;du<=1;du++) for(let dv=-1;dv<=1;dv++) v.push(px(i+du*0.13,j+dv*0.13));
     const mean=v.reduce((a,b)=>a+b,0)/9;
     let sd=0;
     for(const x of v) sd+=(x-mean)*(x-mean);
@@ -1666,16 +1733,26 @@ function photoGridScore(frame,cx,cy,sx,sy,th){
   for(let k=-1;k<=1;k+=2){
     for(let j=-1;j<=1;j++){
       for(let d=-1;d<=1;d++){
-        seams.push(at(k*0.5,j+d*0.10));
-        seams.push(at(j+d*0.10,k*0.5));
+        seams.push(px(k*0.5,j+d*0.10));
+        seams.push(px(j+d*0.10,k*0.5));
       }
     }
   }
   // the four corners of a cube face are where the plastic cross is thickest,
   // so they are dark; a grid stretched over the cube and the wall puts its
   // corners on the background instead
-  const corners=[at(1.5,1.5),at(-1.5,1.5),at(1.5,-1.5),at(-1.5,-1.5)].sort((a,b)=>a-b);
+  const corners=PHOTO_FACE_CORNERS.map(([u,v])=>px(u,v)).sort((a,b)=>a-b);
   const cornerV=(corners[1]+corners[2])/2;
+  // the outer edge of the face is the thick plastic rim between it and the
+  // neighbouring faces, so the grid's own border should be dark all along it:
+  // a grid shrunk inside the stickers has bright border samples instead
+  const border=[];
+  for(const k of [-1,-0.5,0,0.5,1]) for(const s of [-1,1]){
+    border.push(px(s*1.5,k));
+    border.push(px(k,s*1.5));
+  }
+  border.sort((a,b)=>a-b);
+  const borderV=border[border.length>>1];
   cells.sort((a,b)=>a-b);
   seams.sort((a,b)=>a-b);
   spreads.sort((a,b)=>a-b);
@@ -1684,39 +1761,45 @@ function photoGridScore(frame,cx,cy,sx,sy,th){
   // stickers are lit colour; a dark corner of the room, or a grid half outside
   // the guide, is not a face however clean its seams look
   const gate=Math.min(1,Math.max(0,(cellV-0.22)/0.22));
-  const uniform=1-Math.min(1,spreads[4]/0.30);
-  return {score:contrast*gate*uniform, contrast, gate, uniform, cornerV, cellV, seamV};
+  const uniform=1-Math.min(1,spreads[6]/0.34);
+  // a grid that has shrunk inside the stickers has bright corners where the
+  // face's own corners (thick plastic) should be, so this is what stops the
+  // fit from trading size for ever-flatter cells
+  const cornerDark=1-Math.min(1,Math.max(0,(cornerV-cellV*0.62)/0.30));
+  const borderDark=1-Math.min(1,Math.max(0,(borderV-cellV*0.58)/0.30));
+  return {score:contrast*gate*uniform*cornerDark*borderDark,
+          contrast, gate, uniform, cornerDark, borderDark, cornerV, borderV, cellV, seamV};
 }
-function photoGridAt(frame,st){
-  const g=photoGridScore(frame,st.cx,st.cy,st.sx,st.sy,st.th);
-  const over=(st.cx-1.5*st.sx)<-0.04*frame.w||(st.cx+1.5*st.sx)>1.04*frame.w||
-             (st.cy-1.5*st.sy)<-0.04*frame.h||(st.cy+1.5*st.sy)>1.04*frame.h;
-  if(over) g.score*=0.3;      // the face has to sit inside the guide
-  // gentle priors: the user is holding one face in the middle of the square, so
-  // a small bright square near the corner of the frame is not the cube
+function photoGridScore(frame,cx,cy,sx,sy,th){
+  return photoGridScoreAt(frame,photoAffineMap({cx,cy,sx,sy,th}));
+}
+// position priors: the guide is where the user is holding the face, and a face
+// that hangs off the photo is not the grid we want. size is the mean cell edge.
+function photoPriors(frame,g,pts,cx,cy,size){
+  let over=false;
+  for(const p of pts)
+    if(p[0]<-0.04*frame.w||p[0]>1.04*frame.w||p[1]<-0.04*frame.h||p[1]>1.04*frame.h) over=true;
+  if(over) g.score*=0.3;
   const R=Math.min(frame.w,frame.h);
-  const off=Math.hypot(st.cx-frame.w/2,st.cy-frame.h/2)/R;
+  const off=Math.hypot(cx-frame.w/2,cy-frame.h/2)/R;
   g.score*=Math.exp(-(off*off)/(0.25*0.25));
-  g.score*=0.5+0.5*Math.min(1,(st.sx+st.sy)*1.5/R);
+  g.score*=0.5+0.5*Math.min(1,size*3/R);
   g.over=over;
   return g;
+}
+function photoGridAt(frame,st){
+  const at=photoAffineMap(st);
+  const g=photoGridScoreAt(frame,at);
+  const pts=PHOTO_FACE_CORNERS.map(([u,v])=>{ const p=at(u,v); return [p[0],p[1]]; });
+  return photoPriors(frame,g,pts,st.cx,st.cy,(st.sx+st.sy)/2);
 }
 // two passes: a sweep of size and offset over the middle of the guide, then a
 // local refine that also tilts and stretches the grid. The score is sharp at
 // the right grid but nearly flat a few percent away, so a plain hill climb
 // stalls; a coarse sweep with a fixed budget is both faster and more reliable.
-function photoFindGrid(frame){
+function photoRefineGrid(frame,start){
   const R=Math.min(frame.w,frame.h);
-  const cx0=frame.w/2, cy0=frame.h/2;
-  let best=null;
-  for(let si=0;si<9;si++){
-    const cell=(PHOTO_MIN_CELL+si*0.019)*R;
-    for(let xi=-5;xi<=5;xi++) for(let yi=-5;yi<=5;yi++){
-      const c={cx:cx0+xi*0.055*R, cy:cy0+yi*0.055*R, sx:cell, sy:cell, th:0};
-      const g=photoGridAt(frame,c);
-      if(!best||g.score>best.score) best=Object.assign(c,g);
-    }
-  }
+  let best=start;
   for(let pass=0;pass<3;pass++){
     const dc=[0.018,0.006,0.0025][pass]*R, dp=[0.03,0.01,0.004][pass]*R;
     const dt=[0.08,0.03,0.012][pass];
@@ -1724,7 +1807,7 @@ function photoFindGrid(frame){
       for(const j of [-1,0,1]){
         for(const i of [-1,0,1]){
           const c={cx:best.cx+i*dp, cy:best.cy+j*dp,
-                   sx:best.sx+k*dc, sy:best.sy+k*dc, th:best.th+ (k? 0: 0)};
+                   sx:best.sx+k*dc, sy:best.sy+k*dc, th:best.th};
           const g=photoGridAt(frame,c);
           if(g.score>best.score) best=Object.assign(c,g);
         }
@@ -1745,36 +1828,203 @@ function photoFindGrid(frame){
   }
   return best;
 }
-function photoCellsOf(st){
-  const cs=Math.cos(st.th), sn=Math.sin(st.th);
-  const cells=[];
-  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++)
-    cells.push({x:st.cx+(i*st.sx*cs-j*st.sy*sn), y:st.cy+(i*st.sx*sn+j*st.sy*cs)});
-  return cells;
+function photoFindGrid(frame){
+  const R=Math.min(frame.w,frame.h);
+  const cx0=frame.w/2, cy0=frame.h/2;
+  // coarse sweep, then refine the best few distinct starts: the score has
+  // several nearby maxima (the face's own grid, the border plus a sticker,
+  // the wall behind), and a single hill climb can settle in the wrong one.
+  // The sweep also turns the grid: a cube held a few degrees off vertical is
+  // common, and a tilt-only refine can't walk in from a square start.
+  const cands=[];
+  const push=c=>{ const g=photoGridAt(frame,c); c.score=g.score; cands.push(Object.assign(c,g)); };
+  for(let si=0;si<9;si++){
+    const cell=(PHOTO_MIN_CELL+si*0.019)*R;
+    for(let xi=-5;xi<=5;xi++) for(let yi=-5;yi<=5;yi++)
+      push({cx:cx0+xi*0.055*R, cy:cy0+yi*0.055*R, sx:cell, sy:cell, th:0});
+  }
+  for(const th of [-0.30,-0.15,0.15,0.30]){
+    for(const sc of [0.205,0.255,0.305,0.355]){
+      const cell=sc*R;
+      for(let xi=-3;xi<=3;xi++) for(let yi=-3;yi<=3;yi++)
+        push({cx:cx0+xi*0.075*R, cy:cy0+yi*0.075*R, sx:cell, sy:cell, th});
+    }
+  }
+  cands.sort((a,b)=>b.score-a.score);
+  const starts=[];
+  for(const c of cands){
+    if(starts.length>=5) break;
+    if(starts.every(s=>Math.hypot(s.cx-c.cx,s.cy-c.cy)>0.12*R||Math.abs(s.sx-c.sx)>0.05*R||
+                        Math.abs(s.th-c.th)>0.12))
+      starts.push(c);
+  }
+  const out=[];
+  for(const st of starts) out.push(photoRefineGrid(frame,st));
+  out.sort((a,b)=>b.score-a.score);
+  return out.length?out:[cands[0]];
+}
+
+// ---- the projective refine ----
+// Is this quad a plausible photo of a square? Convex, consistently wound, and
+// not so foreshortened that one edge is more than ~3x another. Every convex
+// quad is a projective image of a square, so this only catches degenerate fits;
+// whether the corners sit on the cube's real corners is what the score decides.
+function photoQuadValid(q){
+  if(!q||q.length!==4) return false;
+  for(const p of q) if(!isFinite(p[0])||!isFinite(p[1])) return false;
+  let sign=0;
+  for(let k=0;k<4;k++){
+    const a=q[k], b=q[(k+1)%4], c=q[(k+2)%4];
+    const cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+    if(!cr) return false;
+    const s=cr>0?1:-1;
+    if(!sign) sign=s; else if(s!==sign) return false;
+  }
+  const len=[0,1,2,3].map(k=>Math.hypot(q[(k+1)%4][0]-q[k][0],q[(k+1)%4][1]-q[k][1]));
+  const mn=Math.min.apply(null,len), mx=Math.max.apply(null,len);
+  return mn>1 && mx/mn<=PHOTO_MAX_EDGE_RATIO;
+}
+function photoQuadEdges(q){
+  const len=[0,1,2,3].map(k=>Math.hypot(q[(k+1)%4][0]-q[k][0],q[(k+1)%4][1]-q[k][1]));
+  return {len, ratio:Math.max.apply(null,len)/Math.max(1,Math.min.apply(null,len))};
+}
+function photoQuadAt(frame,q){
+  const g=photoGridScoreAt(frame,photoQuadMap(q));
+  let cx=0, cy=0;
+  for(const p of q){ cx+=p[0]/4; cy+=p[1]/4; }
+  const e=photoQuadEdges(q).len;
+  return photoPriors(frame,g,q,cx,cy,(e[0]+e[1]+e[2]+e[3])/12);
+}
+// Start from the affine square, then bend its four corners into a trapezoid
+// (the shape a tilted square projects to) and walk each corner coordinate down
+// to the best score. Seeds cover both tilt directions, so the walk does not
+// have to find the perspective from a flat minimum.
+function photoRefineQuad(frame,st){
+  const R=Math.min(frame.w,frame.h);
+  const at=photoAffineMap(st);
+  const base=PHOTO_FACE_CORNERS.map(([u,v])=>{ const p=at(u,v); return [p[0],p[1]]; });
+  // the refine is a correction to the affine square, not a re-search: corners
+  // stay within ~a cell of where the sweep put them and the area within a
+  // factor, so a warped grid cannot grow out over the wall behind the cube
+  const lim=0.9*Math.min(st.sx,st.sy);
+  const area=q=>{
+    let a=0;
+    for(let k=0;k<4;k++) a+=q[k][0]*q[(k+1)%4][1]-q[(k+1)%4][0]*q[k][1];
+    return Math.abs(a/2);
+  };
+  const baseArea=area(base);
+  const near=q=>{
+    if(!photoQuadValid(q)) return false;
+    const a=area(q);
+    if(a<baseArea*0.6||a>baseArea*1.7) return false;
+    for(let k=0;k<4;k++)
+      if(Math.hypot(q[k][0]-base[k][0],q[k][1]-base[k][1])>lim) return false;
+    return true;
+  };
+  const evalQ=q=>{
+    if(!near(q)) return null;
+    const g=photoQuadAt(frame,q);
+    return {quad:q.map(p=>p.slice()), score:g.score, g};
+  };
+  const bend=(q,a,b,f)=>{
+    const m=[(q[a][0]+q[b][0])/2,(q[a][1]+q[b][1])/2];
+    return q.map((p,i)=>i===a||i===b
+      ?[m[0]+(p[0]-m[0])*f,m[1]+(p[1]-m[1])*f]:p.slice());
+  };
+  let best=evalQ(base);
+  for(const [a,b] of [[0,1],[2,3],[0,3],[1,2]]){
+    for(const f of [0.74,0.88,1.12,1.38]){
+      const r=evalQ(bend(base,a,b,f));
+      if(r&&(!best||r.score>best.score)) best=r;
+    }
+  }
+  if(!best) return null;
+  for(const step of [0.045,0.018,0.007,0.0025]){
+    for(let pass=0;pass<2;pass++){
+      let moved=false;
+      for(let k=0;k<4;k++) for(let ax=0;ax<2;ax++) for(const dir of [-1,1]){
+        const q=best.quad.map(p=>p.slice());
+        q[k][ax]+=dir*step*R;
+        const r=evalQ(q);
+        if(r&&r.score>best.score+1e-9){ best=r; moved=true; }
+      }
+      if(!moved) break;
+    }
+  }
+  return best;
+}
+
+// The bound grid: nine cell centres plus the local cell axes, so a patch is
+// sampled where the sticker actually is even when the face is warped.
+function photoGridBounds(map,q,method,score,g){
+  const cells=[], basis=[];
+  const e=0.05;
+  // the maps return one shared scratch pair, so copy before the next call
+  const pt=(u,v)=>{ const p=map(u,v); return [p[0],p[1]]; };
+  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){
+    const c=pt(i,j);
+    cells.push({x:c[0],y:c[1]});
+    const a=pt(i-e,j), b=pt(i+e,j), d=pt(i,j-e), f=pt(i,j+e);
+    basis.push({bu:[(b[0]-a[0])/(2*e),(b[1]-a[1])/(2*e)],
+                bv:[(f[0]-d[0])/(2*e),(f[1]-d[1])/(2*e)]});
+  }
+  const cl=[], sl=[];
+  for(const bs of basis){
+    cl.push(Math.hypot(bs.bu[0],bs.bu[1]));
+    sl.push(Math.hypot(bs.bv[0],bs.bv[1]));
+  }
+  cl.sort((a,b)=>a-b); sl.sort((a,b)=>a-b);
+  return {cells, basis, cellX:cl[4], cellY:sl[4], map,
+          angle:Math.atan2(basis[4].bu[1],basis[4].bu[0]),
+          quad:q, method, score, cellV:g.cellV, seamV:g.seamV,
+          flat:g.uniform==null?1:g.uniform};
 }
 // a candidate is only good if its nine patches really are flat stickers: this
 // is the check that throws out a bigger grid laid over the cube and the wall
-function photoVerify(frame,st){
-  const cells=photoSampleCells(frame,{cells:photoCellsOf(st),cellX:st.sx,cellY:st.sy});
+function photoVerify(frame,bounds){
+  const cells=photoSampleCells(frame,bounds);
   const spreads=cells.map(c=>c.spread).sort((a,b)=>a-b);
   const uniform=1-Math.min(1,spreads[4]/0.26);
-  return {score:st.score*uniform*uniform, uniform, cells, st};
+  return {score:bounds.score*uniform*uniform, uniform};
 }
 function photoFaceBounds(frame){
   const R=Math.min(frame.w,frame.h);
-  const best=photoFindGrid(frame);
-  const size=(best.sx+best.sy)*1.5/R;      // face width as a share of the guide
-  const aspect=best.sx/Math.max(1,best.sy);
-  const cs=Math.cos(best.th), sn=Math.sin(best.th);
-  const cells=best.cellData||photoCellsOf(best);
-  const out={cells, cellX:best.sx, cellY:best.sy, angle:best.th, score:best.score,
-             verified:best.verified||best.score, flat:best.uniform==null?1:best.uniform,
-             cellV:best.cellV, seamV:best.seamV, size, aspect,
-             offCentre:Math.hypot(best.cx-frame.w/2,best.cy-frame.h/2)/R};
+  const cands=photoFindGrid(frame);
+  // the best square, judged on its real sampled patches (the coarse score is
+  // a shape measure and can prefer a grid that straddles a seam), then its
+  // four corners: the quad has to earn its place before it is used
+  let b=null, v=null, best=cands[0];
+  for(const st of cands.slice(0,3)){
+    const aff=photoGridBounds(photoAffineMap(st),null,"affine",st.score,st);
+    const av=photoVerify(frame,aff);
+    if(!v||av.score>v.score){ b=aff; v=av; best=st; }
+  }
+  const fit=photoRefineQuad(frame,best);
+  if(fit){
+    const qb=photoGridBounds(photoQuadMap(fit.quad),fit.quad,"quad",fit.score,fit.g);
+    const qv=photoVerify(frame,qb);
+    if(qv.uniform>=v.uniform-0.02&&qv.score>v.score*1.01&&fit.score>best.score*1.01){ b=qb; v=qv; }
+  }
+  b.score=v.score;
+  b.flat=v.uniform;
+  const q=b.quad;
+  const edges=q?photoQuadEdges(q):null;
+  const size=q?(edges.len[0]+edges.len[1]+edges.len[2]+edges.len[3])/4/R
+             :(best.sx+best.sy)*1.5/R;      // face width as a share of the guide
+  const aspect=q?edges.ratio:best.sx/Math.max(1,best.sy);
+  let cx=0, cy=0;
+  if(q) for(const p of q){ cx+=p[0]/4; cy+=p[1]/4; }
+  else { cx=best.cx; cy=best.cy; }
+  const out={cells:b.cells, basis:b.basis, map:b.map, quad:q, method:b.method,
+             cellX:b.cellX, cellY:b.cellY, angle:b.angle, score:b.score,
+             verified:b.score, flat:b.flat, cellV:best.cellV, seamV:best.seamV,
+             size, aspect, edgeRatio:edges?edges.ratio:null,
+             offCentre:Math.hypot(cx-frame.w/2,cy-frame.h/2)/R};
   if(best.cellV<0.10) out.reason="dark";
-  else if((best.verified||best.score)<PHOTO_MIN_SEAM) out.reason="noface";
+  else if(best.score<PHOTO_MIN_SEAM) out.reason="noface";
   else if(size<PHOTO_MIN_SIZE) out.reason="small";
-  else if(aspect<0.82||aspect>1.22) out.reason="shape";
+  else if(q&&edges.ratio>2.2) out.reason="shape";
+  else if(!q&&(aspect<0.82||aspect>1.22)) out.reason="shape";
   out.ok=!out.reason;
   return out;
 }
@@ -1805,16 +2055,31 @@ function photoSampleCells(frame,bounds){
   const pitch=bounds?Math.min(bounds.cellX,bounds.cellY):Math.min(frame.w,frame.h)/3;
   const half=Math.max(3,Math.round(pitch*0.22));
   const out=[];
+  const N=15;                    // 15x15 over the middle 44% of a cell
   for(let k=0;k<9;k++){
     const c=bounds?bounds.cells[k]
       :{x:(k%3+0.5)*frame.w/3, y:((k/3|0)+0.5)*frame.h/3};
+    const bs=bounds&&bounds.basis?bounds.basis[k]:null;
     const px=[];
-    for(let y=Math.round(c.y)-half;y<=Math.round(c.y)+half;y+=2)
-      for(let x=Math.round(c.x)-half;x<=Math.round(c.x)+half;x+=2){
+    if(bs){
+      // the cell's own axes, so a warped or tilted face is sampled on its
+      // sticker rather than in an axis-aligned box round the centre
+      for(let a=0;a<N;a++) for(let b=0;b<N;b++){
+        const du=(a/(N-1)-0.5)*0.44, dv=(b/(N-1)-0.5)*0.44;
+        const x=c.x+bs.bu[0]*du+bs.bv[0]*dv;
+        const y=c.y+bs.bu[1]*du+bs.bv[1]*dv;
         if(x<0||y<0||x>=frame.w||y>=frame.h) continue;
-        const i=(y*frame.w+x)*4, d=frame.data;
+        const i=((y|0)*frame.w+(x|0))*4, d=frame.data;
         px.push([d[i],d[i+1],d[i+2]]);
       }
+    }else{
+      for(let y=Math.round(c.y)-half;y<=Math.round(c.y)+half;y+=2)
+        for(let x=Math.round(c.x)-half;x<=Math.round(c.x)+half;x+=2){
+          if(x<0||y<0||x>=frame.w||y>=frame.h) continue;
+          const i=(y*frame.w+x)*4, d=frame.data;
+          px.push([d[i],d[i+1],d[i+2]]);
+        }
+    }
     out.push(photoCellColour(px));
   }
   return out;
@@ -1983,6 +2248,100 @@ function photoAnchors(extra){
     if(rec&&rec.feats) out[FACE_TARGET[key]]=rec.feats[4];
   }
   if(extra) Object.assign(out,extra);
+  return out;
+}
+
+// ---- nine of every colour ----
+// A real cube has exactly nine stickers of each colour. Matching each cell on
+// its own can leave ten blues and eight greens, which no cube can have, so the
+// review pass solves all 54 cells together: a min-cost assignment where every
+// colour gets exactly nine cells. The six centres and anything the user set by
+// hand are pinned; the rest move to the cheapest grid that adds up.
+const PHOTO_QUOTA=9;
+function photoBalance(cost,pinned,quota){
+  quota=quota||PHOTO_QUOTA;
+  const K=cost.length?cost[0].length:0, n=cost.length;
+  if(!n||!K) return null;
+  const left=new Array(K).fill(quota);
+  for(let i=0;i<n;i++) if(pinned[i]>=0) left[pinned[i]]--;
+  if(left.some(l=>l<0)) return null;     // the hand-set cells already over-fill a colour
+  const free=[];
+  for(let i=0;i<n;i++) if(pinned[i]<0) free.push(i);
+  if(free.length!==left.reduce((a,b)=>a+b,0)) return null;
+  // min-cost flow: source -> cell (1) -> colour (1, cost) -> sink (quota left)
+  const N=1+free.length+K+1, S=0, T=N-1;
+  const to=[], cap=[], cst=[], nxt=[], head=new Array(N).fill(-1);
+  const add=(a,b,c,w)=>{
+    to.push(b); cap.push(c); cst.push(w); nxt.push(head[a]); head[a]=to.length-1;
+    to.push(a); cap.push(0); cst.push(-w); nxt.push(head[b]); head[b]=to.length-1;
+  };
+  const edgeOf=[];
+  for(let k=0;k<free.length;k++){
+    add(S,1+k,1,0);
+    edgeOf[k]=[];
+    for(let c=0;c<K;c++){
+      edgeOf[k][c]=to.length;
+      add(1+k,1+free.length+c,1,cost[free[k]][c]);
+    }
+  }
+  for(let c=0;c<K;c++) if(left[c]>0) add(1+free.length+c,T,left[c],0);
+  // shortest augmenting paths; the graph is ~120 nodes, so clarity beats speed
+  let sent=0;
+  while(sent<free.length){
+    const dist=new Array(N).fill(Infinity), via=new Array(N).fill(-1);
+    const inq=new Array(N).fill(false), q=[S];
+    dist[S]=0; inq[S]=true;
+    while(q.length){
+      const u=q.shift();
+      inq[u]=false;
+      for(let e=head[u];e>=0;e=nxt[e]){
+        if(cap[e]<=0) continue;
+        const v=to[e], w=dist[u]+cst[e];
+        if(w<dist[v]-1e-9){
+          dist[v]=w; via[v]=e;
+          if(!inq[v]){ q.push(v); inq[v]=true; }
+        }
+      }
+    }
+    if(!isFinite(dist[T])) return null;
+    let f=Infinity;
+    for(let v=T;v!==S;v=to[via[v]^1]) f=Math.min(f,cap[via[v]]);
+    for(let v=T;v!==S;v=to[via[v]^1]){ cap[via[v]]-=f; cap[via[v]^1]+=f; }
+    sent+=f;
+  }
+  const out=pinned.slice();
+  for(let k=0;k<free.length;k++)
+    for(let c=0;c<K;c++) if(cap[edgeOf[k][c]]===0) out[free[k]]=c;
+  return out;
+}
+// the same for a whole scan: features in, six balanced rows out (or null when
+// the hand-set cells leave no balanced answer)
+function photoBalanceFaces(anchors){
+  const cols=PHOTO_COLORS, cells=[], at=[];
+  for(const key of PHOTO_STEPS){
+    const rec=PHOTO.faces[key];
+    if(!rec||!rec.feats||rec.feats.length!==9) return null;
+    rec.feats.forEach((f,i)=>{ cells.push(f); at.push([key,i]); });
+  }
+  if(cells.length!==54) return null;
+  const cost=cells.map(f=>cols.map(c=>{
+    const a=anchors[c];
+    return Math.hypot(f[0]-a[0],f[1]-a[1],f[2]-a[2]);
+  }));
+  const pinned=cells.map((f,k)=>{
+    const key=at[k][0], i=at[k][1], rec=PHOTO.faces[key];
+    if(i===4) return cols.indexOf(FACE_TARGET[key]);
+    if(rec.edit[i]) return cols.indexOf(rec.grid[i]);
+    return -1;
+  });
+  const pick=photoBalance(cost,pinned,PHOTO_QUOTA);
+  if(!pick) return null;
+  const out={};
+  pick.forEach((c,k)=>{
+    const key=at[k][0], i=at[k][1];
+    if(!out[key]) out[key]=new Array(9);
+    out[key][i]=cols[c];
+  });
   return out;
 }
 
@@ -2336,7 +2695,7 @@ function photoShowStage(){
   }
 }
 // draw the grid the app actually found, so the user can see whether the cube
-// lines up with what is being read
+// lines up with what is being read. A tilted face is drawn as its warped quad.
 function photoOverlayDraw(bounds){
   const ctx=photoOverlay.getContext("2d");
   const S=photoOverlay.width;
@@ -2345,9 +2704,13 @@ function photoOverlayDraw(bounds){
   const colour=bounds.ok?"rgba(90,208,110,.95)":"rgba(226,131,107,.9)";
   ctx.strokeStyle=colour;
   ctx.lineWidth=2;
-  const cs=Math.cos(bounds.angle), sn=Math.sin(bounds.angle);
-  const at=(u,v)=>[bounds.cells[4].x+(u*bounds.cellX*cs-v*bounds.cellY*sn),
-                   bounds.cells[4].y+(u*bounds.cellX*sn+v*bounds.cellY*cs)];
+  const raw=bounds.map
+    ?(u,v)=>bounds.map(u,v)
+    :(u,v)=>{ const cs=Math.cos(bounds.angle), sn=Math.sin(bounds.angle);
+        return [bounds.cells[4].x+(u*bounds.cellX*cs-v*bounds.cellY*sn),
+                bounds.cells[4].y+(u*bounds.cellX*sn+v*bounds.cellY*cs)]; };
+  // copy out of the shared scratch pair before drawing the next corner
+  const at=(u,v)=>{ const p=raw(u,v); return [p[0],p[1]]; };
   const quad=(u0,v0,u1,v1)=>{
     const pts=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>at(u,v));
     ctx.beginPath();
@@ -2513,10 +2876,19 @@ function photoRenderReview(){
     if(!rec) continue;
     rec.gains=gains;
     rec.feats=photoFeatures(rec.cells,gains);
-    rec.feats.forEach((f,i)=>{
-      const near=photoNearest(f,anchors);
-      rec.low[i]=near.margin<PHOTO_MIN_MARGIN;
-      if(i!==4&&!rec.edit[i]) rec.grid[i]=near.color;
+    rec.near=rec.feats.map(f=>photoNearest(f,anchors));
+  }
+  // then the whole scan is matched again with every colour used exactly nine
+  // times, so a locally-best but impossible grid is not what reaches the solver
+  const balanced=photoBalanceFaces(anchors);
+  PHOTO.balanced=!!balanced;
+  for(const key of PHOTO_STEPS){
+    const rec=PHOTO.faces[key];
+    if(!rec) continue;
+    rec.near.forEach((near,i)=>{
+      const want=balanced&&balanced[key]?balanced[key][i]:near.color;
+      if(i!==4&&!rec.edit[i]) rec.grid[i]=want;
+      rec.low[i]=near.margin<PHOTO_MIN_MARGIN||(i!==4&&!rec.edit[i]&&want!==near.color);
     });
     rec.grid[4]=FACE_TARGET[key];
   }
@@ -2545,7 +2917,8 @@ function photoRenderReview(){
   photoNextBtn.textContent="Solve ✔";
   photoNextBtn.disabled=false;
   photoRedoBtn.disabled=true;
-  photoSay("");
+  photoSay(balanced?"":"The squares you set by hand use one colour more than nine times — "
+    +"check them, or Solve will refuse the scan.","warn");
 }
 function photoRender(){
   if(PHOTO.step>=6){ photoRenderReview(); return; }
@@ -2825,6 +3198,7 @@ window.__rubiks={cubies,applyMoveInstant,randomScramble,solveCube,
     features:photoFeatures, gains:photoGains, cells:photoAllCells, centres:photoCentres,
     nearest:photoNearest, centreVerdict:photoCentreVerdict, nearestHue:photoNearestHue,
     anchors:photoAnchors, canon:PHOTO_CANON, state:stateFromCubies,
+    canonOrder:PHOTO_COLORS, balance:photoBalance, balanceFaces:photoBalanceFaces,
     verdict:{minMargin:PHOTO_MIN_MARGIN, minSize:PHOTO_MIN_SIZE,
              minSeam:PHOTO_MIN_SEAM, whiteMaxS:PHOTO_WHITE_MAX_S},
     get session(){ return PHOTO; }
