@@ -1,10 +1,11 @@
 const { chromium } = require('/home/ken/.local/lib/node_modules/playwright');
+const path = require('path');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  await page.goto('file:///home/ken/Documents/Github/rubiks-cube-solver/index.html');
+  await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
   const t0 = Date.now();
   await page.evaluate(() => window.__rubiks.ensureTables());
   await page.waitForFunction(() => window.__rubiks && window.__rubiks.tablesReady, null, { timeout: 120000 });

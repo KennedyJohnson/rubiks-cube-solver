@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Histogram of solve lengths from rubiks-hist.json."""
-import json, sys
+import json, os, sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from collections import Counter
 
-data = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "/home/ken/Documents/Github/rubiks-cube-solver/experiments/histogram/rubiks-hist.json"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+data = json.load(open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "rubiks-hist.json")))
 ok = [x for x in data if x is not None]
 failed = len(data) - len(ok)
 c = Counter(ok)
@@ -29,7 +30,7 @@ ax.set_title("1000 random 20-move scrambles, solved with two-phase IDA*"
 ax.legend()
 ax.set_xticks(xs)
 fig.tight_layout()
-out = "/home/ken/Documents/Github/rubiks-cube-solver/experiments/histogram/rubiks-hist.png"
+out = os.path.join(HERE, "rubiks-hist.png")
 fig.savefig(out)
 print(out, json.dumps({"n": len(ok), "failed": failed, "min": min(ok),
                        "median": median, "mean": round(mean, 2), "max": max(ok),
