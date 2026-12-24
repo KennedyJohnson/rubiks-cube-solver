@@ -14,6 +14,7 @@ Open `index.html` in a browser — no server, no dependencies.
 - **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button lights every sticker on the layer it turns (and the same band in the flat net), and if that layer is on the far side of your view the cube goes x-ray so you can see it.
 - **Photo input** — point a camera (or upload / drop / paste a photo) at the six faces of a real cube, one at a time. Each photo is decoded to a 3x3 grid of sticker colours, matched against the six face centres, and turned into the same 20-piece state the solver uses; then the normal solve runs and the 3D cube animates the answer.
 - **Move tape** — kept after solving, split into labelled scramble/solve sections with move counts.
+- **Superflip player** — a separate WebGL cube animates Michael Reid's 20-move superflip, with a scrubber, step/play controls and the move list. The player is original code, visually inspired by [cube20.org](https://www.cube20.org/) and its use of [cubing/twisty](https://github.com/cubing/twisty).
 - **Drag to rotate** the view; Reset restores the default view.
 
 ## Tests
@@ -24,6 +25,7 @@ Open `index.html` in a browser — no server, no dependencies.
 |---|---|
 | `rubiks-solve-stress.js` | solver on 30 random states, each solved in 20 moves or fewer |
 | `rubiks-axis-search.js` | searching the other phase-1 axes and the inverse cube turns a 20-move pass into 17 moves |
+| `superflip-player.js` | Superflip player opens, steps, scrubs, plays/pauses, and closes with Escape |
 | `rubiks-inv2.js` | solve of scramble inverses |
 | `rubiks-bounds2.js` | layout at six viewports × four rotations |
 | `rubiks-manual-check.js` | turn pad + status counts |
