@@ -81,31 +81,33 @@
   .scene:focus-visible{ outline:2px solid var(--accent); outline-offset:6px; border-radius:18px; }
   .cube{ position:relative; width:0; height:0; transform-style:preserve-3d; }
   .cubie{
-    position:absolute; left:-33px; top:-33px; width:66px; height:66px;
+    position:absolute; left:-38px; top:-38px; width:76px; height:76px;
     transform-style:preserve-3d; will-change:transform;
   }
   .face{
-    position:absolute; inset:0; border-radius:13%;
-    background:#14161d;
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+    position:absolute; inset:0;
+    background:#0e1016;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.025);
     backface-visibility:hidden;
+    transition:opacity .18s;
   }
-  .face.st{
-    border-radius:17%;
+  .face.st::after{
+    content:""; position:absolute; inset:2px; border-radius:14%;
+    background-color:var(--sticker);
+    background-image:linear-gradient(150deg, rgba(255,255,255,.18) 0, rgba(255,255,255,0) 38%, rgba(0,0,0,.10) 100%);
     box-shadow:
-      inset 0 2px 3px rgba(255,255,255,.38),
-      inset 0 -5px 9px rgba(0,0,0,.24),
-      0 0 8px rgba(0,0,0,.35);
+      inset 0 2px 3px rgba(255,255,255,.32),
+      inset 0 -4px 7px rgba(0,0,0,.20);
+    pointer-events:none;
   }
-  .face{ transition:opacity .18s; }
   /* hover lights every sticker on the layer the button turns: the outward
      face plus the columns it drags around the other four faces */
-  .face.hl{
+  .face.hl{ filter:brightness(1.14); }
+  .face.hl::after{
     box-shadow:
       inset 0 0 0 2px rgba(255,255,255,.92),
       inset 0 0 0 6px rgba(255,138,30,.92),
       0 0 18px 2px rgba(255,138,30,.5);
-    filter:brightness(1.16);
   }
   /* x-ray: hovering a turn button for a face you can't see makes the rest of
      the cube translucent; the turned layer stays solid and shows through even
@@ -889,13 +891,7 @@ for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
   for(const name of ["top","bottom","right","left","front","back"]){
     const f=document.createElement("div");
     f.className = "face" + (stickers[name] ? " st" : "");
-    if(stickers[name]){
-      f.style.backgroundColor = stickers[name];
-      f.style.backgroundImage =
-        "radial-gradient(circle at 30% 22%, rgba(255,255,255,.30) 0, rgba(255,255,255,.08) 28%, transparent 58%),"+
-        "linear-gradient(145deg, rgba(255,255,255,.12), transparent 40%, rgba(0,0,0,.16))";
-      f.dataset.c = COLOR_KEY[name];
-    }
+    if(stickers[name]){ f.style.setProperty("--sticker", stickers[name]); f.dataset.c = COLOR_KEY[name]; }
     f.style.transform = FACE_XFORM[name];
     el.appendChild(f);
     facesEl.push(f);
@@ -2178,7 +2174,7 @@ async function run(){
     return idx===undefined?undefined:idx?idx.map(i=>GEN[i]):null;
   })().catch(()=>undefined);
   await playSequence(scramble,SCRAMBLE_DUR,"Scrambling…");
-  await sleep(300);
+  await sleep(120);
   if(!tablesReady){
     statusEl.textContent="Preparing solver tables…";
     await ensureTables();
