@@ -28,7 +28,7 @@ Open `index.html` in a browser — no server, no dependencies.
 | `rubiks-manual-check.js` | turn pad + status counts |
 | `rubiks-sections.js` | move-tape sections |
 | `rubiks-steps-check.js` | live solve steps |
-| `rubiks-hover-check.js` / `rubiks-xray-check.js` | hover highlight + x-ray |
+| `rubiks-hover-check.js` | hover highlight + turn arrows |
 | `rubiks-p2-exact.js` | phase 2 is optimal inside the 10-move subgroup |
 | `rubiks-prune-check.js` | the twist × flip bound is admissible |
 | `rubiks-worker.js` | solving in the worker, no tables on idle, sync fallback |
