@@ -1,0 +1,1866 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>God's Number — The 43 Quintillion Cube (data film)</title>
+<style>
+  :root{
+    --bg:#07080d; --ink:#f3f5f9; --muted:#a4adbe; --dim:#6f788b;
+    --orange:#ff7a1a; --amber:#ffb020; --gold:#ffd60a; --cyan:#51d6ff; --green:#27c26c; --red:#ff4d5e;
+    --sans:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;
+    --mono:"IBM Plex Mono","DM Mono",ui-monospace,monospace;
+    --serif:Georgia,"Liberation Serif","Times New Roman",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#000;overflow:hidden}
+  #stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#07080d;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+  #bg,#cube{position:absolute;display:block}
+  #bg{left:0;top:0;width:1920px;height:1080px;z-index:0}
+  #cube{left:0;top:0;width:900px;height:900px;z-index:2;opacity:0;pointer-events:none}
+  .scene{position:absolute;inset:0;z-index:3;visibility:hidden;opacity:0}
+  .s-kicker{position:absolute;left:96px;top:78px;font-family:var(--mono);font-size:21px;letter-spacing:.17em;text-transform:uppercase;color:var(--orange);display:flex;align-items:center;gap:16px;line-height:1.4}
+  .s-kicker::before{content:"";width:38px;height:2px;background:currentColor;opacity:.8;flex:none}
+  .serif{font-family:var(--serif);font-style:italic}
+
+  /* ---------- S0 number ---------- */
+  #s0-kick{position:absolute;left:100px;top:300px;font-family:var(--mono);font-size:23px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  #s0-num{position:absolute;left:96px;top:368px;font-family:var(--mono);font-size:82px;font-weight:500;letter-spacing:-.035em;line-height:1.1;color:#fff;white-space:nowrap;display:flex;align-items:baseline}
+  #s0-num .grp{display:inline-block}
+  #s0-num .comma{display:inline-block;color:#7f889b;margin:0 2px 0 1px}
+  #s0-rule{position:absolute;left:100px;top:506px;height:2px;width:0;background:linear-gradient(90deg,var(--orange),rgba(255,122,26,0));transform-origin:left center}
+  #s0-q{position:absolute;left:98px;top:568px;font-family:var(--serif);font-style:italic;font-size:66px;letter-spacing:-.025em;color:#ffb36b;white-space:nowrap}
+  #s0-dot{position:absolute;left:100px;top:830px;width:20px;height:20px;border-radius:50%;background:var(--orange);box-shadow:0 0 38px 8px rgba(255,122,26,.55)}
+
+  /* ---------- S0b scale ---------- */
+  #s0b-title{position:absolute;left:96px;top:128px;font-size:64px;font-weight:620;letter-spacing:-.04em;line-height:1.04;color:#fff}
+  #s0b-title em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.02em;color:#ffb36b}
+  .s0b-cards{position:absolute;left:96px;top:318px;width:1728px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .scale-card{position:relative;height:494px;padding:34px 32px 32px;border-radius:26px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.016));display:flex;flex-direction:column;overflow:hidden}
+  .scale-card::before{content:"";position:absolute;inset:0;pointer-events:none}
+  .scale-card.sand::before{background:radial-gradient(420px 240px at 100% 0%,rgba(255,176,32,.14),transparent 70%)}
+  .scale-card.time::before{background:radial-gradient(420px 240px at 100% 0%,rgba(81,214,255,.12),transparent 70%)}
+  .scale-card.bits::before{background:radial-gradient(420px 240px at 100% 0%,rgba(75,123,255,.16),transparent 70%)}
+  .sc-icon{position:absolute;right:26px;top:26px;width:68px;height:68px;opacity:.72}
+  .sc-kicker{font-family:var(--mono);font-size:20px;letter-spacing:.15em;text-transform:uppercase;color:var(--orange);line-height:1.4}
+  .scale-card.time .sc-kicker{color:#7cdfff}
+  .scale-card.bits .sc-kicker{color:#90a8ff}
+  .sc-num{font-family:var(--serif);font-size:86px;line-height:.94;letter-spacing:-.045em;color:#fff;margin-top:auto;white-space:nowrap}
+  .sc-num small{font-family:var(--sans);font-size:25px;font-weight:500;letter-spacing:0;color:#a4adbe;margin-left:14px}
+  .sc-body{font-size:26px;line-height:1.5;color:#b6bfce;margin-top:20px;position:relative}
+  .sc-body b{color:#fff;font-weight:600}
+  #s0b-formula{position:absolute;left:100px;top:860px;font-family:var(--mono);font-size:25px;letter-spacing:-.015em;color:var(--dim)}
+  #s0b-formula b{color:#e7ebf3;font-weight:500}
+
+  /* ---------- S3 rulers title ---------- */
+  #s3r-title{position:absolute;left:96px;top:126px;font-size:63px;font-weight:620;letter-spacing:-.04em;line-height:1.04;color:#fff;white-space:nowrap}
+  #s3r-title em{display:block;font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.025em;color:#ffb36b;font-size:69px;margin-top:2px}
+
+  /* ---------- S4 superflip ---------- */
+  #s4-title{position:absolute;left:96px;top:164px;font-size:76px;font-weight:620;letter-spacing:-.04em;line-height:1.02;color:#fff}
+  #s4-title em{display:block;font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.025em;color:#ffb36b;font-size:82px;margin-top:2px}
+  #s4-credit{position:absolute;left:98px;top:386px;width:710px;font-size:24px;line-height:1.5;color:#c3cad8}
+  #s4-credit b{color:#fff;font-weight:600}
+  #s4-seq{position:absolute;left:96px;top:468px;display:grid;grid-template-columns:repeat(5,104px);gap:10px}
+  .tok{height:58px;border-radius:12px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:28px;color:#a4adbe;line-height:1}
+  #s4-counter{position:absolute;left:96px;top:748px;display:flex;align-items:baseline;gap:20px}
+  #s4-counter b{font-family:var(--mono);font-size:104px;font-weight:500;letter-spacing:-.06em;line-height:.9;color:#fff}
+  #s4-counter span{font-family:var(--mono);font-size:21px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);line-height:1.5}
+  .callout{position:absolute;left:1718px;width:190px;padding-left:20px;border-left:1px solid rgba(255,255,255,.22);opacity:0}
+  .callout::before{content:"";position:absolute;left:-4px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--c,var(--orange));box-shadow:0 0 16px var(--c,var(--orange))}
+  .callout span{display:block;font-family:var(--mono);font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:var(--c,var(--orange));line-height:1.3}
+  .callout b{display:block;font-family:var(--sans);font-size:25px;font-weight:600;letter-spacing:-.01em;color:#fff;line-height:1.3;margin-top:6px}
+  #s4-call1{top:448px}
+  #s4-call2{top:596px;--c:var(--cyan)}
+
+  /* ---------- S5 hardest ---------- */
+  #s5 .s-kicker{color:var(--cyan)}
+  #s5-title{position:absolute;left:96px;top:150px;font-size:84px;font-weight:620;letter-spacing:-.045em;line-height:1;color:#fff;white-space:nowrap}
+  #s5-title em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.025em;color:#8fe8ff}
+  #s5-credit{position:absolute;left:98px;top:284px;width:820px;font-size:31px;line-height:1.45;color:#d3d9e4}
+  #s5-credit b{color:#fff;font-weight:600}
+  #s5-body{position:absolute;left:98px;top:432px;width:790px;font-size:25px;line-height:1.55;color:#9aa4b6}
+  #s5-body b{color:#e9edf5;font-weight:600}
+  #s5-pills{position:absolute;left:98px;top:628px;display:flex;flex-wrap:wrap;gap:10px;width:820px}
+  .s5-pill{font-family:var(--mono);font-size:19px;padding:9px 15px;border-radius:10px;border:1px solid rgba(81,214,255,.28);background:rgba(81,214,255,.07);color:#b9ecff;line-height:1.3}
+  #s5-counter{position:absolute;left:98px;top:724px;font-family:var(--mono);font-size:23px;letter-spacing:.03em;color:var(--dim)}
+  #s5-counter b{font-size:36px;color:#fff;font-weight:500;letter-spacing:-.03em;margin-right:8px}
+
+  /* ---------- S6 fixed points ---------- */
+  #s6-title{position:absolute;left:96px;top:124px;font-size:64px;font-weight:620;letter-spacing:-.04em;line-height:1.05;color:#fff}
+  #s6-title em{font-family:var(--serif);font-style:italic;font-weight:400;color:#ffb36b;letter-spacing:-.02em;font-size:70px}
+  #s6-sub{position:absolute;left:98px;top:228px;width:1460px;font-size:25px;line-height:1.5;color:#a9b3c4}
+  #orbit-wall{position:absolute;left:96px;top:328px;display:grid;grid-template-columns:repeat(8,76px);gap:10px}
+  .otile{width:76px;height:76px;border-radius:10px;border:1px solid rgba(255,176,32,.25);background:radial-gradient(circle at 35% 25%,rgba(255,176,32,.3),rgba(255,122,26,.06) 65%,rgba(255,255,255,.018));display:flex;align-items:center;justify-content:center;color:#ffb44a}
+  .otile svg{width:58%;height:58%;filter:drop-shadow(0 0 6px rgba(255,140,40,.45))}
+  #s6-wall-caption{position:absolute;left:100px;top:856px;font-family:var(--mono);font-size:21px;letter-spacing:.05em;color:var(--dim);display:flex;align-items:baseline;gap:14px}
+  #s6-wall-caption b{font-family:var(--serif);font-style:italic;font-weight:400;color:#fff;font-size:38px;letter-spacing:-.02em}
+  #sym-metric{position:absolute;left:850px;top:318px;display:flex;gap:10px}
+  .sym-pill{font-family:var(--mono);font-size:18px;padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.15);color:#808a9e;background:rgba(255,255,255,.025);line-height:1.2}
+  .sym-pill.on{background:#f2f4f8;color:#0a0c12;border-color:#f2f4f8;font-weight:500}
+  #sym-rows{position:absolute;left:850px;top:370px;width:980px;display:flex;flex-direction:column;gap:8px}
+  .sym-row{display:flex;align-items:center;gap:16px;height:66px;padding:0 20px;border-radius:14px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.025)}
+  .sym-row .swatch{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c);flex:none}
+  .sym-row .sname{font-size:27px;font-weight:600;letter-spacing:-.015em;color:#fff;width:300px;flex:none}
+  .sym-row .ssub{font-size:19px;color:#7e889b;flex:1;min-width:0}
+  .sym-row .sdist{font-family:var(--mono);font-size:24px;color:#dfe5ef;text-align:right;white-space:nowrap;flex:none;width:190px}
+  .sym-row .sdist b{font-size:34px;font-weight:500;letter-spacing:-.04em;color:#fff;margin-right:5px}
+  #sym-rail{position:absolute;left:850px;top:698px;width:966px;height:92px}
+  .sym-line{position:absolute;left:0;right:0;top:34px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(81,214,255,.28),rgba(255,255,255,.15),rgba(255,122,26,.36))}
+  .sym-tick{position:absolute;top:29px;width:1px;height:12px;background:rgba(255,255,255,.16)}
+  .sym-tick span{position:absolute;top:19px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:17px;color:#6f788b}
+  .sym-dot{position:absolute;top:28px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px #07080d,0 0 16px var(--c)}
+  #s6-stats{position:absolute;left:850px;top:806px;width:980px;display:flex;flex-direction:column;gap:10px}
+  .s6-stat{font-size:22px;line-height:1.45;color:#9ca6b8}
+  .s6-stat b{font-family:var(--mono);font-size:23px;font-weight:500;color:#fff;letter-spacing:-.02em;margin-right:6px}
+
+  /* ---------- S7 timeline ---------- */
+  #s7-title{position:absolute;left:96px;top:112px;font-size:68px;font-weight:620;letter-spacing:-.04em;line-height:1;color:#fff}
+  #s7-title em{font-family:var(--serif);font-style:italic;font-weight:400;color:#ffb36b;letter-spacing:-.02em;font-size:74px}
+  #s7-sub{position:absolute;left:98px;top:204px;font-family:var(--mono);font-size:21px;letter-spacing:.02em;color:var(--dim)}
+  #s7-readout{position:absolute;left:820px;top:116px;width:360px;text-align:right}
+  #s7-readout .yr{font-family:var(--mono);font-size:21px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  #s7-readout .gap{display:flex;align-items:baseline;justify-content:flex-end;gap:14px;font-family:var(--mono);font-size:74px;font-weight:500;letter-spacing:-.055em;line-height:1.05;color:#fff;margin-top:6px}
+  #s7-readout .gap small{font-family:var(--mono);font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-weight:400;line-height:1.35;text-align:left;width:122px;flex:none}
+  #s7-readout .gap.zero{color:#7ce8a7}
+  #s7-readout .bounds{font-family:var(--mono);font-size:20px;color:var(--muted);margin-top:6px;letter-spacing:.01em}
+  #s7-readout .bounds b{font-weight:500}
+  #s7-readout .bounds .lo{color:#9ee8ff}
+  #s7-readout .bounds .hi{color:#ffc18a}
+  #s7-eqlabel{position:absolute;left:1282px;top:246px;font-family:var(--mono);font-size:18px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+  .eq-line{position:absolute;left:1282px;font-family:var(--mono);font-size:38px;font-weight:500;letter-spacing:-.03em;color:#e9edf5;line-height:1.2}
+  .eq-line b{font-weight:500;color:#ffb36b}
+  .eq-line.lo b{color:#8fe8ff}
+  .eq-line.q{color:#8e97a9}
+  #s7-eq1{top:290px}
+  #s7-eq2q{top:354px}
+  #s7-eq2{top:354px}
+  #s7-eqrule{position:absolute;left:1282px;top:430px;width:0;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(255,255,255,0))}
+  #s7-eq3{position:absolute;left:1280px;top:466px;font-family:var(--mono);font-size:40px;font-weight:500;letter-spacing:-.035em;color:#fff;white-space:nowrap}
+  #s7-eq3 b{color:#ffb36b;font-weight:500}
+  #s7-eq4{position:absolute;left:1282px;top:552px;font-family:var(--serif);font-style:italic;font-size:58px;letter-spacing:-.025em;color:#ffb36b;line-height:1.1;white-space:nowrap}
+  #s7-eq4 b{font-family:var(--sans);font-style:normal;font-weight:650;color:#7ce8a7;letter-spacing:-.04em;font-size:64px}
+  #s7-credit{position:absolute;left:1282px;top:676px;width:450px;font-family:var(--mono);font-size:17px;line-height:1.72;color:var(--dim)}
+  #s7-credit b{color:var(--muted);font-weight:400}
+
+  /* ---------- S8 proof ---------- */
+  #s8-title{position:absolute;left:96px;top:124px;font-size:61px;font-weight:620;letter-spacing:-.04em;line-height:1.04;color:#fff}
+  #s8-title em{font-family:var(--serif);font-style:italic;font-weight:400;color:#ffb36b;font-size:66px;letter-spacing:-.02em}
+  #s8-tag{position:absolute;left:1160px;top:136px;width:664px;text-align:right;font-family:var(--serif);font-style:italic;font-size:48px;letter-spacing:-.02em;color:#ffd0a0;line-height:1.1}
+  .s8-cards{position:absolute;left:96px;top:266px;width:1728px;display:grid;grid-template-columns:repeat(3,1fr);gap:27px}
+  .pcard{height:314px;padding:25px 26px 24px;border-radius:22px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.016));display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .pc-step{font-family:var(--mono);font-size:17px;letter-spacing:.15em;text-transform:uppercase;color:var(--orange);display:flex;align-items:center;gap:12px}
+  .pc-step::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,rgba(255,122,26,.4),transparent)}
+  .pcard h3{font-size:30px;font-weight:600;letter-spacing:-.02em;margin-top:12px;color:#fff;line-height:1.15}
+  .ptiles{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin-top:14px;height:28px;align-content:start}
+  .ptiles i{height:5px;border-radius:1.5px;background:rgba(255,255,255,.075)}
+  .ptiles i.on{background:var(--orange);box-shadow:0 0 7px rgba(255,122,26,.55)}
+  .ptiles.cool i.on{background:var(--cyan);box-shadow:0 0 7px rgba(81,214,255,.5)}
+  .pc-big{font-family:var(--mono);font-size:43px;font-weight:500;letter-spacing:-.05em;line-height:1.05;color:#fff;margin-top:auto}
+  .pc-big small{display:block;font-family:var(--sans);font-size:19px;font-weight:400;letter-spacing:0;color:#8c96a9;line-height:1.4;margin-top:5px}
+  .s8-lower{position:absolute;left:96px;top:608px;width:1728px;display:grid;grid-template-columns:1.06fr .94fr;gap:28px}
+  .panel{padding:24px 26px;border-radius:22px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));min-width:0;height:342px;display:flex;flex-direction:column}
+  .rate-panel h3{font-size:27px;font-weight:600;letter-spacing:-.02em;color:#fff}
+  .rate-line{display:grid;grid-template-columns:220px minmax(0,1fr) 230px;gap:16px;align-items:center;margin-top:18px}
+  .rate-line .rl{font-size:21px;color:#9da7b9;line-height:1.3}
+  .track{height:14px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden;position:relative}
+  .track i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,#4b7bff,#51d6ff)}
+  .rate-line .rv{display:flex;flex-direction:column;align-items:flex-end;line-height:1.12;font-family:var(--mono);color:#fff;white-space:nowrap;text-align:right}
+  .rate-line .rv b{font-size:23px;font-weight:500;letter-spacing:-.03em}
+  .rate-line .rv small{font-size:15px;color:var(--dim);font-weight:400;margin-top:3px}
+  .rate-caption{font-size:20px;line-height:1.5;color:#9aa4b6;margin-top:16px}
+  .rate-caption b{color:#fff;font-weight:600;font-family:var(--mono)}
+  .rate-sub{font-family:var(--mono);font-size:16px;color:var(--dim);margin-top:6px}
+  .source-panel{background:linear-gradient(180deg,rgba(81,214,255,.055),rgba(255,255,255,.014)),#0a0d15;font-family:var(--mono);height:342px}
+  .src-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .src-top b{font-family:var(--sans);font-size:26px;font-weight:600;letter-spacing:-.01em;color:#fff}
+  .src-top b span{font-family:var(--mono);font-weight:500;color:var(--cyan)}
+  .win{display:flex;gap:7px}
+  .win i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.16)}
+  .win i:nth-child(1){background:#ff6b5f}.win i:nth-child(2){background:#ffbd2e}.win i:nth-child(3){background:#28c840}
+  .src-cmd{font-size:20px;color:#fff;padding:10px 14px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);margin-bottom:8px}
+  .src-cmd span{color:var(--green)}
+  .src-cmd em{font-style:normal;color:var(--dim)}
+  .src-row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:17.5px;line-height:1.4}
+  .src-row span{color:var(--dim)}
+  .src-row b{color:#e7ecf5;font-weight:500;text-align:right;white-space:nowrap}
+
+  /* ---------- S10 field notes ---------- */
+  #s10-title{position:absolute;left:96px;top:126px;font-size:61px;font-weight:620;letter-spacing:-.04em;line-height:1.04;color:#fff}
+  #s10-title em{font-family:var(--serif);font-style:italic;font-weight:400;color:#ffb36b;font-size:66px;letter-spacing:-.02em}
+  .fn-cards{position:absolute;left:96px;top:300px;width:1728px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .fn-card{height:540px;padding:36px 34px 32px;border-radius:24px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.016));display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .fn-num{font-family:var(--serif);font-size:72px;line-height:1;letter-spacing:-.04em;color:#fff;white-space:nowrap}
+  .fn-card:nth-child(2) .fn-num{color:#ffc27a}
+  .fn-card:nth-child(3) .fn-num{color:#a9ecff}
+  .fn-card h4{font-size:31px;font-weight:600;letter-spacing:-.02em;margin-top:24px;color:#fff}
+  .fn-card p{font-size:24px;line-height:1.5;color:#aab4c5;margin-top:14px}
+  .fn-card p b{color:#fff;font-weight:600}
+  .fn-card code{display:block;font-family:var(--mono);font-size:22px;line-height:1.45;color:#e9edf5;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:14px 16px;margin-top:22px}
+  .fn-card .fn-foot{display:block;font-family:var(--mono);font-size:19px;line-height:1.5;color:var(--dim);margin-top:auto;padding-top:18px}
+
+  /* ---------- S11 final ---------- */
+  #s11 .s-kicker{top:112px}
+  #s11-l1{position:absolute;left:96px;top:196px;font-family:var(--serif);font-style:italic;font-size:94px;letter-spacing:-.03em;line-height:1;color:#f6f0e9}
+  #s11-l2{position:absolute;left:86px;top:300px;display:flex;align-items:baseline;font-family:var(--sans);font-weight:680;letter-spacing:-.075em;line-height:.86;color:#fff;white-space:nowrap}
+  #s11-l2 .twenty{font-size:332px;color:var(--orange);text-shadow:0 0 70px rgba(255,122,26,.28)}
+  #s11-l2 .period{font-size:246px;color:#fff;margin-left:-4px}
+  #s11-sub{position:absolute;left:98px;top:714px;font-family:var(--mono);font-size:29px;letter-spacing:-.01em;color:#b6c0d0}
+  #s11-coda{position:absolute;left:98px;top:774px;font-family:var(--serif);font-style:italic;font-size:34px;letter-spacing:-.015em;color:#ffd0a0}
+  #s11-src{position:absolute;left:98px;top:850px;font-family:var(--mono);font-size:21px;letter-spacing:.02em;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <canvas id="cube" width="900" height="900"></canvas>
+
+  <!-- 0 · the number -->
+  <div class="scene" id="s0">
+    <div id="s0-kick">Every reachable position of a Rubik's Cube</div>
+    <div id="s0-num"></div>
+    <div id="s0-rule"></div>
+    <div id="s0-q">How far from solved can one be?</div>
+    <div id="s0-dot"></div>
+  </div>
+
+  <!-- 0b · the scale -->
+  <div class="scene" id="s0b">
+    <div class="s-kicker">01 · The scale</div>
+    <div id="s0b-title">What does 43 quintillion <em>feel like?</em></div>
+    <div class="s0b-cards">
+      <article class="scale-card sand" id="scale1">
+        <svg class="sc-icon" viewBox="0 0 64 64" fill="none" stroke="#ffb020" stroke-width="1.5" aria-hidden="true"><path d="M32 7 56 20v24L32 57 8 44V20z"/><path d="M32 7v25m0 0L8 20m24 12 24-12M32 32v25"/><circle cx="48" cy="20" r="2.2" fill="#ffb020" stroke="none"/></svg>
+        <div class="sc-kicker">As grains of sand</div>
+        <div class="sc-num">3.5 km<small>on each side</small></div>
+        <p class="sc-body">Give every state one cubic millimetre and all 43.25 quintillion fill a cube <b>2.2 miles wide</b>. The 490 million hardest states would make a cube about <b>0.8 m</b> on a side.</p>
+      </article>
+      <article class="scale-card time" id="scale2">
+        <svg class="sc-icon" viewBox="0 0 64 64" fill="none" stroke="#51d6ff" stroke-width="1.5" aria-hidden="true"><circle cx="32" cy="32" r="23"/><path d="M32 18v15l9 6"/><path d="M32 4v5M32 55v5M4 32h5M55 32h5"/></svg>
+        <div class="sc-kicker">One second per state</div>
+        <div class="sc-num">1.37 trillion<small>years</small></div>
+        <p class="sc-body">Checking one state every second would take about <b>99 times the age of the universe</b>. And you'd only have looked at every cube once.</p>
+      </article>
+      <article class="scale-card bits" id="scale3">
+        <svg class="sc-icon" viewBox="0 0 64 64" fill="none" stroke="#6b8cff" stroke-width="1.5" aria-hidden="true"><rect x="10" y="14" width="44" height="36" rx="7"/><path d="M22 26h2m8 0h2m8 0h2M22 38h2m8 0h2m8 0h2"/><path d="M10 32h44" stroke-opacity=".35"/></svg>
+        <div class="sc-kicker">Information in one state</div>
+        <div class="sc-num">65.23<small>bits</small></div>
+        <p class="sc-body">Every arrangement can be named with <b>65 yes-or-no answers</b>: less than nine bytes per cube.</p>
+      </article>
+    </div>
+    <div id="s0b-formula">8! × 3⁷ × 12! × 2¹⁰ = <b>43,252,003,274,489,856,000</b> positions</div>
+  </div>
+
+  <!-- 3r · two rulers -->
+  <div class="scene" id="s3r">
+    <div class="s-kicker">Same cube · two ways to count</div>
+    <div id="s3r-title">Now count a 180° turn as <em>two moves.</em></div>
+  </div>
+
+  <!-- 4 · superflip -->
+  <div class="scene" id="s4">
+    <div class="s-kicker" id="s4-kick">Superflip · 20 moves · HTM</div>
+    <div id="s4-title">Corners solved.<em>Every edge flipped.</em></div>
+    <div id="s4-credit">The first position proven to require 20 moves — <b>Michael Reid, January 1995.</b></div>
+    <div id="s4-seq"></div>
+    <div id="s4-counter"><b id="s4-count">00</b><span>/ 20 moves<br>applied from solved</span></div>
+    <div class="callout" id="s4-call1"><span>Corners</span><b>8 / 8 solved</b></div>
+    <div class="callout" id="s4-call2"><span>Edges</span><b>12 / 12 flipped</b></div>
+  </div>
+
+  <!-- 5 · hardest cube -->
+  <div class="scene" id="s5">
+    <div class="s-kicker">The other outlier · 20 moves · HTM</div>
+    <div id="s5-title">The <em>“hardest”</em> cube.</div>
+    <div id="s5-credit">Of the first twelve million distance-20 positions found, this is the one cube20.org's 2010 programs took <b>longest to solve</b>.</div>
+    <div id="s5-body">It isn't farther than 20: every distance-20 position ties for the maximum. It was just slow for their search. Repeat its 20-move word six times and you get back to solved.</div>
+    <div id="s5-pills">
+      <span class="s5-pill">All 12 edges flipped</span>
+      <span class="s5-pill">Four diagonal corner swaps</span>
+      <span class="s5-pill">Order 6</span>
+    </div>
+    <div id="s5-counter"><b id="s5-moves">00</b>/ 20 moves applied</div>
+  </div>
+
+  <!-- 6 · four fixed points -->
+  <div class="scene" id="s6">
+    <div class="s-kicker">The fixed points · 48 symmetries</div>
+    <div id="s6-title">The four most symmetric <em>positions.</em></div>
+    <div id="s6-sub">Rotate or mirror any of these positions and the pieces land exactly where they started. All 48 symmetries leave them unchanged, yet their distances from solved range from 0 to 20.</div>
+    <div id="orbit-wall"></div>
+    <div id="s6-wall-caption"><b>48 → 1</b> symmetries applied · one position</div>
+    <div id="sym-metric">
+      <span class="sym-pill on" id="sym-pill-htm">HTM · half-turns</span>
+      <span class="sym-pill" id="sym-pill-qtm">QTM · quarter turns</span>
+    </div>
+    <div id="sym-rows"></div>
+    <div id="sym-rail"></div>
+    <div id="s6-stats">
+      <div class="s6-stat" id="s6-stat1"><b>164,604,041,664</b> symmetric positions are known exactly — about 1 in 263 million.</div>
+      <div class="s6-stat" id="s6-stat2"><b>1,091,994</b> of them need 20 half-turns. At QTM distance 24, <b>78,820</b> of the 94,372 known positions are symmetric.</div>
+    </div>
+  </div>
+
+  <!-- 7 · the long argument -->
+  <div class="scene" id="s7">
+    <div class="s-kicker">The long argument · 1981–2010</div>
+    <div id="s7-title">The gap <em>closes.</em></div>
+    <div id="s7-sub">Lower bound up. Upper bound down.</div>
+    <div id="s7-readout">
+      <div class="yr" id="s7-yr">July · 1981</div>
+      <div class="gap" id="s7-gap">34<small>moves apart</small></div>
+      <div class="bounds" id="s7-bounds"><span class="lo">lower 18</span> &nbsp;·&nbsp; <span class="hi">upper 52</span></div>
+    </div>
+    <div id="s7-eqlabel">Two bounds, one number</div>
+    <div class="eq-line" id="s7-eq1">superflip <b>≥ 20</b></div>
+    <div class="eq-line q" id="s7-eq2q">every cube <b>≤ ?</b></div>
+    <div class="eq-line lo" id="s7-eq2">every cube <b>≤ 20</b></div>
+    <div id="s7-eqrule"></div>
+    <div id="s7-eq3">20 <b>≤</b> God's number <b>≤</b> 20</div>
+    <div id="s7-eq4">God's number is <b>20.</b></div>
+    <div id="s7-credit"><b>Tomas Rokicki · Herbert Kociemba<br>Morley Davidson · John Dethridge</b><br>≈ 35 CPU-years · 55,882,296 cosets solved<br>2,217,093,120 cosets partitioned</div>
+  </div>
+
+  <!-- 8 · proof method -->
+  <div class="scene" id="s8">
+    <div class="s-kicker">The proof · method</div>
+    <div id="s8-title">How to check 43 quintillion <em>cubes.</em></div>
+    <div id="s8-tag">No position needs 21.</div>
+    <div class="s8-cards">
+      <article class="pcard" id="pc1">
+        <div class="pc-step">Step 01 · Partition</div>
+        <h3>Cut the cube into cosets</h3>
+        <div class="ptiles" id="pt1"></div>
+        <div class="pc-big">2,217,093,120<small>cosets, each with 19,508,428,800 positions</small></div>
+      </article>
+      <article class="pcard" id="pc2">
+        <div class="pc-step">Step 02 · Reduce</div>
+        <h3>Use symmetry and set cover</h3>
+        <div class="ptiles cool" id="pt2"></div>
+        <div class="pc-big">55,882,296<small>cosets left to solve — about 40× fewer</small></div>
+      </article>
+      <article class="pcard" id="pc3">
+        <div class="pc-step">Step 03 · Solve</div>
+        <h3>About 20 seconds per coset</h3>
+        <div class="ptiles" id="pt3"></div>
+        <div class="pc-big">≈ 35 CPU-years<small>55.9M cosets × ~20 s ≈ 1.1 billion seconds</small></div>
+      </article>
+    </div>
+    <div class="s8-lower">
+      <div class="panel rate-panel" id="rate-panel">
+        <h3>They didn't need optimal solutions</h3>
+        <div class="rate-line">
+          <span class="rl">Random positions</span>
+          <div class="track"><i id="rb1"></i></div>
+          <span class="rv"><b>3,900</b><small>pos / sec</small></span>
+        </div>
+        <div class="rate-line">
+          <span class="rl">Inside one coset of H</span>
+          <div class="track"><i id="rb2"></i></div>
+          <span class="rv"><b>1,000,000,000</b><small>pos / sec</small></span>
+        </div>
+        <div class="rate-caption">Finding any solution of 20 moves or fewer was about <b>10,800× faster</b> on a random position, and <b>500× faster</b> inside a coset.</div>
+        <div class="rate-sub">Optimal solutions, for comparison: 0.36 random positions per second; 2,000,000 per second inside a coset.</div>
+      </div>
+      <div class="panel source-panel" id="source-panel">
+        <div class="src-top">
+          <b>Inside <span>hcoset</span></b>
+          <span class="win" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <div class="src-cmd"><span>$</span> ./hcoset -F &nbsp;<em># quick proof of 20</em></div>
+        <div class="src-row" id="sr1"><span>one bit per coset position</span><b>2,438,553,600 bytes per bitmap</b></div>
+        <div class="src-row" id="sr2"><span>program memory with threads</span><b>~3.4 GB RAM</b></div>
+        <div class="src-row" id="sr3"><span>pruning table</span><b>~680 MB · ~10 min to build</b></div>
+        <div class="src-row" id="sr4"><span>search depth with -S 16</span><b>typically enough to prove ≤ 20</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10 · field notes -->
+  <div class="scene" id="s10">
+    <div class="s-kicker">Field notes · cube20.org</div>
+    <div id="s10-title">Three more things <em>from the archive.</em></div>
+    <div class="fn-cards">
+      <article class="fn-card" id="fn1">
+        <div class="fn-num">102,772,698</div>
+        <h4>The catalogue adds up</h4>
+        <p>By 25 July 2025, 102,772,698 distance-20 positions had been found. They come from 1,130,279 scrambles in three symmetry piles:</p>
+        <code>97,986,624 + 3,694,080 + 1,091,994</code>
+        <span class="fn-foot">That total is 102,772,698 — about one-fifth of the rough 490 million estimate.</span>
+      </article>
+      <article class="fn-card" id="fn2">
+        <div class="fn-num">3,620 lines</div>
+        <h4>The quarter-turn frontier is tiny</h4>
+        <p>Every known position at QTM distance 24 or more fits in one small file. It lists 3,617 representatives at 24, two at 25, and one at 26.</p>
+        <code>3,617 + 2 + 1 → 3,620</code>
+        <span class="fn-foot">With rotations and mirrors: 94,372 at 24, 36 at 25, and 3 at 26. The last three are one cube seen three ways.</span>
+      </article>
+      <article class="fn-card" id="fn3">
+        <div class="fn-num">3,168 messages</div>
+        <h4>The name came first</h4>
+        <p>CubeLovers ran from July 1980 to January 2000 and kept 3,168 messages. “God's number of moves” appears in December 1980.</p>
+        <code>In 1984, a rumor guessed 26.</code>
+        <span class="fn-foot">That turned out to be the quarter-turn answer, thirty years early.</span>
+      </article>
+    </div>
+  </div>
+
+  <!-- 11 · the answer -->
+  <div class="scene" id="s11">
+    <div class="s-kicker">The answer · half-turn metric</div>
+    <div id="s11-l1">God's number is</div>
+    <div id="s11-l2"><span class="twenty">20</span><span class="period">.</span></div>
+    <div id="s11-sub">Typical cube: 18 moves &nbsp;·&nbsp; Farthest: 20 moves</div>
+    <div id="s11-coda">The cube is twenty moves deep. The Clock is twelve.</div>
+    <div id="s11-src">Data &amp; proof: cube20.org</div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const W = 1920, H = 1080, FPS = 30;
+
+/* Scene start times (seconds). Each scene knows its own local time. */
+const T = {
+  s0: 0, s0b: 4.3, s1: 13.0, s2: 24.0, s3r: 35.0, s4: 48.5, s5: 59.5,
+  s6: 65.5, s7: 77.5, s8: 88.5, s9: 101.5, s9b: 110.5, s10: 118.5, s11: 129.5,
+  end: 136.5
+};
+const DURATION = T.end;
+const MONO = '"IBM Plex Mono", monospace';
+const SANS = '"Space Grotesk", "IBM Plex Sans", sans-serif';
+const SERIF = 'Georgia, "Liberation Serif", serif';
+
+/* ---------------- small maths ---------------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeInOutCubic = t => { t = clamp(t); return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; };
+const fmtInt = n => Math.round(n).toLocaleString("en-US");
+const el = id => document.getElementById(id);
+function setScene(id, op){
+  const e = el(id);
+  e.style.visibility = op > 0.001 ? "visible" : "hidden";
+  e.style.opacity = clamp(op).toFixed(4);
+  return e;
+}
+function reveal(e, p, dy = 22, dx = 0){
+  p = clamp(p);
+  e.style.opacity = p.toFixed(3);
+  e.style.transform = `translate(${((1 - p) * dx).toFixed(1)}px,${((1 - p) * dy).toFixed(1)}px)`;
+}
+function roundRect(c, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+}
+
+/* ---------------- data ---------------- */
+const HTM = [
+  "1", "18", "243", "3240", "43239", "574908", "7618438", "100803036",
+  "1332343288", "17596479795", "232248063316", "3063288809012", "40374425656248",
+  "531653418284628", "6989320578825358", "91365146187124313",
+  "1100000000000000000", "12000000000000000000", "29000000000000000000",
+  "1500000000000000000", "490000000"
+].map(Number);
+const QTM = [
+  "1", "12", "114", "1068", "10011", "93840", "878880", "8221632", "76843595",
+  "717789576", "6701836858", "62549615248", "583570100997", "5442351625028",
+  "50729620202582", "472495678811004", "4393570406220123", "40648181519827392",
+  "368071526203620348", "3000000000000000000", "14000000000000000000",
+  "19000000000000000000", "7000000000000000000", "24000000000000000",
+  "150000", "36", "3"
+].map(Number);
+const CLOCK = [
+  "1", "330", "51651", "4947912", "317141342", "14054473232", "428862722294",
+  "8621633953202", "101600180118726", "528107928328516", "613251601892918",
+  "31893880879492", "39248"
+].map(Number);
+const CLOCK_TOTAL = 1283918464548864;
+const QTM_SAMPLE_SPEC_1 = [0,0,0,1,6,3,6,0,6,2,0,6,0,8];
+const QTM_SAMPLE_SPEC_2 = [1,10,7,3,7,3,1,10,7,10,3,7,3,10];
+
+const TL_EVENTS = [
+  { year: 1981.54, label: "July · 1981", lower: 18, upper: 52 },
+  { year: 1990.92, label: "December · 1990", lower: 18, upper: 42 },
+  { year: 1992.37, label: "May · 1992", lower: 18, upper: 39 },
+  { year: 1992.41, label: "May · 1992", lower: 18, upper: 37 },
+  { year: 1995.04, label: "January · 1995", lower: 18, upper: 29 },
+  { year: 1995.07, label: "January · 1995", lower: 20, upper: 29 },
+  { year: 2005.92, label: "December · 2005", lower: 20, upper: 28 },
+  { year: 2006.29, label: "April · 2006", lower: 20, upper: 27 },
+  { year: 2007.37, label: "May · 2007", lower: 20, upper: 26 },
+  { year: 2008.20, label: "March · 2008", lower: 20, upper: 25 },
+  { year: 2008.29, label: "April · 2008", lower: 20, upper: 23 },
+  { year: 2008.58, label: "August · 2008", lower: 20, upper: 22 },
+  { year: 2010.50, label: "July · 2010", lower: 20, upper: 20 }
+];
+
+/* ---------------- 3D cube engine + WebGL ---------------- */
+const BASE_MOVES = { R: [0, 1, -90], L: [0, -1, 90], U: [1, 1, -90], D: [1, -1, 90], F: [2, 1, -90], B: [2, -1, 90] };
+const I3 = () => [[1,0,0],[0,1,0],[0,0,1]];
+const m3mul = (A, B) => A.map((r, i) => [0,1,2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j]));
+const m3vec = (A, v) => A.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2]);
+function m3rot(axis, deg){
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  if (axis === 0) return [[1,0,0],[0,c,-s],[0,s,c]];
+  if (axis === 1) return [[c,0,s],[0,1,0],[-s,0,c]];
+  return [[c,-s,0],[s,c,0],[0,0,1]];
+}
+const smoothStep = t => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
+function parseAlg(text){
+  return text.trim().split(/\s+/).map(label => {
+    const b = BASE_MOVES[label[0]];
+    let angle = b[2];
+    if (label.includes("'")) angle = -angle;
+    if (label.includes("2")) angle *= 2;
+    return { label, axis: b[0], layer: b[1], angle };
+  });
+}
+function solvedCubies(){
+  const cs = [];
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++){
+    if (!x && !y && !z) continue;
+    cs.push({ home: [x,y,z], pos: [x,y,z], rot: I3(), cols: [
+      x === 1 ? 0 : null, x === -1 ? 1 : null, y === 1 ? 2 : null, y === -1 ? 3 : null, z === 1 ? 4 : null, z === -1 ? 5 : null
+    ]});
+  }
+  return cs;
+}
+function applyMove(cs, m, angle, round){
+  const R = m3rot(m.axis, angle);
+  for (const c of cs){
+    if (Math.abs(c.pos[m.axis] - m.layer) < 1e-6){
+      let np = m3vec(R, c.pos), nr = m3mul(R, c.rot);
+      if (round){ np = np.map(v => Math.round(v)); nr = nr.map(row => row.map(v => Math.round(v))); }
+      c.pos = np; c.rot = nr;
+    }
+  }
+}
+function cubeStateAt(moves, progress){
+  const cs = solvedCubies();
+  const whole = Math.min(moves.length, Math.floor(progress + 1e-7));
+  for (let i = 0; i < whole; i++) applyMove(cs, moves[i], moves[i].angle, true);
+  if (whole < moves.length){
+    const frac = clamp(progress - whole);
+    if (frac > 1e-4) applyMove(cs, moves[whole], moves[whole].angle * smoothStep(frac), false);
+  }
+  return cs;
+}
+const CUBE_COLORS = [[0.91,0.10,0.14],[1.00,0.44,0.03],[0.975,0.975,0.965],[1.00,0.83,0.04],[0.05,0.66,0.24],[0.06,0.34,0.84]];
+const GL_VS = `attribute vec3 aPos; attribute vec3 aNormal; attribute vec2 aUV;
+uniform mat4 uModel; uniform mat4 uVP; uniform mat3 uNormal;
+varying vec3 vN; varying vec2 vUV;
+void main(){ vN=uNormal*aNormal; vUV=aUV; gl_Position=uVP*uModel*vec4(aPos,1.0); }`;
+const GL_FS = `precision highp float;
+varying vec3 vN; varying vec2 vUV; uniform vec3 uColor; uniform float uSticker;
+void main(){
+  vec3 N=normalize(vN);
+  vec3 L=normalize(vec3(-0.40,0.76,0.62));
+  vec3 L2=normalize(vec3(0.66,0.24,0.54));
+  vec3 V=vec3(0.0,0.0,1.0);
+  float d1=max(dot(N,L),0.0);
+  float d2=max(dot(N,L2),0.0);
+  float sp=pow(max(dot(N,normalize(L+V)),0.0),46.0);
+  vec3 col=vec3(0.070,0.076,0.088)*(0.55+0.95*d1+0.32*d2)+vec3(0.24*sp);
+  if(uSticker>0.5){
+    vec2 q=abs(vUV-0.5)-vec2(0.33);
+    float sd=length(max(q,0.0))+min(max(q.x,q.y),0.0)-0.055;
+    float inside=1.0-smoothstep(-0.008,0.008,sd);
+    float rim=1.0-smoothstep(-0.008,0.008,sd-0.022);
+    col=mix(col,vec3(0.018,0.021,0.026),rim);
+    vec3 sticker=uColor*(0.87+0.18*d1+0.05*d2)+vec3(0.10*sp);
+    col=mix(col,sticker,inside);
+  }
+  float edge=min(min(vUV.x,1.0-vUV.x),min(vUV.y,1.0-vUV.y));
+  float bevel=1.0-smoothstep(0.0,0.038,edge);
+  col+=vec3(0.20,0.21,0.225)*bevel*(0.42+0.58*d1);
+  gl_FragColor=vec4(col,1.0);
+}`;
+const GL_PLASTIC = [0.93, 0.94, 0.95];
+function createFilmGL(canvas){
+  const gl = canvas.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  if (!gl) return null;
+  const compile = (type, src) => {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "shader");
+    return s;
+  };
+  let prog, loc = {}, vbo, ibo;
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, GL_VS));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, GL_FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
+    for (const n of ["aPos","aNormal","aUV"]) loc[n] = gl.getAttribLocation(prog, n);
+    for (const n of ["uModel","uVP","uNormal","uColor","uSticker"]) loc[n] = gl.getUniformLocation(prog, n);
+    const F = [
+      [[1,0,0],[0,0,-1],[0,1,0]], [[-1,0,0],[0,0,1],[0,1,0]],
+      [[0,1,0],[1,0,0],[0,0,-1]], [[0,-1,0],[1,0,0],[0,0,1]],
+      [[0,0,1],[1,0,0],[0,1,0]], [[0,0,-1],[-1,0,0],[0,1,0]]
+    ];
+    const verts = [], inds = []; let base = 0;
+    for (const [n, r, u] of F){
+      for (const [cu, cv] of [[0,0],[1,0],[1,1],[0,1]]){
+        const a = cu - .5, b = cv - .5;
+        verts.push(n[0]*.5 + r[0]*a + u[0]*b, n[1]*.5 + r[1]*a + u[1]*b, n[2]*.5 + r[2]*a + u[2]*b, n[0], n[1], n[2], cu, cv);
+      }
+      inds.push(base, base+1, base+2, base, base+2, base+3); base += 4;
+    }
+    vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(inds), gl.STATIC_DRAW);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  } catch (e){ return null; }
+
+  const dot = (a,b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const norm = a => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; };
+  function m4mul(a,b){
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  }
+  function perspective(fovy, aspect, near, far){
+    const f = 1 / Math.tan(fovy/2);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
+  }
+  function lookAt(eye, center, up){
+    const z = norm([eye[0]-center[0], eye[1]-center[1], eye[2]-center[2]]);
+    const x = norm(cross(up, z)), y = cross(z, x);
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
+  }
+  return function draw(cs, yaw, elev, zoom = 1){
+    const w = canvas.width, h = canvas.height, aspect = w / h;
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+    const P = perspective(31 * Math.PI / 180, aspect, .1, 40);
+    const rad = 7.15 * zoom * Math.max(1.15, 1.46 / aspect);
+    const eye = [Math.sin(yaw)*Math.cos(elev)*rad, Math.sin(elev)*rad, Math.cos(yaw)*Math.cos(elev)*rad];
+    const view = lookAt(eye, [0,0,0], [0,1,0]);
+    gl.uniformMatrix4fv(loc.uVP, false, m4mul(P, view));
+    const V3 = [[view[0],view[4],view[8]],[view[1],view[5],view[9]],[view[2],view[6],view[10]]];
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    const stride = 32;
+    gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(loc.aNormal); gl.vertexAttribPointer(loc.aNormal, 3, gl.FLOAT, false, stride, 12);
+    gl.enableVertexAttribArray(loc.aUV); gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, stride, 24);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+    const S = 0.992;
+    for (const c of cs){
+      const N = m3mul(V3, c.rot);
+      gl.uniformMatrix3fv(loc.uNormal, false, new Float32Array([N[0][0],N[1][0],N[2][0], N[0][1],N[1][1],N[2][1], N[0][2],N[1][2],N[2][2]]));
+      gl.uniformMatrix4fv(loc.uModel, false, new Float32Array([
+        c.rot[0][0]*S,c.rot[1][0]*S,c.rot[2][0]*S,0,
+        c.rot[0][1]*S,c.rot[1][1]*S,c.rot[2][1]*S,0,
+        c.rot[0][2]*S,c.rot[1][2]*S,c.rot[2][2]*S,0,
+        c.pos[0],c.pos[1],c.pos[2],1
+      ]));
+      for (let f = 0; f < 6; f++){
+        const col = c.cols[f] == null ? null : CUBE_COLORS[c.cols[f]];
+        gl.uniform3fv(loc.uColor, col || GL_PLASTIC);
+        gl.uniform1f(loc.uSticker, col ? 1 : 0);
+        gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, f * 12);
+      }
+    }
+  };
+}
+const SF_ALG = "R L U2 F U' D F2 R2 B2 L U2 F' B' U R2 D F2 U R2 U";
+const HARD_ALG = "F U' F2 D' B U R' F' L D' R' U' L U B' D2 R' F U2 D2";
+const SF_MOVES = parseAlg(SF_ALG);
+const HARD_MOVES = parseAlg(HARD_ALG);
+const cubeCanvas = el("cube");
+const drawCubeGL = createFilmGL(cubeCanvas);
+if (!drawCubeGL) throw new Error("WebGL is required to render the film cube");
+const sfFinalState = cubeStateAt(SF_MOVES, 20);
+const hardFinalState = cubeStateAt(HARD_MOVES, 20);
+
+/* ---------------- precompute the 32-way Clock fold ---------------- */
+function hslToRgb(h, s, l){
+  h = ((h % 360) + 360) % 360 / 360;
+  const q = l < .5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const conv = t => {
+    if (t < 0) t += 1; if (t > 1) t -= 1;
+    if (t < 1/6) return p + (q - p) * 6 * t;
+    if (t < 1/2) return q;
+    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+    return p;
+  };
+  return [Math.round(conv(h + 1/3) * 255), Math.round(conv(h) * 255), Math.round(conv(h - 1/3) * 255)];
+}
+function decodeFold(idx){
+  const v = [0, 0, 0, 0, 0]; let x = idx;
+  for (let i = 4; i >= 0; i--){ v[i] = x % 12; x = Math.floor(x / 12); }
+  return v;
+}
+const FOLD = (() => {
+  const N = 248832, FW = 576, FH = 432;
+  const units = [1, 5, 7, 11];
+  const perms = [];
+  for (let refl = 0; refl < 2; refl++) for (let rot = 0; rot < 4; rot++){
+    const perm = [];
+    for (let i = 0; i < 4; i++){
+      let src = refl ? (-i + 4) % 4 : i;
+      src = (src + rot) % 4;
+      perm.push(src);
+    }
+    perms.push(perm);
+  }
+  const repOf = new Int32Array(N).fill(-1);
+  const orbitRep = [], orbitSize = [], orbitMembers = [];
+  const digits = new Int32Array(5);
+  for (let idx = 0; idx < N; idx++){
+    if (repOf[idx] >= 0) continue;
+    let x = idx;
+    for (let i = 4; i >= 0; i--){ digits[i] = x % 12; x = Math.floor(x / 12); }
+    const members = new Set();
+    for (const u of units) for (const p of perms){
+      const v0 = (digits[0] * u) % 12;
+      const v1 = (digits[1 + p[0]] * u) % 12;
+      const v2 = (digits[1 + p[1]] * u) % 12;
+      const v3 = (digits[1 + p[2]] * u) % 12;
+      const v4 = (digits[1 + p[3]] * u) % 12;
+      members.add(((((v0 * 12 + v1) * 12 + v2) * 12 + v3) * 12) + v4);
+    }
+    const id = orbitRep.length;
+    const arr = Array.from(members);
+    for (const m of arr) repOf[m] = id;
+    orbitRep.push(arr[(id * 7 + Math.floor(arr.length / 2)) % arr.length]);
+    orbitSize.push(arr.length);
+    orbitMembers.push(arr);
+  }
+  const palette = [[81,214,255],[255,138,61],[255,210,63],[139,125,255],[52,214,176],[255,90,106],[255,176,32],[107,140,255]];
+  const orbitColor = new Array(orbitRep.length);
+  for (let id = 0; id < orbitRep.length; id++){
+    const base = palette[(id * 7 + Math.floor(id / 13)) % palette.length];
+    const f = 0.72 + (((id * 2654435761) >>> 0) % 100 / 100) * 0.36;
+    orbitColor[id] = base.map(v => clamp(Math.round(v * f + 6), 0, 255));
+  }
+  const allC = document.createElement("canvas"), repC = document.createElement("canvas");
+  allC.width = FW; allC.height = FH; repC.width = FW; repC.height = FH;
+  const actx = allC.getContext("2d"), rctx = repC.getContext("2d");
+  const allImg = actx.createImageData(FW, FH), repImg = rctx.createImageData(FW, FH);
+  for (let idx = 0; idx < N; idx++){
+    const o = idx * 4, c = orbitColor[repOf[idx]];
+    const k = 0.30 + (((idx * 37) % 17) / 17) * 0.16;
+    allImg.data[o] = clamp(Math.round(c[0] * k + 7), 0, 255);
+    allImg.data[o + 1] = clamp(Math.round(c[1] * k + 7), 0, 255);
+    allImg.data[o + 2] = clamp(Math.round(c[2] * k + 7), 0, 255);
+    allImg.data[o + 3] = 255;
+  }
+  for (let id = 0; id < orbitRep.length; id++){
+    const idx = orbitRep[id], o = idx * 4, c = orbitColor[id];
+    repImg.data[o] = c[0]; repImg.data[o + 1] = c[1]; repImg.data[o + 2] = c[2]; repImg.data[o + 3] = 255;
+  }
+  actx.putImageData(allImg, 0, 0);
+  rctx.putImageData(repImg, 0, 0);
+  let sampleId = 0;
+  for (let id = 0; id < orbitSize.length; id++) if (orbitSize[id] === 32){ sampleId = id; break; }
+  const sampleMembers = orbitMembers[sampleId];
+  const sampleIdx = sampleMembers[0];
+  return {
+    N, FW, FH, orbitCount: orbitRep.length, maxOrbit: Math.max(...orbitSize), repOf, orbitRep, orbitSize, orbitMembers,
+    allCanvas: allC, foldedCanvas: repC, sampleIdx, sampleMembers, sampleValues: decodeFold(sampleIdx)
+  };
+})();
+
+/* ---------------- DOM preparation ---------------- */
+const groups = ["43","252","003","274","489","856","000"];
+el("s0-num").innerHTML = groups.map((g, i) => `<span class="grp">${g}</span>` + (i < groups.length - 1 ? `<span class="comma">,</span>` : "")).join("");
+
+const s4seq = el("s4-seq");
+s4seq.innerHTML = SF_MOVES.map(m => `<span class="tok">${m.label}</span>`).join("");
+const s4Tokens = Array.from(s4seq.children);
+
+const cubeGlyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7 19.5 7v10L12 21.3 4.5 17V7z"/><path d="M12 2.7V12m0 0 7.5-5M12 12l-7.5-5M12 12v9.3" stroke-width="1.1"/><circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none"/></svg>';
+el("orbit-wall").innerHTML = cubeGlyph.repeat(48).replace(/<svg/g, '<span class="otile"><svg').replace(/<\/svg>/g, '</svg></span>');
+
+const SYM_ITEMS = [
+  { name: "Solved", sub: "The starting point", htm: 0, qtm: 0, color: "#b8c0d0" },
+  { name: "Pons Asinorum", sub: "Every face turned twice", htm: 6, qtm: 12, color: "#ffd23f" },
+  { name: "Pons ∘ Superflip", sub: "The two patterns combined", htm: 19, qtm: 20, color: "#ff9a3d" },
+  { name: "Superflip", sub: "Every edge home, and flipped", htm: 20, qtm: 24, color: "#ff5a6a" }
+];
+el("sym-rows").innerHTML = SYM_ITEMS.map(it => `<div class="sym-row" style="--c:${it.color}"><span class="swatch"></span><span class="sname">${it.name}</span><span class="ssub">${it.sub}</span><span class="sdist"><b>${it.htm}</b>HTM</span></div>`).join("");
+const symRowEls = Array.from(document.querySelectorAll("#sym-rows .sym-row"));
+const symDistEls = Array.from(document.querySelectorAll("#sym-rows .sdist"));
+const symTicksHtml = [0,4,8,12,16,20,24].map(v => `<div class="sym-tick" style="left:${v / 24 * 100}%"><span>${v}</span></div>`).join("");
+const symDotsHtml = SYM_ITEMS.map((it, i) => `<div class="sym-dot" data-i="${i}" style="--c:${it.color};left:${it.htm / 24 * 100}%"></div>`).join("");
+el("sym-rail").innerHTML = `<div class="sym-line"></div>${symTicksHtml}${symDotsHtml}`;
+const symDotEls = Array.from(document.querySelectorAll("#sym-rail .sym-dot"));
+const symLineEl = document.querySelector("#sym-rail .sym-line");
+const symTickEls = Array.from(document.querySelectorAll("#sym-rail .sym-tick"));
+
+function fillTiles(id, lit){
+  let s = "";
+  for (let i = 0; i < 90; i++) s += `<i${lit.has(i) ? ' class="on"' : ""}></i>`;
+  el(id).innerHTML = s;
+}
+fillTiles("pt1", new Set([17, 58, 73]));
+fillTiles("pt2", new Set([22, 67]));
+fillTiles("pt3", new Set([9, 10, 11, 12, 40, 41, 42, 60, 74]));
+
+/* ---------------- background ---------------- */
+const bg = el("bg"), ctx = bg.getContext("2d");
+function drawBackground(t){
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#07080d";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(255,255,255,.026)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 72){ ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 72){ ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+  const g1 = ctx.createRadialGradient(W * .82, H * .12, 20, W * .82, H * .12, 900);
+  g1.addColorStop(0, "rgba(255,122,26,.10)"); g1.addColorStop(1, "rgba(255,122,26,0)");
+  ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+  const g2 = ctx.createRadialGradient(W * .08, H * .85, 20, W * .08, H * .85, 820);
+  g2.addColorStop(0, "rgba(75,123,255,.07)"); g2.addColorStop(1, "rgba(75,123,255,0)");
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  const pose = getCubePose(t);
+  if (pose.opacity > .01){
+    const cx = pose.left + pose.size / 2, cy = pose.top + pose.size / 2, r = pose.size * .6;
+    const g3 = ctx.createRadialGradient(cx, cy, r * .06, cx, cy, r);
+    g3.addColorStop(0, `rgba(255,136,48,${.26 * pose.opacity})`);
+    g3.addColorStop(.5, `rgba(86,104,255,${.10 * pose.opacity})`);
+    g3.addColorStop(1, "rgba(7,8,13,0)");
+    ctx.fillStyle = g3; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  const vg = ctx.createRadialGradient(W/2, H/2, H*.35, W/2, H/2, H*1.05);
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.42)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+/* ---------------- S0 · the number ---------------- */
+function drawS0(t){
+  if (t > T.s0b + .02){ setScene("s0", 0); return; }
+  const scene = setScene("s0", smooth(seg(t, 0, .35)) * (1 - smooth(seg(t, 3.95, T.s0b))));
+  if (t >= T.s0b) return;
+  const kids = Array.from(el("s0-num").children);
+  let gi = 0;
+  for (const g of kids){
+    if (g.classList.contains("comma")){
+      const p = smooth(seg(t, .95 + gi * .075, 1.25 + gi * .075));
+      g.style.opacity = (p * .9).toFixed(3);
+    } else {
+      const p = easeOutCubic(seg(t, .32 + gi * .22, .82 + gi * .22));
+      g.style.opacity = p.toFixed(3);
+      g.style.transform = `translateY(${((1 - p) * 26).toFixed(1)}px)`;
+      gi++;
+    }
+  }
+  el("s0-kick").style.opacity = smooth(seg(t, .05, .5)).toFixed(3);
+  el("s0-rule").style.width = (easeOutCubic(seg(t, 1.55, 2.25)) * 1080).toFixed(1) + "px";
+  const qp = easeOutCubic(seg(t, 2.1, 2.95));
+  const q = el("s0-q"); q.style.opacity = qp.toFixed(3); q.style.transform = `translateY(${((1 - qp) * 20).toFixed(1)}px)`;
+  const dp = easeOutCubic(seg(t, 2.5, 3.1));
+  const dot = el("s0-dot"); dot.style.opacity = dp.toFixed(3); dot.style.transform = `translate(${((1 - dp) * -30).toFixed(1)}px,0) scale(${(.4 + dp * .6).toFixed(3)})`;
+}
+
+/* ---------------- S0b · the scale ---------------- */
+function drawS0b(t){
+  if (t < T.s0b || t > T.s1 + .02){ setScene("s0b", 0); return; }
+  const lt = t - T.s0b;
+  const op = smooth(seg(lt, .02, .35)) * (1 - smooth(seg(lt, 8.08, 8.68)));
+  setScene("s0b", op);
+  const titleP = easeOutCubic(seg(lt, .08, .55));
+  reveal(el("s0b-title"), titleP, 22);
+  const starts = [.55, 2.1, 3.65];
+  [el("scale1"), el("scale2"), el("scale3")].forEach((e, i) => {
+    const p = easeOutCubic(seg(lt, starts[i], starts[i] + .6));
+    e.style.opacity = p.toFixed(3);
+    e.style.transform = `translateY(${((1 - p) * 36).toFixed(1)}px)`;
+  });
+  reveal(el("s0b-formula"), easeOutCubic(seg(lt, 5.35, 5.85)), 16);
+}
+
+/* ---------------- S1 / S2 · the mountain and the cliff ---------------- */
+function drawChartBars(c, t){
+  const baseY = 900, maxH = 620, xLeft = 120, xRight = 1820;
+  const slot = (xRight - xLeft) / 21, barW = Math.min(56, slot * .64);
+  const cx = d => xLeft + (d + .5) * slot;
+  const barH = d => Math.max(7, maxH * Math.log10(Math.max(1, HTM[d])) / 20);
+  c.save();
+  c.font = `20px ${MONO}`; c.textAlign = "right"; c.textBaseline = "middle";
+  for (const [v, lab] of [[1, "10⁰"], [1e6, "10⁶"], [1e12, "10¹²"], [1e18, "10¹⁸"]]){
+    const y = baseY - maxH * Math.log10(v) / 20;
+    c.strokeStyle = v === 1 ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.075)"; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(xLeft, y + .5); c.lineTo(xRight, y + .5); c.stroke();
+    c.fillStyle = "#697286"; c.fillText(lab, 100, y);
+  }
+  c.restore();
+  for (let d = 0; d <= 20; d++){
+    let p = 0;
+    if (d <= 18) p = easeOutCubic(seg(t, T.s1 + .35 + d * .27, T.s1 + .35 + d * .27 + .62));
+    else if (d === 19) p = easeOutCubic(seg(t, T.s2 + .18, T.s2 + .98));
+    else p = easeOutCubic(seg(t, T.s2 + .46, T.s2 + 1.26));
+    if (p <= 0) continue;
+    const x = cx(d) - barW / 2, h = Math.max(5, barH(d) * p), y = baseY - h;
+    c.save();
+    if (d <= 15){
+      const g = c.createLinearGradient(0, y, 0, baseY);
+      g.addColorStop(0, "#ffbd3e"); g.addColorStop(.55, "#ff8a29"); g.addColorStop(1, "#e95c10");
+      c.fillStyle = g; roundRect(c, x, y, barW, h, Math.min(7, barW * .18)); c.fill();
+      c.fillStyle = "rgba(255,255,255,.32)"; c.fillRect(x + 3, y + 1, barW - 6, 1.6);
+    } else {
+      c.fillStyle = "rgba(255,122,26,.13)"; roundRect(c, x, y, barW, h, 7); c.fill();
+      c.save(); roundRect(c, x, y, barW, h, 7); c.clip();
+      c.strokeStyle = "rgba(255,138,46,.55)"; c.lineWidth = 2;
+      for (let k = -h; k < barW + h; k += 10){ c.beginPath(); c.moveTo(x + k, baseY); c.lineTo(x + k + h, y); c.stroke(); }
+      c.restore();
+      c.strokeStyle = "#ff8a3d"; c.lineWidth = 2.4; roundRect(c, x + 1, y + 1, barW - 2, h - 1, 6); c.stroke();
+    }
+    c.restore();
+  }
+  c.save();
+  c.textAlign = "center"; c.textBaseline = "top";
+  for (let d = 0; d <= 20; d++){
+    const isKey = d === 18 || d === 20;
+    c.font = `${isKey ? "500 " : ""}20px ${MONO}`; c.fillStyle = isKey ? "#fff" : "#7c8598";
+    c.fillText(String(d), cx(d), baseY + 20);
+  }
+  c.restore();
+  const p18 = smooth(seg(t, T.s1 + 5.75, T.s1 + 6.2)) * (1 - smooth(seg(t, T.s2 - .3, T.s2 + .05)));
+  if (p18 > .001){
+    c.save(); c.globalAlpha = p18;
+    const x = cx(18), y = baseY - barH(18) - 44;
+    c.font = `500 24px ${MONO}`; const txt = "≈ 29 quintillion"; const w = c.measureText(txt).width + 32;
+    c.fillStyle = "rgba(10,12,19,.9)"; c.strokeStyle = "rgba(255,170,80,.45)"; c.lineWidth = 1.5;
+    roundRect(c, x - w/2, y - 23, w, 42, 11); c.fill(); c.stroke();
+    c.fillStyle = "#ffd9ae"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, x, y - 1);
+    c.restore();
+  }
+  const p20 = smooth(seg(t, T.s2 + 1.0, T.s2 + 1.35)) * (1 - smooth(seg(t, T.s2 + 3.95, T.s2 + 4.2)));
+  if (p20 > .001){
+    c.save(); c.globalAlpha = p20;
+    const x = cx(20) - 6, y = baseY - barH(20) - 44;
+    c.font = `500 23px ${MONO}`; const txt = "≈ 490 million"; const w = c.measureText(txt).width + 28;
+    c.fillStyle = "rgba(10,12,19,.9)"; c.strokeStyle = "rgba(255,170,80,.45)"; c.lineWidth = 1.5;
+    roundRect(c, x - w, y - 23, w, 42, 11); c.fill(); c.stroke();
+    c.fillStyle = "#ffd9ae"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, x - w/2, y - 1);
+    c.restore();
+  }
+}
+function drawMainChart(t){
+  if (t < T.s1 || t > T.s2 + 11.02) return;
+  const alpha = smooth(seg(t, T.s1, T.s1 + .35)) * (1 - smooth(seg(t, T.s2 + 10.55, T.s2 + 11.0)));
+  const chartDim = smooth(seg(t, T.s2 + 4.25, T.s2 + 4.65));
+  const chartAlpha = alpha * (1 - chartDim * .74);
+  const scaleX = 1 - chartDim * .015, scaleY = 1 - chartDim * .015;
+  ctx.save();
+  ctx.globalAlpha = chartAlpha;
+  ctx.translate(W / 2, H / 2); ctx.scale(scaleX, scaleY); ctx.translate(-W / 2, -H / 2);
+  drawChartBars(ctx, t);
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = alpha * (1 - smooth(seg(t, T.s2 + 4.15, T.s2 + 4.5)));
+  // header
+  ctx.fillStyle = "#ff7a1a"; ctx.fillRect(96, 86, 38, 2);
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.font = `21px ${MONO}`; ctx.fillStyle = "#ff7a1a";
+  ctx.fillText("DISTANCE FROM SOLVED", 150, 87);
+  ctx.font = `23px ${MONO}`; ctx.fillStyle = "#7c8598";
+  ctx.fillText("shortest solution · half-turn metric · 18 moves per position", 150, 125);
+  // scale chip
+  ctx.font = `20px ${MONO}`; const chip = "LOG SCALE"; const cw = ctx.measureText(chip).width + 44;
+  ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 1.5;
+  roundRect(ctx, 1826 - cw, 72, cw, 42, 21); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#c6cedd"; ctx.textAlign = "center"; ctx.fillText(chip, 1826 - cw/2, 94);
+  // legend
+  ctx.textAlign = "left";
+  const ly = 1022;
+  ctx.fillStyle = "#ff9a3d"; roundRect(ctx, 120, ly - 10, 18, 18, 4); ctx.fill();
+  ctx.font = `20px ${MONO}`; ctx.fillStyle = "#939db0"; ctx.fillText("exact 0–15", 150, ly);
+  ctx.save(); ctx.beginPath(); ctx.rect(330, ly - 10, 18, 18); ctx.clip();
+  ctx.fillStyle = "rgba(255,122,26,.14)"; ctx.fillRect(330, ly - 10, 18, 18);
+  ctx.strokeStyle = "rgba(255,138,46,.6)"; ctx.lineWidth = 1.6;
+  for (let k = -20; k < 40; k += 6){ ctx.beginPath(); ctx.moveTo(330 + k, ly + 10); ctx.lineTo(330 + k + 20, ly - 10); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = "#ff8a3d"; ctx.lineWidth = 1.8; roundRect(ctx, 330, ly - 10, 18, 18, 4); ctx.stroke();
+  ctx.fillStyle = "#939db0"; ctx.fillText("estimate 16–20", 360, ly);
+  ctx.textAlign = "right"; ctx.fillStyle = "#5f687b"; ctx.fillText("cube20.org", 1830, ly);
+  ctx.restore();
+
+  // S1 headline
+  const hIn = easeOutCubic(seg(t, T.s1 + 4.85, T.s1 + 5.45));
+  const hOut = 1 - smooth(seg(t, T.s2 - .55, T.s2 - .1));
+  if (hIn > 0 && hOut > 0){
+    ctx.save(); ctx.globalAlpha = alpha * hIn * hOut; ctx.translate(0, (1 - hIn) * 24);
+    ctx.textAlign = "left"; ctx.font = `italic 68px ${SERIF}`; ctx.fillStyle = "#ffc58e";
+    ctx.fillText("The mountain peaks at 18.", 96, 198);
+    ctx.font = `24px ${MONO}`; ctx.fillStyle = "#aeb7c8";
+    ctx.fillText("≈ 29 quintillion positions  ·  about two-thirds of all cubes", 100, 242);
+    ctx.restore();
+  }
+  // S2 headline
+  const cIn = easeOutCubic(seg(t, T.s2 + .15, T.s2 + .65));
+  const cOut = 1 - smooth(seg(t, T.s2 + 1.25, T.s2 + 1.55));
+  if (cIn > 0 && cOut > 0){
+    ctx.save(); ctx.globalAlpha = alpha * cIn * cOut; ctx.textAlign = "left";
+    ctx.font = `italic 68px ${SERIF}`; ctx.fillStyle = "#ffc58e"; ctx.fillText("Then the floor drops.", 96, 198);
+    ctx.restore();
+  }
+
+  // linear inset
+  if (t >= T.s2 + 1.5 && t <= T.s2 + 4.35){
+    const lt = t - T.s2;
+    const ia = easeOutCubic(seg(lt, 1.5, 1.95)) * (1 - smooth(seg(lt, 3.95, 4.35)));
+    const iy = 190 + (1 - easeOutCubic(seg(lt, 1.5, 2.0))) * 46;
+    const ix = 916, iw = 864, ih = 566;
+    ctx.save(); ctx.globalAlpha = alpha * ia;
+    ctx.shadowColor = "rgba(0,0,0,.65)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 24;
+    ctx.fillStyle = "rgba(11,14,23,.97)"; ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 1.5;
+    roundRect(ctx, ix, iy, iw, ih, 26); ctx.fill(); ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.stroke();
+    ctx.fillStyle = "#ff8a3d"; ctx.font = `21px ${MONO}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillText("SAME DATA · LINEAR SCALE", ix + 42, iy + 56);
+    ctx.fillStyle = "#7c8598"; ctx.font = `19px ${MONO}`;
+    ctx.fillText("21 bars · 0 to 30 quintillion positions", ix + 42, iy + 88);
+    ctx.textAlign = "right"; ctx.fillText("LOG → LINEAR", ix + iw - 42, iy + 56);
+    const bx0 = ix + 74, bx1 = ix + iw - 42, by = iy + ih - 112, maxH = 318;
+    const slot = (bx1 - bx0) / 21, bw = Math.min(26, slot * .66);
+    const linP = easeOutCubic(seg(lt, 1.85, 2.8));
+    for (let k = 0; k <= 4; k++){
+      const yy = by - maxH * k / 4;
+      ctx.strokeStyle = k === 0 ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.06)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(bx0, yy + .5); ctx.lineTo(bx1, yy + .5); ctx.stroke();
+      ctx.fillStyle = "#5f687b"; ctx.font = `17px ${MONO}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(String(k * 7.5), bx0 - 14, yy);
+    }
+    for (let d = 0; d <= 20; d++){
+      const raw = HTM[d] / 30e18;
+      const h = Math.max(raw, .004) * maxH * linP;
+      const x = bx0 + (d + .5) * slot - bw / 2, y = by - h;
+      if (d === 20){
+        ctx.fillStyle = "#ff7a1a"; ctx.beginPath(); ctx.arc(bx0 + (d + .5) * slot, by, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,122,26,.65)"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(bx0 + (d + .5) * slot, by, 12, 0, Math.PI * 2); ctx.stroke();
+      } else if (d <= 15){
+        const g = ctx.createLinearGradient(0, y, 0, by); g.addColorStop(0, "#ffbd3e"); g.addColorStop(1, "#e95c10");
+        ctx.fillStyle = g; roundRect(ctx, x, y, bw, Math.max(h, raw > .002 ? 2 : .01), Math.min(5, bw * .25)); ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(255,122,26,.18)"; roundRect(ctx, x, y, bw, Math.max(h, 1), 5); ctx.fill();
+        ctx.strokeStyle = "#ff8a3d"; ctx.lineWidth = 2; roundRect(ctx, x + 1, y + 1, bw - 2, Math.max(h - 1, 1), 4); ctx.stroke();
+      }
+    }
+    ctx.font = `16px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = "#6f788b";
+    for (const d of [0, 5, 10, 15, 18, 19, 20]) ctx.fillText(String(d), bx0 + (d + .5) * slot, by + 14);
+    const ca = smooth(seg(lt, 2.55, 2.95));
+    if (ca > 0){
+      ctx.save(); ctx.globalAlpha *= ca;
+      const tx = bx1, ty = by - 62;
+      ctx.strokeStyle = "rgba(255,138,61,.6)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(bx0 + 20.5 * slot + 9, by - 5); ctx.lineTo(tx - 250, ty + 10); ctx.stroke();
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.font = `500 23px ${MONO}`; ctx.fillStyle = "#ffc58e"; ctx.fillText("20 · ≈ 490,000,000", tx - 10, ty);
+      ctx.restore();
+    }
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.font = `italic 34px ${SERIF}`; ctx.fillStyle = "#ffd0a0";
+    ctx.fillText("On a linear scale, the edge disappears.", ix + 42, iy + ih - 38);
+    ctx.restore();
+  }
+
+  // giant number
+  if (t >= T.s2 + 4.25){
+    const lt = t - T.s2;
+    const ga = easeOutCubic(seg(lt, 4.35, 4.85)) * (1 - smooth(seg(lt, 10.55, 10.98)));
+    if (ga > .001){
+      ctx.save(); ctx.globalAlpha = alpha * ga;
+      const shade = ctx.createRadialGradient(W/2, 500, 120, W/2, 500, 1050);
+      shade.addColorStop(0, "rgba(7,8,13,.9)"); shade.addColorStop(.62, "rgba(7,8,13,.8)"); shade.addColorStop(1, "rgba(7,8,13,.28)");
+      ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = "center";
+      ctx.font = `21px ${MONO}`; ctx.fillStyle = "#ff7a1a"; ctx.fillText("THE FARTHEST LAYER", W/2, 316);
+      const count = Math.round(490000000 * easeOutCubic(seg(lt, 4.35, 5.55)));
+      ctx.font = `500 126px ${MONO}`; ctx.fillStyle = "#fff";
+      ctx.shadowColor = "rgba(255,122,26,.35)"; ctx.shadowBlur = 50;
+      ctx.fillText("≈ " + fmtInt(count), W/2, 468);
+      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
+      ctx.font = `29px ${MONO}`; ctx.fillStyle = "#aab3c5";
+      ctx.fillText("positions at distance 20  ·  cube20.org estimate", W/2, 544);
+      ctx.font = `italic 36px ${SERIF}`; ctx.fillStyle = "#ffd0a0";
+      ctx.fillText("About 1 in 89 billion cubes — rare, but hundreds of millions exist.", W/2, 628);
+      ctx.fillText("Every one is twenty moves from solved.", W/2, 682);
+      ctx.restore();
+    }
+  }
+}
+
+/* ---------------- S3r · two rulers (HTM vs QTM) ---------------- */
+function drawS3r(t){
+  const start = T.s3r, end = start + 13.5;
+  if (t < start || t > end + .03){ setScene("s3r", 0); return; }
+  const lt = t - start;
+  const op = smooth(seg(lt, .02, .38)) * (1 - smooth(seg(lt, 13.0, 13.45)));
+  setScene("s3r", op);
+  reveal(el("s3r-title"), easeOutCubic(seg(lt, .1, .58)), 24);
+  if (t >= end) return;
+  const alpha = op;
+  ctx.save(); ctx.globalAlpha = alpha;
+
+  const xL = 400, xR = 1830, slot = (xR - xL) / 27, barW = Math.min(32, slot * .6);
+  const cx = d => xL + (d + .5) * slot;
+  const baseA = 588, maxHA = 250, baseB = 902, maxHB = 250;
+
+  // row labels
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.font = `20px ${MONO}`; ctx.fillStyle = "#ff9a3d"; ctx.fillText("HALF-TURN · HTM", 96, 446);
+  ctx.font = `20px ${MONO}`; ctx.fillStyle = "#7c8598"; ctx.fillText("God's number", 96, 492);
+  ctx.font = `500 56px ${MONO}`; ctx.fillStyle = "#fff"; ctx.fillText("20", 96, 550);
+  ctx.font = `20px ${MONO}`; ctx.fillStyle = "#51d6ff"; ctx.fillText("QUARTER-TURN · QTM", 96, 760);
+  ctx.font = `20px ${MONO}`; ctx.fillStyle = "#7c8598"; ctx.fillText("God's number", 96, 806);
+  ctx.font = `500 56px ${MONO}`; ctx.fillStyle = "#fff"; ctx.fillText("26", 96, 864);
+
+  // grids + baselines for both rows
+  for (const [base, maxH] of [[baseA, maxHA], [baseB, maxHB]]){
+    ctx.save();
+    ctx.font = `16px ${MONO}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (const [v, lab] of [[1, "10⁰"], [1e6, "10⁶"], [1e12, "10¹²"], [1e18, "10¹⁸"]]){
+      const y = base - maxH * Math.log10(v) / 20;
+      ctx.strokeStyle = v === 1 ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.065)"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(xL, y + .5); ctx.lineTo(xR, y + .5); ctx.stroke();
+      ctx.fillStyle = "#596275"; ctx.fillText(lab, xL - 10, y);
+    }
+    ctx.restore();
+  }
+
+  function drawRowsBars(data, fromD, toD, exactThrough, base, maxH, t0, colors){
+    for (let d = fromD; d <= toD; d++){
+      const p = easeOutCubic(seg(t, t0 + (d - fromD) * .058, t0 + (d - fromD) * .058 + .55));
+      if (p <= 0) continue;
+      const h = Math.max(6, maxH * Math.log10(Math.max(1, data[d])) / 20) * p;
+      const x = cx(d) - barW / 2, y = base - h;
+      ctx.save();
+      if (d <= exactThrough){
+        const g = ctx.createLinearGradient(0, y, 0, base);
+        g.addColorStop(0, colors.top); g.addColorStop(1, colors.bottom);
+        ctx.fillStyle = g; roundRect(ctx, x, y, barW, h, Math.min(6, barW * .2)); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fillRect(x + 2, y + 1, barW - 4, 1.4);
+      } else {
+        ctx.fillStyle = colors.fill; roundRect(ctx, x, y, barW, h, 6); ctx.fill();
+        ctx.save(); roundRect(ctx, x, y, barW, h, 6); ctx.clip();
+        ctx.strokeStyle = colors.hatch; ctx.lineWidth = 1.8;
+        for (let k = -h; k < barW + h; k += 8){ ctx.beginPath(); ctx.moveTo(x + k, base); ctx.lineTo(x + k + h, y); ctx.stroke(); }
+        ctx.restore();
+        ctx.strokeStyle = colors.stroke; ctx.lineWidth = 2; roundRect(ctx, x + 1, y + 1, barW - 2, h - 1, 5); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  // Row A: HTM
+  drawRowsBars(HTM, 0, 20, 15, baseA, maxHA, start + .72, {
+    top: "#ffbd3e", bottom: "#e95c10", fill: "rgba(255,122,26,.13)", hatch: "rgba(255,138,46,.55)", stroke: "#ff8a3d"
+  });
+  // Row B: QTM
+  drawRowsBars(QTM, 0, 26, 18, baseB, maxHB, start + 2.55, {
+    top: "#9eeaff", bottom: "#2e7cff", fill: "rgba(81,214,255,.12)", hatch: "rgba(81,214,255,.5)", stroke: "#51d6ff"
+  });
+
+  // x labels
+  ctx.save();
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let d = 0; d <= 26; d++){
+    const key = d === 18 || d === 20 || d === 21 || d === 26;
+    ctx.font = `${key ? "500 " : ""}17px ${MONO}`; ctx.fillStyle = key ? "#fff" : "#6f788b";
+    ctx.fillText(String(d), cx(d), 930);
+  }
+  ctx.textAlign = "left"; ctx.font = `17px ${MONO}`; ctx.fillStyle = "#596275";
+  ctx.fillText("distance from solved", 96, 932);
+  ctx.restore();
+
+  function pillText(txt, x, y, alignRight, color, appear){
+    if (appear <= .001) return;
+    ctx.save(); ctx.globalAlpha *= appear;
+    ctx.font = `500 23px ${MONO}`;
+    const w = ctx.measureText(txt).width + 32, bx = alignRight ? x - w : x;
+    ctx.fillStyle = "rgba(9,11,18,.94)"; ctx.strokeStyle = color + "88"; ctx.lineWidth = 1.6;
+    roundRect(ctx, bx, y - 23, w, 44, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(txt, bx + w/2, y);
+    ctx.restore();
+  }
+  function tagPeak(txt, x, y, color, appear){
+    if (appear <= .001) return;
+    ctx.save(); ctx.globalAlpha *= appear;
+    ctx.font = `500 20px ${MONO}`;
+    const w = ctx.measureText(txt).width + 26;
+    ctx.fillStyle = "rgba(9,11,18,.86)"; ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 1.3;
+    roundRect(ctx, x - w/2, y - 19, w, 34, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(txt, x, y);
+    ctx.restore();
+  }
+  // peak tags
+  const h18A = Math.max(6, maxHA * Math.log10(HTM[18]) / 20);
+  tagPeak("the peak", cx(18), baseA - h18A - 34, "#ffd9ae", easeOutCubic(seg(lt, 2.75, 3.1)));
+  const h21B = Math.max(6, maxHB * Math.log10(QTM[21]) / 20);
+  tagPeak("the peak", cx(21), baseB - h21B - 36, "#c5f2ff", easeOutCubic(seg(lt, 5.0, 5.35)));
+  // far-end callouts
+  pillText("≈ 490,000,000 at 20", 1830, 336, true, "#ffb36b", easeOutCubic(seg(lt, 3.3, 3.72)));
+  pillText("3 known at 26", 1830, 612, true, "#8fe8ff", easeOutCubic(seg(lt, 5.55, 5.97)));
+
+  // log chip
+  ctx.save();
+  ctx.font = `18px ${MONO}`; const chip = "LOG SCALE"; const cw = ctx.measureText(chip).width + 34;
+  ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 1.4;
+  roundRect(ctx, 360, 300, cw, 38, 19); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#c6cedd"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(chip, 360 + cw/2, 320);
+  ctx.restore();
+
+  // legend + note
+  ctx.save();
+  const ly = 1014;
+  ctx.fillStyle = "#ffbd3e"; roundRect(ctx, 360, ly - 9, 17, 17, 4); ctx.fill();
+  ctx.fillStyle = "#51d6ff"; roundRect(ctx, 386, ly - 9, 17, 17, 4); ctx.fill();
+  ctx.font = `19px ${MONO}`; ctx.fillStyle = "#939db0"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("solid: exact counts", 414, ly);
+  ctx.save(); ctx.beginPath(); ctx.rect(658, ly - 9, 17, 17); ctx.clip();
+  ctx.fillStyle = "rgba(255,122,26,.16)"; ctx.fillRect(658, ly - 9, 17, 17);
+  ctx.strokeStyle = "rgba(255,138,46,.65)"; ctx.lineWidth = 1.5;
+  for (let k = -18; k < 36; k += 6){ ctx.beginPath(); ctx.moveTo(658 + k, ly + 9); ctx.lineTo(658 + k + 18, ly - 9); ctx.stroke(); }
+  ctx.restore(); ctx.strokeStyle = "#ff8a3d"; ctx.lineWidth = 1.7; roundRect(ctx, 658, ly - 9, 17, 17, 4); ctx.stroke();
+  ctx.fillStyle = "#939db0"; ctx.fillText("hatched: estimated / known tail", 686, ly);
+  ctx.textAlign = "right"; ctx.fillStyle = "#5f687b";
+  ctx.fillText("Both rows hold all 43,252,003,274,489,856,000 positions.", 1830, ly);
+  ctx.restore();
+  ctx.restore();
+}
+
+/* ---------------- S4 · Superflip ---------------- */
+function drawS4DOM(t){
+  const start = T.s4, end = start + 11;
+  if (t < start - .02 || t > end + .05){ setScene("s4", 0); return; }
+  const lt = t - start;
+  const op = smooth(seg(lt, .08, .42)) * (1 - smooth(seg(lt, 10.15, 10.85)));
+  setScene("s4", op);
+  if (op <= .001) return;
+  const progress = clamp((lt - .45) / .255, 0, 20);
+  const done = Math.floor(progress + 1e-6);
+  const cur = progress < 20 && (progress - done) > 1e-4 ? done : -1;
+  for (let i = 0; i < s4Tokens.length; i++){
+    const e = s4Tokens[i];
+    const isDone = i < done || progress >= 20 - 1e-6, isCur = i === cur;
+    if (isDone){ e.style.background = "#ff7a1a"; e.style.borderColor = "#ff7a1a"; e.style.color = "#1a0d02"; e.style.fontWeight = "600"; e.style.boxShadow = "0 0 26px rgba(255,122,26,.28)"; }
+    else if (isCur){ e.style.background = "rgba(255,122,26,.2)"; e.style.borderColor = "#ff9a3d"; e.style.color = "#fff"; e.style.fontWeight = "600"; e.style.boxShadow = "0 0 24px rgba(255,122,26,.45)"; }
+    else { e.style.background = "rgba(255,255,255,.03)"; e.style.borderColor = "rgba(255,255,255,.14)"; e.style.color = "#8d97a9"; e.style.fontWeight = "400"; e.style.boxShadow = "none"; }
+  }
+  el("s4-count").textContent = String(done).padStart(2, "0");
+  el("s4-kick").style.opacity = smooth(seg(lt, .1, .45)).toFixed(3);
+  reveal(el("s4-title"), easeOutCubic(seg(lt, .1, .6)), 26);
+  reveal(el("s4-credit"), easeOutCubic(seg(lt, 5.65, 6.1)), 14);
+  const c1 = easeOutCubic(seg(lt, 5.95, 6.3)), c2 = easeOutCubic(seg(lt, 6.35, 6.7));
+  const e1 = el("s4-call1"), e2 = el("s4-call2");
+  e1.style.opacity = c1.toFixed(3); e1.style.transform = `translateX(${((1 - c1) * 24).toFixed(1)}px)`;
+  e2.style.opacity = c2.toFixed(3); e2.style.transform = `translateX(${((1 - c2) * 24).toFixed(1)}px)`;
+}
+
+/* ---------------- S5 · the "hardest" cube ---------------- */
+function drawS5DOM(t){
+  const start = T.s5, end = start + 6;
+  if (t < start - .02 || t > end + .05){ setScene("s5", 0); return; }
+  const lt = t - start;
+  const op = smooth(seg(lt, .08, .42)) * (1 - smooth(seg(lt, 5.45, 5.92)));
+  setScene("s5", op);
+  if (op <= .001) return;
+  reveal(el("s5-title"), easeOutCubic(seg(lt, .08, .52)), 24);
+  reveal(el("s5-credit"), easeOutCubic(seg(lt, .3, .74)), 18);
+  reveal(el("s5-body"), easeOutCubic(seg(lt, .5, .94)), 16);
+  const pills = Array.from(document.querySelectorAll("#s5-pills .s5-pill"));
+  [3.42, 3.67, 3.92].forEach((st, i) => { const p = easeOutCubic(seg(lt, st, st + .36)); pills[i].style.opacity = p.toFixed(3); pills[i].style.transform = `translateY(${((1 - p) * 14).toFixed(1)}px)`; });
+  const cp = easeOutCubic(seg(lt, 3.28, 3.64));
+  const counter = el("s5-counter"); counter.style.opacity = cp.toFixed(3); counter.style.transform = `translateY(${((1 - cp) * 12).toFixed(1)}px)`;
+  el("s5-moves").textContent = String(Math.floor(clamp((lt - .35) / .15, 0, 20) + 1e-6)).padStart(2, "0");
+}
+
+/* ---------------- S6 · the four fixed points ---------------- */
+function drawS6(t){
+  const start = T.s6, end = start + 12;
+  if (t < start - .02 || t > end + .05){ setScene("s6", 0); return; }
+  const lt = t - start;
+  const op = smooth(seg(lt, .02, .35)) * (1 - smooth(seg(lt, 11.3, 11.92)));
+  setScene("s6", op);
+  if (op <= .001) return;
+  reveal(el("s6-title"), easeOutCubic(seg(lt, .08, .55)), 22);
+  reveal(el("s6-sub"), easeOutCubic(seg(lt, .25, .72)), 14);
+  const tiles = Array.from(document.querySelectorAll("#orbit-wall .otile"));
+  // The wall was filled with 48 identical glyphs; style them individually.
+  el("orbit-wall").style.opacity = "1";
+  tiles.forEach((e, i) => {
+    const p = easeOutCubic(seg(lt, .35 + i * .022, .35 + i * .022 + .44));
+    e.style.opacity = p.toFixed(3);
+    e.style.transform = `translateY(${((1 - p) * 16).toFixed(1)}px)`;
+  });
+  reveal(el("s6-wall-caption"), easeOutCubic(seg(lt, 1.45, 1.86)), 12);
+  symRowEls.forEach((e, i) => {
+    const p = easeOutCubic(seg(lt, .62 + i * .15, .62 + i * .15 + .46));
+    e.style.opacity = p.toFixed(3);
+    e.style.transform = `translateX(${((1 - p) * 22).toFixed(1)}px)`;
+  });
+  const railP = easeOutCubic(seg(lt, 1.35, 1.8));
+  symLineEl.style.opacity = railP.toFixed(3);
+  symTickEls.forEach(e => { e.style.opacity = railP.toFixed(3); });
+  const switchP = seg(lt, 4.15, 4.65);
+  const metricQ = switchP >= .5;
+  symDistEls.forEach((e, i) => {
+    const it = SYM_ITEMS[i];
+    e.innerHTML = `<b>${metricQ ? it.qtm : it.htm}</b>${metricQ ? "QTM" : "HTM"}`;
+    e.style.opacity = (1 - .72 * Math.sin(Math.PI * switchP)).toFixed(3);
+  });
+  el("sym-pill-htm").classList.toggle("on", !metricQ);
+  el("sym-pill-qtm").classList.toggle("on", metricQ);
+  const metricP = easeOutCubic(seg(lt, 1.45, 1.82));
+  el("sym-metric").style.opacity = metricP.toFixed(3);
+  const posP = easeInOutCubic(seg(lt, 4.15, 4.95));
+  symDotEls.forEach((e, i) => {
+    const it = SYM_ITEMS[i];
+    const pos = lerp(it.htm, it.qtm, posP) / 24 * 100;
+    e.style.left = pos.toFixed(3) + "%";
+    e.style.opacity = railP.toFixed(3);
+  });
+  reveal(el("s6-stat1"), easeOutCubic(seg(lt, 5.45, 5.9)), 14);
+  reveal(el("s6-stat2"), easeOutCubic(seg(lt, 6.05, 6.5)), 14);
+}
+
+/* ---------------- S7 · timeline + bounds ---------------- */
+function drawTimelineCanvas(t){
+  const start = T.s7, end = start + 11;
+  if (t < start - .02 || t > end + .03) return;
+  const lt = t - start;
+  const op = smooth(seg(lt, .08, .42)) * (1 - smooth(seg(lt, 10.6, 11.0)));
+  if (op <= .001) return;
+  const xL = 100, xR = 1190, yT = 362, yB = 824;
+  const dom = { x0: 1980.5, x1: 2011.1, y0: 16, y1: 56 };
+  const X = yr => xL + (yr - dom.x0) / (dom.x1 - dom.x0) * (xR - xL);
+  const Y = v => yT + (1 - (v - dom.y0) / (dom.y1 - dom.y0)) * (yB - yT);
+  const scanT = clamp((lt - 1.0) / 5.0);
+  const curYear = lerp(1980.5, 2010.5, scanT);
+  const scanX = X(curYear);
+
+  ctx.save(); ctx.globalAlpha = op;
+  function pathLine(c, key){
+    c.beginPath(); c.moveTo(X(dom.x0), Y(TL_EVENTS[0][key])); c.lineTo(X(TL_EVENTS[0].year), Y(TL_EVENTS[0][key]));
+    for (let i = 1; i < TL_EVENTS.length; i++){ c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i - 1][key])); c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i][key])); }
+    c.lineTo(X(dom.x1), Y(TL_EVENTS[TL_EVENTS.length - 1][key]));
+  }
+  function pathArea(c){
+    c.beginPath(); c.moveTo(X(dom.x0), Y(TL_EVENTS[0].upper)); c.lineTo(X(TL_EVENTS[0].year), Y(TL_EVENTS[0].upper));
+    for (let i = 1; i < TL_EVENTS.length; i++){ c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i - 1].upper)); c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i].upper)); }
+    c.lineTo(X(dom.x1), Y(TL_EVENTS[TL_EVENTS.length - 1].upper));
+    c.lineTo(X(dom.x1), Y(TL_EVENTS[TL_EVENTS.length - 1].lower));
+    for (let i = TL_EVENTS.length - 1; i >= 1; i--){ c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i].lower)); c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i - 1].lower)); }
+    c.lineTo(X(TL_EVENTS[0].year), Y(TL_EVENTS[0].lower)); c.lineTo(X(dom.x0), Y(TL_EVENTS[0].lower)); c.closePath();
+  }
+  function drawDots(c, alpha){
+    c.save(); c.globalAlpha *= alpha;
+    for (const ev of TL_EVENTS) for (const key of ["upper", "lower"]){
+      c.beginPath(); c.arc(X(ev.year), Y(ev[key]), 5, 0, Math.PI * 2);
+      c.fillStyle = key === "upper" ? "#ffb36b" : "#8fe8ff"; c.fill(); c.strokeStyle = "#0a0c13"; c.lineWidth = 2; c.stroke();
+    }
+    c.restore();
+  }
+  function drawRails(c){
+    pathArea(c); const g = c.createLinearGradient(0, yT, 0, yB);
+    g.addColorStop(0, "rgba(255,138,46,.26)"); g.addColorStop(1, "rgba(255,90,60,.08)"); c.fillStyle = g; c.fill();
+    pathLine(c, "upper"); c.strokeStyle = "#ff8a2e"; c.lineWidth = 4.5; c.lineJoin = "round"; c.lineCap = "round"; c.stroke();
+    pathLine(c, "lower"); c.strokeStyle = "#51d6ff"; c.lineWidth = 4.5; c.lineJoin = "round"; c.lineCap = "round"; c.stroke();
+  }
+  // grid
+  ctx.save();
+  ctx.font = `20px ${MONO}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of [20, 30, 40, 50]){
+    const y = Y(v);
+    ctx.strokeStyle = "rgba(255,255,255,.065)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(xL, y + .5); ctx.lineTo(xR, y + .5); ctx.stroke();
+    ctx.fillStyle = "#687186"; ctx.fillText(String(v), xL - 14, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.font = `20px ${MONO}`;
+  for (const yr of [1981, 1986, 1991, 1996, 2001, 2006, 2010]){
+    const xx = X(yr);
+    ctx.strokeStyle = "rgba(255,255,255,.045)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(xx, yT); ctx.lineTo(xx, yB); ctx.stroke();
+    ctx.fillStyle = "#687186"; ctx.fillText(String(yr), xx, yB + 20);
+  }
+  ctx.textAlign = "left"; ctx.fillStyle = "#596275"; ctx.font = `19px ${MONO}`; ctx.fillText("moves", xL - 40, yT - 34);
+  ctx.restore();
+  // ghost rails
+  ctx.save(); ctx.globalAlpha *= .16; drawRails(ctx); drawDots(ctx, 1); ctx.restore();
+  // bright rails up to scan
+  ctx.save(); ctx.beginPath(); ctx.rect(xL - 2, 0, Math.max(0, scanX - xL + 2), H); ctx.clip(); drawRails(ctx); drawDots(ctx, 1); ctx.restore();
+  // scan line
+  if (scanT > 0 && scanT < 1){
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 7]);
+    ctx.beginPath(); ctx.moveTo(scanX, yT - 8); ctx.lineTo(scanX, yB + 4); ctx.stroke(); ctx.restore();
+  }
+  // endpoint pulse
+  const pulse = smooth(seg(lt, 5.95, 6.4));
+  if (pulse > 0){
+    const px = X(2010.5), py = Y(20);
+    const rr = 18 + (1 - easeOutCubic(seg(lt, 5.95, 6.8))) * 34;
+    ctx.save(); ctx.globalAlpha *= pulse * (1 - .45 * smooth(seg(lt, 6.1, 8.0)));
+    ctx.strokeStyle = "rgba(124,232,167,.6)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#7ce8a7"; ctx.shadowColor = "#7ce8a7"; ctx.shadowBlur = 28; ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // milestone pills
+  const pills = [
+    { ev: 1981.54, txt: "1981 · 18–52", align: "left" },
+    { ev: 1995.07, txt: "1995 · 20–29", align: "center" },
+    { ev: 2008.58, txt: "2008 · 20–22", align: "center" },
+    { ev: 2009.80, txt: "2010 · 20–20", align: "right" }
+  ];
+  ctx.save(); ctx.font = `500 20px ${MONO}`; ctx.textBaseline = "middle";
+  for (const p of pills){
+    const threshold = 1.0 + clamp((p.ev - 1980.5) / 30.0) * 5.0;
+    const a = smooth(seg(lt, threshold, threshold + .3));
+    if (a <= .001) continue;
+    const w = ctx.measureText(p.txt).width + 26;
+    let x = X(p.ev); let bx = x - w/2;
+    if (p.align === "left") bx = Math.max(xL - 8, x - w/2);
+    if (p.align === "right") bx = Math.min(xR + 12, x + w/2) - w;
+    const y = yT - 40;
+    ctx.globalAlpha = op * a;
+    ctx.fillStyle = "rgba(10,12,19,.84)"; ctx.strokeStyle = "rgba(255,170,80,.38)"; ctx.lineWidth = 1.4;
+    roundRect(ctx, bx, y - 17, w, 34, 17); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffd9ae"; ctx.textAlign = "center"; ctx.fillText(p.txt, bx + w/2, y + 1);
+  }
+  ctx.restore();
+  ctx.restore();
+}
+function drawS7DOM(t){
+  const start = T.s7, end = start + 11;
+  if (t < start - .02 || t > end + .05){ setScene("s7", 0); return; }
+  const lt = t - start;
+  const op = smooth(seg(lt, .05, .4)) * (1 - smooth(seg(lt, 10.6, 11.0)));
+  setScene("s7", op);
+  if (op <= .001) return;
+  reveal(el("s7-title"), easeOutCubic(seg(lt, .08, .55)), 22);
+  reveal(el("s7-sub"), easeOutCubic(seg(lt, .22, .68)), 12);
+  reveal(el("s7-readout"), easeOutCubic(seg(lt, .22, .64)), 12);
+  const scanT = clamp((lt - 1.0) / 5.0);
+  const curYear = lerp(1980.5, 2010.5, scanT);
+  let ev = TL_EVENTS[0];
+  for (const e of TL_EVENTS) if (e.year <= curYear + 1e-6) ev = e;
+  const gap = ev.upper - ev.lower;
+  el("s7-yr").textContent = ev.label;
+  const gapEl = el("s7-gap");
+  if (gapEl.dataset.v !== String(gap)){ gapEl.dataset.v = String(gap); gapEl.innerHTML = gap + '<small>moves apart</small>'; gapEl.classList.toggle("zero", gap === 0); }
+  el("s7-bounds").innerHTML = `<span class="lo">lower ${ev.lower}</span> &nbsp;·&nbsp; <span class="hi">upper ${ev.upper}</span>`;
+  const slide = (id, a, b, dy = 18) => reveal(el(id), easeOutCubic(seg(lt, a, b)), dy);
+  slide("s7-eqlabel", .55, .92, 12);
+  slide("s7-eq1", .8, 1.2);
+  const q2 = easeOutCubic(seg(lt, 1.1, 1.5)) * (1 - smooth(seg(lt, 5.92, 6.18)));
+  slide("s7-eq2q", 0, 1); el("s7-eq2q").style.opacity = q2.toFixed(3);
+  slide("s7-eq2", 6.02, 6.42);
+  el("s7-eqrule").style.width = (easeOutCubic(seg(lt, 6.28, 6.82)) * 520).toFixed(1) + "px";
+  slide("s7-eq3", 6.48, 6.93);
+  slide("s7-eq4", 7.02, 7.46);
+  slide("s7-credit", 7.42, 7.92, 12);
+}
+
+/* ---------------- S8 · proof method ---------------- */
+function drawS8(t){
+  const start = T.s8, end = start + 13;
+  if (t < start - .02 || t > end + .05){ setScene("s8", 0); return; }
+  const lt = t - start;
+  const op = smooth(seg(lt, .02, .36)) * (1 - smooth(seg(lt, 12.42, 12.98)));
+  setScene("s8", op);
+  if (op <= .001) return;
+  reveal(el("s8-title"), easeOutCubic(seg(lt, .08, .56)), 22);
+  [["pc1", .35], ["pc2", 1.15], ["pc3", 1.95]].forEach(([id, st]) => reveal(el(id), easeOutCubic(seg(lt, st, st + .52)), 28));
+  reveal(el("rate-panel"), easeOutCubic(seg(lt, 3.0, 3.44)), 24);
+  const barP = easeOutCubic(seg(lt, 3.35, 4.15));
+  el("rb1").style.width = (45.9 * barP).toFixed(2) + "%";
+  el("rb2").style.width = (100 * barP).toFixed(2) + "%";
+  reveal(el("source-panel"), easeOutCubic(seg(lt, 4.15, 4.58)), 24);
+  ["sr1", "sr2", "sr3", "sr4"].forEach((id, i) => reveal(el(id), easeOutCubic(seg(lt, 4.55 + i * .25, 4.55 + i * .25 + .35)), 10));
+  reveal(el("s8-tag"), easeOutCubic(seg(lt, 6.0, 6.48)), 14);
+}
+
+/* ---------------- dials ---------------- */
+function drawDial(c, cx, cy, r, v, alpha = 1){
+  c.save(); c.globalAlpha *= alpha;
+  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = "rgba(255,255,255,.03)"; c.fill();
+  c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = Math.max(1.2, r * .1); c.stroke();
+  c.strokeStyle = "rgba(255,255,255,.34)"; c.lineWidth = Math.max(1.1, r * .08); c.lineCap = "round";
+  for (const a of [0, 90, 180, 270]){
+    const rad = a * Math.PI / 180;
+    c.beginPath(); c.moveTo(cx + Math.sin(rad) * r * .78, cy - Math.cos(rad) * r * .78); c.lineTo(cx + Math.sin(rad) * r * .95, cy - Math.cos(rad) * r * .95); c.stroke();
+  }
+  const ang = v * 30 * Math.PI / 180;
+  c.strokeStyle = v === 0 ? "#7b8497" : "#ff9a3d"; c.lineWidth = Math.max(1.7, r * .16); c.lineCap = "round";
+  c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.sin(ang) * r * .62, cy - Math.cos(ang) * r * .62); c.stroke();
+  c.beginPath(); c.arc(cx, cy, Math.max(1.3, r * .12), 0, Math.PI * 2); c.fillStyle = "#fff"; c.fill();
+  c.restore();
+}
+function drawClockCluster(c, vals, ox, oy, alpha){
+  // 9 front dials in a 3x3 grid, then 5 back cross dials underneath
+  const r = 10.5, step = 24;
+  for (let i = 0; i < 9; i++){
+    drawDial(c, ox + (i % 3) * step + r, oy + Math.floor(i / 3) * step + r, r, vals[i], alpha);
+  }
+  const by = oy + 3 * step + 6;
+  for (let i = 0; i < 5; i++){
+    drawDial(c, ox + i * step + r, by + r, r, vals[9 + i], alpha);
+  }
+}
+
+/* ---------------- S9 · Rubik's Clock distribution + specimens ---------------- */
+function drawS9Clock(t){
+  const start = T.s9, end = start + 9;
+  if (t < start - .03 || t > end + .03) return;
+  const lt = t - start;
+  const alpha = smooth(seg(lt, .05, .4)) * (1 - smooth(seg(lt, 8.48, 8.98)));
+  if (alpha <= .001) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.textBaseline = "alphabetic";
+
+  // header
+  ctx.fillStyle = "#ff7a1a"; ctx.fillRect(96, 84, 38, 2);
+  ctx.font = `21px ${MONO}`; ctx.fillStyle = "#ff7a1a"; ctx.textAlign = "left"; ctx.fillText("THE OTHER PUZZLE · RUBIK'S CLOCK", 150, 92);
+  ctx.font = `600 59px ${SANS}`; ctx.fillStyle = "#fff"; ctx.fillText("Rubik's Clock is only", 96, 172);
+  ctx.font = `italic 65px ${SERIF}`; ctx.fillStyle = "#ffb36b"; ctx.fillText("twelve moves deep.", 96, 244);
+  ctx.font = `23px ${MONO}`; ctx.fillStyle = "#7c8598";
+  ctx.fillText("34,000× fewer positions than the cube · exact counts · 14 dials · 12¹⁴ = 1,283,918,464,548,864", 100, 292);
+
+  // chart
+  const bx0 = 156, bx1 = 1030, baseY = 900, maxH = 424, slot = (bx1 - bx0) / 13, barW = 42;
+  const cx = d => bx0 + (d + .5) * slot;
+  ctx.font = `22px ${MONO}`; ctx.fillStyle = "#c3cad8"; ctx.fillText("Every Clock, by distance from solved", 100, 368);
+  ctx.save();
+  ctx.font = `16px ${MONO}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const [v, lab] of [[1, "1"], [1e3, "10³"], [1e6, "10⁶"], [1e9, "10⁹"], [1e12, "10¹²"], [1e15, "10¹⁵"]]){
+    const y = baseY - maxH * Math.log10(v) / 15;
+    ctx.strokeStyle = v === 1 ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.065)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(bx0, y + .5); ctx.lineTo(bx1, y + .5); ctx.stroke();
+    ctx.fillStyle = "#596275"; ctx.fillText(lab, bx0 - 10, y);
+  }
+  ctx.restore();
+  const heights = CLOCK.map(v => Math.max(6, maxH * Math.log10(v) / 15));
+  for (let d = 0; d < CLOCK.length; d++){
+    const p = easeOutCubic(seg(lt, .32 + d * .055, .32 + d * .055 + .52));
+    if (p <= 0) continue;
+    const h = heights[d] * p, x = cx(d) - barW / 2, y = baseY - h;
+    const g = ctx.createLinearGradient(0, y, 0, baseY);
+    if (d <= 9){ g.addColorStop(0, "#7de0ff"); g.addColorStop(1, "#2e7cff"); }
+    else if (d === 10){ g.addColorStop(0, "#ffd45a"); g.addColorStop(1, "#ff9a2e"); }
+    else if (d === 11){ g.addColorStop(0, "#ffb454"); g.addColorStop(1, "#ff7a2b"); }
+    else { g.addColorStop(0, "#ff8a7e"); g.addColorStop(1, "#ff4d5e"); }
+    ctx.fillStyle = g; roundRect(ctx, x, y, barW, h, 6); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fillRect(x + 3, y + 1, barW - 6, 1.4);
+  }
+  ctx.font = `18px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let d = 0; d <= 12; d++){
+    const key = d === 10 || d === 12;
+    ctx.font = `${key ? "500 " : ""}18px ${MONO}`; ctx.fillStyle = key ? "#fff" : "#6f788b"; ctx.fillText(String(d), cx(d), 928);
+  }
+  ctx.textAlign = "left"; ctx.fillStyle = "#596275"; ctx.font = `18px ${MONO}`; ctx.fillText("distance from solved", 100, 964);
+  ctx.fillText("All 13 counts exact · bars on a log scale", 100, 1028);
+
+  // callouts on chart
+  const p10 = easeOutCubic(seg(lt, 1.05, 1.48));
+  if (p10 > .001){
+    ctx.save(); ctx.globalAlpha *= p10;
+    const txt = "613 trillion at 10 · 47.8%"; ctx.font = `500 21px ${MONO}`;
+    const w = ctx.measureText(txt).width + 30, x = cx(10), y = baseY - heights[10] - 36;
+    ctx.fillStyle = "rgba(9,11,18,.92)"; ctx.strokeStyle = "rgba(255,190,90,.5)"; ctx.lineWidth = 1.5;
+    roundRect(ctx, x - w/2, y - 21, w, 40, 11); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffd9ae"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, y - 1);
+    ctx.restore();
+  }
+  const p12 = easeOutCubic(seg(lt, 1.45, 1.88));
+  if (p12 > .001){
+    ctx.save(); ctx.globalAlpha *= p12;
+    const txt = "39,248 at 12"; ctx.font = `500 21px ${MONO}`;
+    const w = ctx.measureText(txt).width + 30, x = bx1, y = baseY - heights[12] - 38;
+    ctx.fillStyle = "rgba(9,11,18,.95)"; ctx.strokeStyle = "rgba(255,120,120,.65)"; ctx.lineWidth = 1.6;
+    roundRect(ctx, x - w, y - 21, w, 40, 11); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffc0c0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x - w/2, y - 1);
+    ctx.restore();
+  }
+
+  // right column
+  const bp = easeOutCubic(seg(lt, 1.88, 2.34));
+  if (bp > .001){
+    ctx.save(); ctx.globalAlpha *= bp;
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.font = `20px ${MONO}`; ctx.fillStyle = "#ff7a1a"; ctx.fillText("THE FARTHEST LAYER", 1142, 374);
+    ctx.font = `500 118px ${MONO}`; ctx.fillStyle = "#fff"; ctx.fillText("39,248", 1136, 486);
+    ctx.font = `26px ${SANS}`; ctx.fillStyle = "#c3cad8"; ctx.fillText("Clocks need all 12 moves.", 1142, 538);
+    ctx.font = `500 24px ${MONO}`; ctx.fillStyle = "#ffc58e"; ctx.fillText("about 1 in 32.7 billion", 1142, 578);
+    ctx.font = `21px ${SANS}`; ctx.fillStyle = "#8f99ab"; ctx.fillText("of 1.28 quadrillion Clocks", 1142, 612);
+    ctx.restore();
+  }
+
+  // specimen cards
+  function specimen(lt0, y, title, sub, body, vals, color){
+    const p = easeOutCubic(seg(lt, lt0, lt0 + .46));
+    if (p <= .001) return;
+    const x = 1140, w = 690, h = 166, y2 = y + (1 - p) * 18;
+    ctx.save(); ctx.globalAlpha *= p;
+    ctx.fillStyle = "rgba(255,255,255,.032)"; ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 1.4;
+    roundRect(ctx, x, y2, w, h, 17); ctx.fill(); ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.font = `600 24px ${SANS}`; ctx.fillStyle = "#fff"; ctx.fillText(title, x + 24, y2 + 42);
+    ctx.font = `500 21px ${MONO}`; ctx.fillStyle = color; ctx.fillText(sub, x + 24, y2 + 74);
+    ctx.font = `20px ${SANS}`; ctx.fillStyle = "#8f99ab"; ctx.fillText(body, x + 24, y2 + 108);
+    drawClockCluster(ctx, vals, x + w - 166, y2 + 28, 1);
+    ctx.restore();
+  }
+  specimen(2.55, 642, "Up to 6 dials already at zero", "176 of the 39,248", "Still needs all 12 moves.", QTM_SAMPLE_SPEC_1, "#ffb36b");
+  specimen(3.35, 826, "Only 4 different values", "128 of the 39,248", "1, 3, 7 and 10 — still 12 moves away.", QTM_SAMPLE_SPEC_2, "#8fe8ff");
+
+  ctx.restore();
+}
+
+/* ---------------- S9b · the 32-way fold ---------------- */
+function drawFoldField(alpha, foldP, revealP, hiP){
+  const fx = 96, fy = 292, fw = 920, fh = 690;
+  ctx.save(); ctx.globalAlpha *= revealP; ctx.translate(0, (1 - revealP) * 24);
+  roundRect(ctx, fx, fy, fw, fh, 18); ctx.save(); ctx.clip();
+  ctx.fillStyle = "#0a0c14"; ctx.fillRect(fx, fy, fw, fh);
+  ctx.imageSmoothingEnabled = false;
+  if (foldP < 1){
+    ctx.globalAlpha = alpha * revealP * (1 - foldP);
+    ctx.drawImage(FOLD.allCanvas, fx, fy, fw, fh);
+  }
+  if (foldP > 0){
+    ctx.globalAlpha = alpha * revealP * foldP;
+    ctx.drawImage(FOLD.foldedCanvas, fx, fy, fw, fh);
+  }
+  ctx.globalAlpha = alpha * revealP;
+  if (hiP > .001){
+    for (const m of FOLD.sampleMembers){
+      const px = fx + ((m % FOLD.FW) + .5) / FOLD.FW * fw;
+      const py = fy + (Math.floor(m / FOLD.FW) + .5) / FOLD.FH * fh;
+      ctx.fillStyle = `rgba(255,255,255,${(.22 * hiP).toFixed(3)})`;
+      ctx.fillRect(px - 7, py - 7, 14, 14);
+      ctx.fillStyle = `rgba(255,255,255,${hiP.toFixed(3)})`;
+      ctx.fillRect(px - 3.5, py - 3.5, 7, 7);
+    }
+  }
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 1.5; roundRect(ctx, fx, fy, fw, fh, 18); ctx.stroke();
+  ctx.restore();
+}
+function drawS9Fold(t){
+  const start = T.s9b, end = start + 8;
+  if (t < start - .03 || t > end + .03) return;
+  const lt = t - start;
+  const alpha = smooth(seg(lt, .05, .4)) * (1 - smooth(seg(lt, 7.5, 7.98)));
+  if (alpha <= .001) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.textBaseline = "alphabetic";
+
+  ctx.fillStyle = "#ff7a1a"; ctx.fillRect(96, 84, 38, 2);
+  ctx.font = `21px ${MONO}`; ctx.fillStyle = "#ff7a1a"; ctx.textAlign = "left"; ctx.fillText("THE 32-WAY FOLD · RUBIK'S CLOCK", 150, 92);
+  ctx.font = `600 57px ${SANS}`; ctx.fillStyle = "#fff"; ctx.fillText("248,832 Clock cases,", 96, 164);
+  ctx.font = `italic 65px ${SERIF}`; ctx.fillStyle = "#ffb36b"; ctx.fillText("folded into 9,906.", 96, 234);
+
+  const revealP = easeOutCubic(seg(lt, .35, 1.05));
+  const foldP = easeInOutCubic(seg(lt, 3.15, 4.45));
+  const hiP = smooth(seg(lt, 1.42, 1.9)) * (1 - .62 * smooth(seg(lt, 4.55, 5.05)));
+  drawFoldField(alpha, foldP, revealP, hiP);
+  ctx.save(); ctx.globalAlpha = alpha * revealP;
+  ctx.font = `18px ${MONO}`; ctx.fillStyle = "#596275"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("Each of the 248,832 cells is one front cross: five readings, 12⁵ possibilities.", 100, 1018);
+  ctx.restore();
+
+  const rx = 1090;
+  ctx.save(); ctx.globalAlpha = alpha;
+  // big counter
+  const cp = easeOutCubic(seg(lt, .55, 1.0));
+  if (cp > .001){
+    ctx.save(); ctx.globalAlpha *= cp;
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.font = `20px ${MONO}`; ctx.fillStyle = foldP > .5 ? "#51d6ff" : "#ff7a1a";
+    ctx.fillText(foldP > .5 ? "COSET RUNS NEEDED" : "FRONT-CROSS SETTINGS", rx, 326);
+    const count = Math.round(lerp(248832, 9906, foldP));
+    ctx.font = `500 82px ${MONO}`; ctx.fillStyle = "#fff"; ctx.fillText(fmtInt(count), rx - 4, 412);
+    ctx.font = `21px ${MONO}`; ctx.fillStyle = "#7c8598";
+    ctx.fillText(foldP > .5 ? "down from 248,832 · 25.1 aliases on average, 32 at most" : "possible combinations of the five front-cross readings", rx, 450);
+    ctx.restore();
+  }
+  // paragraph lines
+  const para = [
+    "Fix the front cross: five readings. The rest of the Clock has",
+    "12⁹ possibilities, so each front cross is one coset.",
+    "Mirror it, rotate it by 90°, or multiply every reading by 5, 7",
+    "or 11 (mod 12), and the distance to solved stays the same.",
+    "Up to 32 front crosses are just different names for one case."
+  ];
+  ctx.font = `23px ${SANS}`; ctx.fillStyle = "#aab4c5"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  para.forEach((line, i) => {
+    const p = easeOutCubic(seg(lt, .85 + i * .3, .85 + i * .3 + .38));
+    ctx.save(); ctx.globalAlpha *= p; ctx.fillText(line, rx, 522 + i * 35); ctx.restore();
+  });
+  // selected front cross readout
+  const rp = easeOutCubic(seg(lt, 1.48, 1.95));
+  if (rp > .001){
+    ctx.save(); ctx.globalAlpha *= rp;
+    const [c, n, e, s, w] = FOLD.sampleValues;
+    drawDial(ctx, rx + 22, 752 - 22, 12, n);
+    drawDial(ctx, rx + 0, 752, 12, w);
+    drawDial(ctx, rx + 22, 752, 12, c);
+    drawDial(ctx, rx + 44, 752, 12, e);
+    drawDial(ctx, rx + 22, 774, 12, s);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.font = `500 21px ${MONO}`; ctx.fillStyle = "#fff";
+    ctx.fillText(`Center ${c} · N ${n} · E ${e} · S ${s} · W ${w}`, rx + 92, 738);
+    ctx.font = `21px ${SANS}`; ctx.fillStyle = "#8f99ab";
+    ctx.fillText("One front cross. Its 32 aliases light up in the field.", rx + 92, 770);
+    ctx.restore();
+  }
+  // stat boxes
+  const stats = [["9,906", "coset runs needed"], ["25.1", "aliases on average"], ["32", "aliases at most"]];
+  stats.forEach(([v, lab], i) => {
+    const st = 4.55 + i * .16, p = easeOutCubic(seg(lt, st, st + .4));
+    if (p <= .001) return;
+    const x = rx + i * 250, y = 826 + (1 - p) * 16, w = 232, h = 92;
+    ctx.save(); ctx.globalAlpha *= p;
+    ctx.fillStyle = "rgba(255,255,255,.028)"; ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = 1.3;
+    roundRect(ctx, x, y, w, h, 13); ctx.fill(); ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.font = `500 37px ${MONO}`; ctx.fillStyle = "#fff"; ctx.fillText(v, x + 16, y + 46);
+    ctx.font = `16px ${MONO}`; ctx.fillStyle = "#7c8598"; ctx.fillText(lab, x + 16, y + 72);
+    ctx.restore();
+  });
+  const fp = easeOutCubic(seg(lt, 5.0, 5.45));
+  ctx.save(); ctx.globalAlpha *= fp;
+  ctx.font = `20px ${SANS}`; ctx.fillStyle = "#7c8598"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("One coset holds 12⁹ = 5,159,780,352 positions. Under 3 minutes each on one core;", rx, 968);
+  ctx.fillText("a couple of desktops finished the whole table in about three days.", rx, 998);
+  ctx.restore();
+  ctx.restore();
+  ctx.restore();
+}
+
+/* ---------------- S10 · field notes ---------------- */
+function drawS10(t){
+  const start = T.s10, end = start + 11;
+  if (t < start - .02 || t > end + .05){ setScene("s10", 0); return; }
+  const lt = t - start;
+  const op = smooth(seg(lt, .02, .36)) * (1 - smooth(seg(lt, 10.52, 10.98)));
+  setScene("s10", op);
+  if (op <= .001) return;
+  reveal(el("s10-title"), easeOutCubic(seg(lt, .08, .55)), 22);
+  [["fn1", .5], ["fn2", 2.6], ["fn3", 4.7]].forEach(([id, st]) => reveal(el(id), easeOutCubic(seg(lt, st, st + .58)), 34));
+}
+
+/* ---------------- S11 · the answer ---------------- */
+function drawS11(t){
+  const start = T.s11, end = DURATION;
+  if (t < start - .02){ setScene("s11", 0); return; }
+  const lt = t - start;
+  const op = smooth(seg(lt, 0, .35)) * (1 - smooth(seg(lt, 6.35, 7.0)));
+  setScene("s11", op);
+  if (op <= .001) return;
+  const kick = el("s11").querySelector(".s-kicker");
+  kick.style.opacity = smooth(seg(lt, .12, .5)).toFixed(3);
+  reveal(el("s11-l1"), easeOutCubic(seg(lt, .05, .52)), 24);
+  reveal(el("s11-l2"), easeOutCubic(seg(lt, .2, .84)), 34);
+  reveal(el("s11-sub"), easeOutCubic(seg(lt, .86, 1.3)), 12);
+  reveal(el("s11-coda"), easeOutCubic(seg(lt, 1.25, 1.7)), 12);
+  reveal(el("s11-src"), easeOutCubic(seg(lt, 1.65, 2.1)), 10);
+}
+
+/* ---------------- cube pose + draw ---------------- */
+function getCubePose(t){
+  const s4 = { left: 892, top: 76, size: 900 };
+  const s5 = { left: 1040, top: 80, size: 820 };
+  const badge = { left: 1700, top: 846, size: 160 };
+  const s11 = { left: 1250, top: 260, size: 560 };
+  let left = 0, top = 0, size = 900, opacity = 0, mode = "superflip", progress = 20;
+  if (t >= T.s4 && t < T.s5){
+    mode = "superflip";
+    if (t < T.s4 + 10.0){
+      left = s4.left; top = s4.top; size = s4.size;
+      opacity = smooth(seg(t, T.s4 + .02, T.s4 + .38));
+      progress = clamp((t - (T.s4 + .45)) / .255, 0, 20);
+    } else {
+      const p = easeInOutCubic(seg(t, T.s4 + 10.0, T.s4 + 10.95));
+      left = lerp(s4.left, s5.left, p); top = lerp(s4.top, s5.top, p); size = lerp(s4.size, s5.size, p);
+      opacity = 1 - smooth(seg(t, T.s5 - .32, T.s5));
+      progress = 20;
+    }
+  } else if (t >= T.s5 && t < T.s6){
+    left = s5.left; top = s5.top; size = s5.size; mode = "hardest";
+    opacity = smooth(seg(t, T.s5, T.s5 + .28)) * (1 - smooth(seg(t, T.s5 + 5.45, T.s5 + 5.95)));
+    progress = clamp((t - (T.s5 + .35)) / .15, 0, 20);
+  } else if (t >= T.s7 && t < T.s8){
+    left = badge.left; top = badge.top; size = badge.size; mode = "superflip"; progress = 20;
+    opacity = smooth(seg(t, T.s7 + .15, T.s7 + .65)) * (1 - smooth(seg(t, T.s7 + 10.35, T.s7 + 10.85)));
+  } else if (t >= T.s11){
+    left = s11.left; top = s11.top; size = s11.size; mode = "superflip"; progress = 20;
+    opacity = smooth(seg(t, T.s11 + .05, T.s11 + .55)) * (1 - smooth(seg(t, DURATION - .7, DURATION)));
+  }
+  return { left, top, size, opacity, mode, progress };
+}
+function drawCubeLayer(t){
+  const pose = getCubePose(t);
+  const c = cubeCanvas;
+  if (pose.opacity <= .002){ c.style.opacity = "0"; return; }
+  c.style.opacity = pose.opacity.toFixed(3);
+  c.style.left = pose.left.toFixed(1) + "px";
+  c.style.top = pose.top.toFixed(1) + "px";
+  c.style.width = pose.size.toFixed(1) + "px";
+  c.style.height = pose.size.toFixed(1) + "px";
+  const state = pose.mode === "hardest" ? cubeStateAt(HARD_MOVES, pose.progress)
+    : pose.progress >= 20 - 1e-6 ? sfFinalState : cubeStateAt(SF_MOVES, pose.progress);
+  const tt = Math.max(0, t - T.s4);
+  const yaw = 0.56 + tt * 0.09;
+  const elev = 0.33 + Math.sin(tt * 0.22) * 0.035;
+  drawCubeGL(state, yaw, elev, 0.95);
+}
+
+/* ---------------- master render ---------------- */
+function renderFrame(t){
+  t = clamp(t, 0, DURATION);
+  drawBackground(t);
+  drawS0(t);
+  drawS0b(t);
+  drawMainChart(t);
+  drawS3r(t);
+  drawTimelineCanvas(t);
+  drawS4DOM(t);
+  drawS5DOM(t);
+  drawS6(t);
+  drawS7DOM(t);
+  drawS8(t);
+  drawS9Clock(t);
+  drawS9Fold(t);
+  drawS10(t);
+  drawS11(t);
+  drawCubeLayer(t);
+}
+window.renderFrame = renderFrame;
+window.DURATION = DURATION;
+
+if (!location.search.includes("render=1")){
+  const start = performance.now();
+  (function loop(now){
+    const t = ((now - start) / 1000) % (DURATION + 1.6);
+    renderFrame(Math.min(t, DURATION));
+    requestAnimationFrame(loop);
+  })(start);
+} else {
+  renderFrame(0);
+}
+
+(async () => {
+  try { await document.fonts.ready; } catch (e){}
+  window.__filmReady = true;
+})();
+})();
+</script>
+</body>
+</html>
