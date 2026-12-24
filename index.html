@@ -555,7 +555,7 @@
         <a href="https://github.com/cs0x7f/min2phase.js" target="_blank" rel="noopener">min2phase</a>. Background:
         <a href="https://www.cube20.org/" target="_blank" rel="noopener">cube20.org</a>,
         <a href="https://arxiv.org/abs/2501.00144" target="_blank" rel="noopener">“A Demigod's Number for the Rubik's Cube”</a>.
-        Lengths: <a href="experiments/histogram/rubiks-hist.png?v=4" target="_blank" rel="noopener">10,000 random scrambles, median 20</a>.</p>
+        Lengths: <a href="experiments/histogram/rubiks-hist.png?v=5" target="_blank" rel="noopener">1,000 random scrambles, median 20</a>.</p>
     </div>
   </div>
   <p class="legal">Rubik's Cube is a trademark of Spin Master. Unofficial project, not affiliated with or endorsed by Spin Master or Rubik's Brand Ltd.</p>
@@ -1694,7 +1694,7 @@ function createCubeCore(){
       if(spent()) return Infinity;
     }
   }
-  function solve(st){
+  function solveBase(st,limit){
     if(!tablesReady||!st) return null;
     phase1Tables();
     if(!p2t) p2t=buildP2Tables();
@@ -1722,8 +1722,10 @@ function createCubeCore(){
       const ep=edgePermRank(permE);
       return [permRank(permC),(ep/24)|0,ep%24];
     };
-    // a first solution to fall back on: shallowest endpoint, phase 2 solved exactly
-    let bestSol=null, bestTotal=Infinity;
+    // a first solution to fall back on: shallowest endpoint, phase 2 solved
+    // exactly. With a limit, only solutions at or below it are accepted.
+    const capped=limit!==undefined;
+    let bestSol=null, bestTotal=capped?limit+1:Infinity;
     for(let d1=h1root;d1<=D1CAP&&!bestSol;d1++){
       let hit=false;
       const dfs=(c,e,s,g,last)=>{
@@ -1731,7 +1733,7 @@ function createCubeCore(){
         if(c===0&&e===0&&s===GS){
           len=g;
           const [cr,er,sr]=endpoint();
-          const r=phase2(cr,er,sr,18,last);
+          const r=phase2(cr,er,sr,capped?Math.min(18,limit-g):18,last);
           if(Array.isArray(r)){ bestSol=Array.from(mv.subarray(0,g)).concat(r); bestTotal=g+r.length; }
           hit=true; return;
         }
@@ -1796,7 +1798,7 @@ function createCubeCore(){
     if(co.c===0&&co.e===0&&co.s===GS) visit(0,-1); else dfsAll(co.c,co.e,co.s,0,-1);
     BUDGET.nodeCap=ENUM_NODES+P2_NODES; BUDGET.msCap=P2_MS; BUDGET.out=false;
     // walk each endpoint's phase 2 in order of the total it could reach
-    if(!bestSol) bestTotal=30;
+    if(!bestSol) bestTotal=capped?limit+1:30;
     let minT=Infinity;
     for(const cd of cands) if(cd.score<minT) minT=cd.score;
     for(let T=minT;T<bestTotal&&!BUDGET.out;T++){
@@ -1821,6 +1823,118 @@ function createCubeCore(){
     const all=bestSol, check=cloneState(st0); applyMoves(check,all);
     if(!isSolvedState(check)) return null;      // never play a solution that does not solve
     return all;
+  }
+
+  // ---------- fallback: other phase-1 subgroups and one-move peels ----------
+  // Every state is within 20 moves of solved (God's number), but a single
+  // two-phase pass can need 21 or 22 when its optimal solution only enters G2
+  // after the 12-move phase-1 cap. Rotating the cube gives the two other
+  // phase-1 subgroups; peeling the last move off the solution (left-multiplying
+  // by one face turn) gives 18 more starting points. Both keep the move count
+  // unchanged apart from that one peeled move, and are only tried when the
+  // direct solve is longer than 20.
+  const SOLVE_LIMIT=20;
+  // proper cube rotations: old coordinates -> rotated coordinates
+  const SOLVE_SYMS=[
+    [[1,0,0],[0,1,0],[0,0,1]],
+    [[0,-1,0],[1,0,0],[0,0,1]],
+    [[1,0,0],[0,0,-1],[0,1,0]],
+  ];
+  function transpose3(M){
+    return [[M[0][0],M[1][0],M[2][0]],[M[0][1],M[1][1],M[2][1]],[M[0][2],M[1][2],M[2][2]]];
+  }
+  function round3(M){ return M.map(r=>r.map(v=>Math.round(v))); }
+  function posIndex(arr,p){
+    for(let i=0;i<arr.length;i++) if(arr[i][0]===p[0]&&arr[i][1]===p[1]&&arr[i][2]===p[2]) return i;
+    return -1;
+  }
+  function symIndexMap(arr,S){
+    return arr.map(p=>posIndex(arr,matVec(S,p).map(v=>Math.round(v))));
+  }
+  const SYM_C=SOLVE_SYMS.map(S=>symIndexMap(CORNER_POS,S));
+  const SYM_E=SOLVE_SYMS.map(S=>symIndexMap(EDGE_POS,S));
+  function rotateState(st,k){
+    if(k===0) return st;
+    const S=SOLVE_SYMS[k], St=transpose3(S), mc=SYM_C[k], me=SYM_E[k];
+    const atC=new Array(8), atE=new Array(12), rotC=new Array(8), rotE=new Array(12);
+    for(let slot=0;slot<8;slot++){
+      const p=st.atC[slot], np=mc[p];
+      atC[mc[slot]]=np;
+      rotC[np]=round3(matMul(matMul(S,st.rotC[p]),St));
+    }
+    for(let slot=0;slot<12;slot++){
+      const p=st.atE[slot], np=me[p];
+      atE[me[slot]]=np;
+      rotE[np]=round3(matMul(matMul(S,st.rotE[p]),St));
+    }
+    return {atC,atE,rotC,rotE};
+  }
+  // solving the rotated state gives moves in rotated coordinates; conjugate
+  // them back with S^-1
+  const SYM_BACK=SOLVE_SYMS.map((S,k)=>{
+    const T=transpose3(S);
+    return GEN.map(g=>{
+      const e=[0,0,0]; e[g.axis]=1;
+      const v=matVec(T,e);
+      let axis=0; for(let a=1;a<3;a++) if(Math.abs(v[a])>Math.abs(v[axis])) axis=a;
+      const sign=Math.round(v[axis]);
+      const layer=g.layer*sign, angle=g.angle*sign;
+      for(let j=0;j<NGEN;j++){
+        const h=GEN[j];
+        if(h.axis===axis&&h.layer===layer&&h.angle===angle) return j;
+      }
+      throw new Error("sym move");
+    });
+  });
+  // left-multiply the state by move gi: the cube's pieces are relabelled by
+  // that move, so if a solution ends in gi this state is solved by the rest.
+  function leftPeel(st,gi){
+    const g=GEN[gi], Rm=rotMat(g.axis,g.angle*Math.PI/180);
+    const cm=CORNER_MAP[gi], em=EDGE_MAP[gi];
+    const posC=new Array(8), posE=new Array(12);
+    for(let s=0;s<8;s++) posC[st.atC[s]]=s;
+    for(let s=0;s<12;s++) posE[st.atE[s]]=s;
+    const atC=new Array(8), atE=new Array(12), rotC=new Array(8), rotE=new Array(12);
+    for(let i=0;i<8;i++){
+      const q=cm[i], moved=CORNER_POS[i][g.axis]===g.layer;
+      atC[posC[q]]=i;
+      rotC[i]=round3(moved?matMul(st.rotC[q],Rm):st.rotC[q]);
+    }
+    for(let i=0;i<12;i++){
+      const q=em[i], moved=EDGE_POS[i][g.axis]===g.layer;
+      atE[posE[q]]=i;
+      rotE[i]=round3(moved?matMul(st.rotE[q],Rm):st.rotE[q]);
+    }
+    return {atC,atE,rotC,rotE};
+  }
+  function solutionSolves(st,idxs){
+    const c=cloneState(st); applyMoves(c,idxs);
+    return isSolvedState(c);
+  }
+  function solve(st){
+    if(!tablesReady||!st) return null;
+    let best=solveBase(st,SOLVE_LIMIT);
+    if(best) return best;
+    // other two phase-1 subgroups
+    for(let k=1;k<3;k++){
+      const r=solveBase(rotateState(st,k),SOLVE_LIMIT);
+      if(!r) continue;
+      const mapped=r.map(m=>SYM_BACK[k][m]);
+      if(solutionSolves(st,mapped)) return mapped;
+    }
+    // peel one last move, on each subgroup axis
+    for(let k=0;k<3;k++){
+      const stR=rotateState(st,k);
+      for(let gi=0;gi<NGEN;gi++){
+        const r=solveBase(leftPeel(stR,gi),SOLVE_LIMIT-1);
+        if(!r) continue;
+        const mapped=r.map(m=>SYM_BACK[k][m]).concat(SYM_BACK[k][gi]);
+        if(solutionSolves(st,mapped)) return mapped;
+      }
+    }
+    // last resort: return any valid solution rather than none
+    best=solveBase(st);
+    return best;
   }
 
   // ---------- core API ----------
