@@ -363,7 +363,8 @@ function createFilmGL(canvas){
 }
 const SUPERFLIP_ALG = "R L U2 F U' D F2 R2 B2 L U2 F' B' U R2 D F2 U R2 U";
 const SF_MOVES = parseAlg(SUPERFLIP_ALG);
-let drawCubeGL = createFilmGL(cubeCanvas);
+const drawCubeGL = createFilmGL(cubeCanvas);
+if (!drawCubeGL) throw new Error("WebGL is required to render the film cube");
 const sfFinalState = cubeStateAt(SF_MOVES, 20);
 
 /* ---------------- DOM prep ---------------- */

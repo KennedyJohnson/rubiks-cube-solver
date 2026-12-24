@@ -46,7 +46,7 @@ const limit = arg('limit', null);
       await page.screenshot({ path: file, type: 'png' });
       console.log('frame', t, file);
     }
-    if (errors.length) console.error(errors);
+    if (errors.length){ console.error(errors); await browser.close(); process.exit(1); }
     await browser.close();
     return;
   }

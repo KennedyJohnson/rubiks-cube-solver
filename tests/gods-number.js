@@ -70,6 +70,15 @@ const parsePct = s => parseFloat(String(s).replace(/[^\d.]/g, ''));
   check('dist initial peak bar', distInit.bars === 21 && distInit.active === '18', distInit);
   check('dist peak inspector', /29,000,000,000,000,000,000/.test(distInit.count) && /66\.4%/.test(distInit.share) && /96\.6%/.test(distInit.cum) && /2\.42/.test(distInit.ratio), distInit);
 
+  await page.click('#dist-bars .bar-col[data-d="0"]');
+  await page.waitForTimeout(120);
+  const dist0 = await page.evaluate(() => ({
+    count: document.getElementById('insp-count').textContent,
+    share: document.getElementById('insp-share').textContent,
+    cum: document.getElementById('insp-cum').textContent
+  }));
+  check('dist distance 0: count 1, share uses quintillion', /^1$/.test(dist0.count.trim()) && /1 in 43\.3 quintillion/.test(dist0.share) && /1 in 43\.3 quintillion/.test(dist0.cum), dist0);
+
   await page.click('#dist-bars .bar-col[data-d="20"]');
   await page.waitForTimeout(120);
   const dist20 = await page.evaluate(() => ({
@@ -193,6 +202,15 @@ const parsePct = s => parseFloat(String(s).replace(/[^\d.]/g, ''));
   }));
   const out0 = await hud();
   check('superflip final state: 20 home, 30 stickers, 12 flips', out0.home === '20' && out0.stickers === '30' && out0.flips === '12' && out0.tokens === 20 && out0.done === 20 && out0.cur === 0 && /Superflip/.test(out0.title), out0);
+
+  await page.focus('#out-cube');
+  const cubeFocus = await page.evaluate(() => document.activeElement.id);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(120);
+  const cubeFocusAfter = await page.evaluate(() => document.activeElement.id);
+  check('3D cube canvas is keyboard-focusable and orbit keys keep focus', cubeFocus === 'out-cube' && cubeFocusAfter === 'out-cube' && errors.length === 0, { cubeFocus, cubeFocusAfter, errors });
 
   await page.click('[data-cube="hardest"]');
   await page.waitForTimeout(350);
@@ -373,6 +391,30 @@ const parsePct = s => parseFloat(String(s).replace(/[^\d.]/g, ''));
     cls: document.getElementById('fold-stage').className
   }));
   check('unfold restores 248,832 cells', unfolded.count === '248,832' && unfolded.label === 'front-cross settings' && !/folded/.test(unfolded.cls), unfolded);
+
+  await page.focus('#fold-overlay');
+  await page.waitForTimeout(150);
+  const foldKb0 = await page.evaluate(() => ({
+    focused: document.activeElement.id,
+    title: document.getElementById('fold-read-title').textContent,
+    glyph: document.querySelectorAll('#fold-glyph .dial-cell.has').length
+  }));
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(150);
+  const foldKb1 = await page.evaluate(() => ({
+    title: document.getElementById('fold-read-title').textContent,
+    copy: document.getElementById('fold-read-copy').textContent,
+    glyph: document.querySelectorAll('#fold-glyph .dial-cell.has').length
+  }));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(100);
+  const foldKbPinned = await page.evaluate(() => ({
+    title: document.getElementById('fold-read-title').textContent,
+    copy: document.getElementById('fold-read-copy').textContent
+  }));
+  check('fold canvas is keyboard-focusable (focus starts at solved cell)', foldKb0.focused === 'fold-overlay' && /^1 front cross → 1 coset run$/.test(foldKb0.title) && foldKb0.glyph === 5, foldKb0);
+  check('fold arrow key moves to an alias orbit with five dials', /front crosses → 1 coset run/.test(foldKb1.title) && /^Center 0 · N 0 · E 0 · S 0 · W 1\./.test(foldKb1.copy) && foldKb1.glyph === 5, foldKb1);
+  check('fold Enter pins the keyboard-selected cell', foldKbPinned.title === foldKb1.title && foldKbPinned.copy === foldKb1.copy, { foldKb1, foldKbPinned });
 
   /* ---------- reveal sweep + no errors ---------- */
   const ids = ['scale', 'distribution', 'outliers', 'history', 'proof', 'beyond', 'coda'];

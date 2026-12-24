@@ -485,6 +485,8 @@
   .fold-layer{transition:opacity 1s var(--ease)}
   .fold-stage.folded #fold-all{opacity:0}
   .fold-stage:not(.folded) #fold-reps{opacity:0}
+  #out-cube:focus-visible{outline:2px solid var(--orange);outline-offset:-4px;border-radius:16px}
+  #fold-overlay:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:14px}
   #fold-overlay{z-index:2;pointer-events:auto}
   .fold-legend{position:absolute;z-index:3;left:12px;bottom:10px;display:flex;gap:12px;pointer-events:none;font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:rgba(255,255,255,.62);background:rgba(7,8,13,.86);padding:5px 8px;border-radius:7px}
   .fold-legend span{display:inline-flex;align-items:center;gap:5px}
@@ -865,7 +867,7 @@
             <div class="insp-stat"><span>Vs. previous layer</span><b id="insp-ratio">× 2.42</b></div>
           </div>
         </div>
-        <p class="chart-note"><b>Reading the data.</b> Distances 0–15 in HTM and 0–18 in QTM are exact counts. Further layers are cube20.org's estimates (marked ≈); shares and cumulative shares rescale those estimates to the exact total of 43,252,003,274,489,856,000. On the log scale, even a 490-million-position layer still gets a visible bar; on the linear scale it vanishes into the baseline.</p>
+        <p class="chart-note"><b>Reading the data.</b> Distances 0–15 in HTM and 0–18 in QTM are exact counts. Further layers are cube20.org's estimates (marked ≈) or known counts (QTM 25 and 26); shares and cumulative shares rescale the tail estimates to the exact total of 43,252,003,274,489,856,000. On the log scale, even a 490-million-position layer still gets a visible bar; on the linear scale it vanishes into the baseline.</p>
       </div>
 
       <div class="summit-grid">
@@ -900,7 +902,7 @@
         <div class="cube-stage" id="cube-stage">
           <div class="stage-orbit" aria-hidden="true"></div>
           <div class="stage-glow" aria-hidden="true"></div>
-          <canvas id="out-cube" role="img" aria-label="Interactive 3D Rubik's cube showing the selected hard position"></canvas>
+          <canvas id="out-cube" role="img" tabindex="0" aria-label="Interactive 3D Rubik's cube showing the selected hard position. Drag, or use the arrow keys to orbit it, and Home to reset the view."></canvas>
           <div class="stage-badge"><i id="stage-dot"></i><span id="stage-badge-text">Superflip · distance 20</span></div>
           <div class="stage-hint">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 8a6 6 0 0 1 10.4-4M14 8a6 6 0 0 1-10.4 4"/><path d="M12.5 1.5v3h-3M3.5 14.5v-3h3"/></svg>
@@ -910,9 +912,9 @@
         </div>
 
         <div class="player">
-          <div class="cube-tabs" role="tablist" aria-label="Choose a hard position">
-            <button type="button" data-cube="superflip" role="tab" aria-selected="true" aria-pressed="true" style="--c:#ff7a1a"><i></i>Superflip</button>
-            <button type="button" data-cube="hardest" role="tab" aria-selected="false" aria-pressed="false" style="--c:#51d6ff"><i></i>The "hardest" cube</button>
+          <div class="cube-tabs" role="group" aria-label="Choose a hard position">
+            <button type="button" data-cube="superflip" aria-pressed="true" style="--c:#ff7a1a"><i></i>Superflip</button>
+            <button type="button" data-cube="hardest" aria-pressed="false" style="--c:#51d6ff"><i></i>The "hardest" cube</button>
           </div>
           <div class="player-head">
             <p class="eyebrow-sm" id="out-kicker">FIRST PROVEN AT 20 · 1995</p>
@@ -1261,7 +1263,7 @@
             <div class="fold-stage" id="fold-stage">
               <canvas id="fold-all" class="fold-layer" width="576" height="432" aria-hidden="true"></canvas>
               <canvas id="fold-reps" class="fold-layer" width="576" height="432" aria-hidden="true"></canvas>
-              <canvas id="fold-overlay" width="576" height="432" role="img" aria-label="A 576 by 432 field of 248,832 cells, one per Rubik's Clock front-cross setting. Hover or tap a cell to see its equivalent aliases."></canvas>
+              <canvas id="fold-overlay" width="576" height="432" role="img" tabindex="0" aria-describedby="fold-readout" aria-label="A 576 by 432 field of 248,832 cells, one per Rubik's Clock front-cross setting. Hover, tap or use the arrow keys to inspect a cell and its equivalent aliases; Enter pins a cell."></canvas>
               <div class="fold-legend"><span><i></i> a front-cross setting</span><span><i class="hi"></i> its aliases</span></div>
             </div>
             <div class="fold-bar">
@@ -1271,7 +1273,7 @@
           </div>
           <div class="fold-info">
             <p>Fix the front cross of a Clock — five readings — and the rest has 12⁹ possibilities. That is one coset. There are <b>248,832</b> front crosses to try, but many are aliases: mirror the Clock, rotate it by 90°, or multiply every reading by 5, 7 or 11 (mod 12), and the distance to solved does not change. Up to <b>32</b> settings collapse into one case, leaving exactly <b>9,906</b> distinct coset runs.</p>
-            <div class="fold-readout">
+            <div class="fold-readout" id="fold-readout" aria-live="polite">
               <div class="fold-glyph" id="fold-glyph" aria-hidden="true"></div>
               <div class="fold-readout-text">
                 <span class="mini-label">Hover or tap a cell</span>
@@ -1358,7 +1360,7 @@
         <div>
           <h3>About the numbers</h3>
           <div class="method">
-            <p><b>Cube counts.</b> HTM distances 0–15 and QTM distances 0–18 are exact. Later layers are estimates or known counts published on cube20.org and are marked ≈ throughout. Charts rescale estimated tail counts so every layer sums to the exact total of 43,252,003,274,489,856,000.</p>
+            <p><b>Cube counts.</b> HTM distances 0–15 and QTM distances 0–18 are exact. Later layers are cube20.org estimates (marked ≈) or known counts (QTM 25 and 26 are listed without ≈). Shares rescale the estimated tail to the exact total of 43,252,003,274,489,856,000.</p>
             <p><b>Beyond the cube.</b> Rubik's Clock counts are exact, from the full 12<sup>14</sup> distance table. The 248,832 → 9,906 fold is computed in your browser from the equivalence relation: dihedral symmetry of the four arms, plus multiplying readings by 1, 5, 7 or 11 modulo 12. Symmetric cube counts are from cube20.org's separate HTM and QTM symmetry census.</p>
             <p><b>Scale comparisons &amp; source.</b> Sand grains assume 1 mm³ per state; the universe comparison uses 13.8 billion years. The 3.4 GB RAM, 680 MB pruning table and two-bitmap figures are from the hcoset documentation and source. The proof programs are published by Tomas Rokicki (© 2010–2012, all rights reserved); see the source page for current code and terms.</p>
             <p><b>Sequences.</b> Superflip and "hardest" sequences are the 20-move witnesses published on cube20.org. "Hardest" means slowest for the proof's programs, not farther than 20.</p>
@@ -1417,7 +1419,7 @@ function fmtRatio(r){
 }
 function oneInWords(n){
   const units = [
-    [1e15, "quadrillion"], [1e12, "trillion"], [1e9, "billion"],
+    [1e18, "quintillion"], [1e15, "quadrillion"], [1e12, "trillion"], [1e9, "billion"],
     [1e6, "million"], [1e3, "thousand"]
   ];
   for (const [v, name] of units){
@@ -2615,9 +2617,7 @@ function outSetMode(mode){
   outState.progress = outState.moves.length;
   outState.yaw = 0.62; outState.elev = 0.36;
   $$(".cube-tabs button").forEach(b => {
-    const on = b.dataset.cube === mode;
-    b.setAttribute("aria-selected", String(on));
-    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-pressed", String(b.dataset.cube === mode));
   });
   outState.stageEl.style.setProperty("--c", cfg.color);
   $(".player").style.setProperty("--c", cfg.color);
@@ -2697,6 +2697,17 @@ function initOutliers(){
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
   stage.addEventListener("lostpointercapture", () => { outState.dragging = false; stage.style.cursor = ""; });
+  outState.canvas.addEventListener("keydown", e => {
+    const step = e.shiftKey ? 0.42 : 0.18;
+    let handled = true;
+    if (e.key === "ArrowLeft") outState.yaw -= step;
+    else if (e.key === "ArrowRight") outState.yaw += step;
+    else if (e.key === "ArrowUp") outState.elev = clamp(outState.elev + step * 0.5, 0.04, 1.15);
+    else if (e.key === "ArrowDown") outState.elev = clamp(outState.elev - step * 0.5, 0.04, 1.15);
+    else if (e.key === "Home"){ outState.yaw = 0.62; outState.elev = 0.36; }
+    else handled = false;
+    if (handled){ e.preventDefault(); outDraw(performance.now()); }
+  });
   if (window.ResizeObserver){
     const ro = new ResizeObserver(() => { if (!outState.playing) outDraw(performance.now()); });
     ro.observe(stage);
@@ -3105,7 +3116,8 @@ function initFold(){
     renderFoldReadout(idx);
   }
   function syncFoldFromState(){
-    const idx = foldState.hoverIdx != null ? foldState.hoverIdx : foldState.pinnedIdx;
+    const idx = foldState.hoverIdx != null ? foldState.hoverIdx
+      : foldState.focusIdx != null ? foldState.focusIdx : foldState.pinnedIdx;
     showFoldIdx(idx);
   }
   ovC.addEventListener("pointermove", e => {
@@ -3120,6 +3132,39 @@ function initFold(){
     const idx = cellFromEvent(e);
     if (idx == null) return;
     foldState.pinnedIdx = foldState.pinnedIdx === idx ? null : idx;
+    syncFoldFromState();
+  });
+  ovC.addEventListener("focus", () => {
+    if (foldState.focusIdx == null){
+      foldState.focusIdx = foldState.pinnedIdx != null ? foldState.pinnedIdx
+        : foldState.hoverIdx != null ? foldState.hoverIdx : 0;
+    }
+    syncFoldFromState();
+  });
+  ovC.addEventListener("blur", () => { foldState.focusIdx = null; syncFoldFromState(); });
+  ovC.addEventListener("keydown", e => {
+    let idx = foldState.focusIdx != null ? foldState.focusIdx
+      : foldState.pinnedIdx != null ? foldState.pinnedIdx : 0;
+    let x = idx % W, y = Math.floor(idx / W);
+    const step = e.shiftKey ? 12 : 1;
+    let handled = true;
+    if (e.key === "ArrowLeft") x = Math.max(0, x - step);
+    else if (e.key === "ArrowRight") x = Math.min(W - 1, x + step);
+    else if (e.key === "ArrowUp") y = Math.max(0, y - step);
+    else if (e.key === "ArrowDown") y = Math.min(H - 1, y + step);
+    else if (e.key === "Home"){ x = 0; y = 0; }
+    else if (e.key === "End"){ x = W - 1; y = H - 1; }
+    else if (e.key === "Enter" || e.key === " "){
+      foldState.pinnedIdx = foldState.pinnedIdx === idx ? null : idx;
+    } else if (e.key === "Escape"){
+      foldState.pinnedIdx = null;
+    } else handled = false;
+    if (!handled) return;
+    e.preventDefault();
+    if (e.key !== "Enter" && e.key !== " " && e.key !== "Escape"){
+      foldState.focusIdx = y * W + x;
+      foldState.hoverIdx = null;
+    }
     syncFoldFromState();
   });
   function setFoldUI(folded){
