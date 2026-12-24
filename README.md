@@ -15,7 +15,7 @@ Open `index.html` in a browser — no server, no dependencies.
 - **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button lights every sticker on the layer it turns (and the same band in the flat net), and if that layer is on the far side of your view the cube goes x-ray so you can see it.
 - **Photo input** — point a camera (or upload / drop / paste a photo) at the six faces of a real cube, one at a time. Each photo is decoded to a 3x3 grid of sticker colours, matched against the six face centres, and turned into the same 20-piece state the solver uses; then the normal solve runs and the 3D cube animates the answer.
 - **Move tape** — kept after solving, split into labelled scramble/solve sections with move counts.
-- **Superflip player** — a separate WebGL cube animates Michael Reid's 20-move superflip, with a scrubber, step/play controls and the move list. The player is original code, visually inspired by [cube20.org](https://www.cube20.org/) and its use of [cubing/twisty](https://github.com/cubing/twisty).
+- **Superflip player** — a separate WebGL cube animates Michael Reid's 20-move superflip, with a scrubber, step/play controls and the move list. The player is original code, visually inspired by [cube20.org](https://www.cube20.org/) and its use of [cubing/twisty](https://github.com/cubing/twisty). The footer links to a data film about God's Number.
 - **Drag to rotate** the view; Reset restores the default view.
 
 ## Tests
@@ -100,6 +100,19 @@ fewer appears, and keeps the shortest solution it finds; if no solution within
 number. Re-run with
 `node experiments/histogram/rubiks-hist.js 1000 out.json`, plot with
 `python3 experiments/histogram/rubiks-hist-plot.py out.json`.
+
+## God's Number film
+
+[![Watch the God's Number film](experiments/gods-number/poster.jpg)](experiments/gods-number/gods-number.mp4)
+
+<video controls playsinline preload="metadata" poster="experiments/gods-number/poster.jpg" width="100%">
+  <source src="experiments/gods-number/gods-number.mp4" type="video/mp4">
+  <a href="experiments/gods-number/gods-number.mp4">Watch the God's Number film (3:21 MP4)</a>
+</video>
+
+[`experiments/gods-number/gods-number.mp4`](experiments/gods-number/gods-number.mp4) is a 3:21 silent data film at 1920×1080, 30 fps, linked from the solver page footer. (If the inline player doesn't load on GitHub, click the poster to open the MP4.) It opens with 43,252,003,274,489,856,000 and uses large charts and 3D cubes, short captions and long holds: what 43 quintillion feels like; the distance mountain at 18 and the cliff at 490 million; counting a 180° turn as one move or two; Superflip and the "hardest" cube; the four most symmetric cubes; the 1981–2010 timeline; the batch-based proof and `hcoset`; Rubik's Clock and the 248,832 → 9,906 fold; and three archive notes from cube20.org.
+
+The source is [`experiments/gods-number/film.html`](experiments/gods-number/film.html) (open it in a browser for a live preview) plus [`render.cjs`](experiments/gods-number/render.cjs). `node experiments/gods-number/render.cjs` captures each frame with Playwright and pipes it into ffmpeg. Pass `--preview 18,64,125,168` for PNG stills, `--fps 60` for 60 fps, or `--limit 30 --out /tmp/test.mp4` for a short test. On-screen text is short, plain-language and paced for reading. Estimates are marked ≈ in the film; known and exact counts are not, and shares rescale the estimated tail to the exact total.
 
 ## Photo phone-shot test
 

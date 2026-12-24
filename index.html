@@ -248,6 +248,8 @@
   .src{ font-size:12.5px; color:var(--muted); }
   .src a, .legal a{ color:#b9c4d8; text-decoration-color:rgba(185,196,216,.4); text-underline-offset:2px; }
   .src a:hover, .legal a:hover{ color:var(--ink); }
+  .src a.film{ color:#ffb36b; font-weight:600; text-decoration-color:rgba(255,138,30,.55); }
+  .src a.film:hover{ color:#fff; text-decoration-color:var(--accent); }
   .legal{ font-size:12px; color:var(--dim); max-width:62ch; }
   @media (max-width:700px){
     .foot-cols{ grid-template-columns:1fr; gap:10px; }
@@ -651,11 +653,12 @@
       <p class="key"><b>R</b> <b>L</b> <b>U</b> <b>D</b> <b>F</b> <b>B</b> = Right, Left, Up, Down, Front, Back · <b>R'</b> = counter-clockwise · <b>R2</b> = 180°</p>
     </div>
     <div class="foot-col">
-      <p class="src">Solver: two-phase search (Kociemba); phase-2 approach from
-        <a href="https://github.com/cs0x7f/min2phase.js" target="_blank" rel="noopener">min2phase</a>. Background:
-        <a href="https://www.cube20.org/" target="_blank" rel="noopener">cube20.org</a>,
-        <a href="https://arxiv.org/abs/2501.00144" target="_blank" rel="noopener">“A Demigod's Number for the Rubik's Cube”</a>.
-        Lengths: <a href="experiments/histogram/rubiks-hist.png?v=6" target="_blank" rel="noopener">1,000 random scrambles, median 19</a>.</p>
+      <p class="src"><a class="film" href="experiments/gods-number/gods-number.mp4" target="_blank" rel="noopener">▶ Watch the God's Number film</a> ·
+        Solver: two-phase (Kociemba); phase-2 from
+        <a href="https://github.com/cs0x7f/min2phase.js" target="_blank" rel="noopener">min2phase</a>.
+        Background: <a href="https://www.cube20.org/" target="_blank" rel="noopener">cube20.org</a>,
+        <a href="https://arxiv.org/abs/2501.00144" target="_blank" rel="noopener">“A Demigod's Number”</a>.
+        Lengths: <a href="experiments/histogram/rubiks-hist.png?v=6" target="_blank" rel="noopener">1,000 scrambles, median 19</a>.</p>
     </div>
   </div>
   <p class="legal">Rubik's Cube is a trademark of Spin Master. Unofficial project, not affiliated with or endorsed by Spin Master or Rubik's Brand Ltd.</p>
