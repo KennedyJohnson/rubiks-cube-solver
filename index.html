@@ -82,7 +82,7 @@
   .cube{ position:relative; width:0; height:0; transform-style:preserve-3d; }
   .cubie{
     position:absolute; left:-33px; top:-33px; width:66px; height:66px;
-    transform-style:preserve-3d;
+    transform-style:preserve-3d; will-change:transform;
   }
   .face{
     position:absolute; inset:0; border-radius:13%;
@@ -568,10 +568,10 @@
 // ---------- config ----------
 const SIZE = 76, SPACING = 80;           // cubie size and center-to-center spacing
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const SCRAMBLE_DUR = REDUCED ? 1 : 170; // ms per move
-const SOLVE_DUR    = REDUCED ? 1 : 240;
-const MANUAL_DUR   = REDUCED ? 1 : 160;
-const GAP_MS       = REDUCED ? 0  : 55;
+const SCRAMBLE_DUR = REDUCED ? 1 : 198; // ms per move
+const SOLVE_DUR    = REDUCED ? 1 : 268;
+const MANUAL_DUR   = REDUCED ? 1 : 165;
+const GAP_MS       = REDUCED ? 0  : 18;
 
 // ---------- cube model + synchronous solver ----------
 const CORE=createCubeCore();
@@ -889,7 +889,13 @@ for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
   for(const name of ["top","bottom","right","left","front","back"]){
     const f=document.createElement("div");
     f.className = "face" + (stickers[name] ? " st" : "");
-    if(stickers[name]){ f.style.background = stickers[name]; f.dataset.c = COLOR_KEY[name]; }
+    if(stickers[name]){
+      f.style.backgroundColor = stickers[name];
+      f.style.backgroundImage =
+        "radial-gradient(circle at 30% 22%, rgba(255,255,255,.30) 0, rgba(255,255,255,.08) 28%, transparent 58%),"+
+        "linear-gradient(145deg, rgba(255,255,255,.12), transparent 40%, rgba(0,0,0,.16))";
+      f.dataset.c = COLOR_KEY[name];
+    }
     f.style.transform = FACE_XFORM[name];
     el.appendChild(f);
     facesEl.push(f);
@@ -943,7 +949,7 @@ const statusEl=document.getElementById("status");
 const tapeEl=document.getElementById("tape");
 const goBtn=document.getElementById("go");
 const photoOpenBtn=document.getElementById("photo-open");
-function easeInOutCubic(t){ return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+function easeInOut(t){ return t*t*t*(t*(t*6-15)+10); } // smootherstep: zero velocity and acceleration at both ends
 // splitAt = index where the scramble section ends and the solve section
 // starts (moves before it are the scramble, after it the solution)
 function setTape(moves,idx,splitAt){
@@ -969,7 +975,7 @@ function animateMove(move){ // move = {axis, layer, angle, label}
     const start=performance.now();
     function frame(now){
       const t=Math.min(1,(now-start)/dur);
-      const e=easeInOutCubic(t);
+      const e=easeInOut(t);
       const delta=rotMat(move.axis,move.angle*Math.PI/180*e);
       for(const c of group){
         c._pos=matVec(delta,c.pos);
