@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>God's Number — The Last Layer (data film)</title>
+<style>
+  :root{
+    --bg:#07080d; --ink:#f3f5f9; --muted:#a4adbe; --dim:#6f788b;
+    --orange:#ff7a1a; --amber:#ffb020; --gold:#ffd60a; --cyan:#51d6ff; --green:#27c26c; --red:#ff4d5e;
+    --sans:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;
+    --mono:"IBM Plex Mono","DM Mono",ui-monospace,monospace;
+    --serif:Georgia,"Liberation Serif","Times New Roman",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#000;overflow:hidden}
+  #stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#07080d;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+  #bg,#cube{position:absolute;display:block}
+  #bg{left:0;top:0;width:1920px;height:1080px;z-index:0}
+  #cube{left:0;top:0;width:900px;height:900px;z-index:2;opacity:0;pointer-events:none}
+  .scene{position:absolute;inset:0;z-index:3;visibility:hidden;opacity:0}
+  .s-kicker{position:absolute;left:96px;top:78px;font-family:var(--mono);font-size:21px;letter-spacing:.17em;text-transform:uppercase;color:var(--orange);display:flex;align-items:center;gap:16px;line-height:1.4}
+  .s-kicker::before{content:"";width:38px;height:2px;background:currentColor;opacity:.8;flex:none}
+  .mono{font-family:var(--mono)}
+  .serif{font-family:var(--serif);font-style:italic}
+
+  /* S0 */
+  #s0-kick{position:absolute;left:100px;top:300px;font-family:var(--mono);font-size:23px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  #s0-num{position:absolute;left:96px;top:368px;font-family:var(--mono);font-size:82px;font-weight:500;letter-spacing:-.035em;line-height:1.1;color:#fff;white-space:nowrap;display:flex;align-items:baseline}
+  #s0-num .grp{display:inline-block}
+  #s0-num .comma{display:inline-block;color:#7f889b;margin:0 2px 0 1px}
+  #s0-rule{position:absolute;left:100px;top:506px;height:2px;width:0;background:linear-gradient(90deg,var(--orange),rgba(255,122,26,0));transform-origin:left center}
+  #s0-q{position:absolute;left:98px;top:568px;font-family:var(--serif);font-style:italic;font-size:66px;letter-spacing:-.025em;color:#ffb36b;white-space:nowrap}
+  #s0-dot{position:absolute;left:100px;top:830px;width:20px;height:20px;border-radius:50%;background:var(--orange);box-shadow:0 0 38px 8px rgba(255,122,26,.55)}
+
+  /* S3 */
+  #s3-title{position:absolute;left:96px;top:164px;font-size:76px;font-weight:620;letter-spacing:-.04em;line-height:1.02;color:#fff}
+  #s3-title em{display:block;font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.025em;color:#ffb36b;font-size:82px;margin-top:2px}
+  #s3-credit{position:absolute;left:98px;top:386px;width:710px;font-size:24px;line-height:1.5;color:#c3cad8}
+  #s3-credit b{color:#fff;font-weight:600}
+  #s3-seq{position:absolute;left:96px;top:462px;display:grid;grid-template-columns:repeat(5,104px);gap:10px}
+  .tok{height:58px;border-radius:12px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:28px;color:#a4adbe;line-height:1}
+  #s3-counter{position:absolute;left:96px;top:742px;display:flex;align-items:baseline;gap:20px}
+  #s3-counter b{font-family:var(--mono);font-size:104px;font-weight:500;letter-spacing:-.06em;line-height:.9;color:#fff}
+  #s3-counter span{font-family:var(--mono);font-size:21px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);line-height:1.5}
+  .callout{position:absolute;left:1718px;width:190px;padding-left:20px;border-left:1px solid rgba(255,255,255,.22);opacity:0}
+  .callout::before{content:"";position:absolute;left:-4px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--c,var(--orange));box-shadow:0 0 16px var(--c,var(--orange))}
+  .callout span{display:block;font-family:var(--mono);font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:var(--c,var(--orange));line-height:1.3}
+  .callout b{display:block;font-family:var(--sans);font-size:25px;font-weight:600;letter-spacing:-.01em;color:#fff;line-height:1.3;margin-top:6px}
+  #s3-call1{top:448px}
+  #s3-call2{top:596px;--c:var(--cyan)}
+
+  /* S4 */
+  #s4-title{position:absolute;left:96px;top:112px;font-size:68px;font-weight:620;letter-spacing:-.04em;line-height:1;color:#fff}
+  #s4-title em{font-family:var(--serif);font-style:italic;font-weight:400;color:#ffb36b;letter-spacing:-.02em;font-size:74px}
+  #s4-sub{position:absolute;left:98px;top:204px;font-family:var(--mono);font-size:21px;letter-spacing:.02em;color:var(--dim)}
+  #s4-readout{position:absolute;left:820px;top:116px;width:360px;text-align:right}
+  #s4-readout .yr{font-family:var(--mono);font-size:21px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  #s4-readout .gap{display:flex;align-items:baseline;justify-content:flex-end;gap:14px;font-family:var(--mono);font-size:74px;font-weight:500;letter-spacing:-.055em;line-height:1.05;color:#fff;margin-top:6px}
+  #s4-readout .gap small{font-family:var(--mono);font-size:17px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-weight:400;line-height:1.35;text-align:left;width:122px;flex:none;letter-spacing:.06em}
+  #s4-readout .gap.zero{color:#7ce8a7}
+  #s4-readout .bounds{font-family:var(--mono);font-size:20px;color:var(--muted);margin-top:6px;letter-spacing:.01em}
+  #s4-readout .bounds b{font-weight:500}
+  #s4-readout .bounds .lo{color:#9ee8ff}
+  #s4-readout .bounds .hi{color:#ffc18a}
+  #eqlabel{position:absolute;left:1282px;top:246px;font-family:var(--mono);font-size:18px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+  .eq-line{position:absolute;left:1282px;font-family:var(--mono);font-size:38px;font-weight:500;letter-spacing:-.03em;color:#e9edf5;line-height:1.2}
+  .eq-line b{font-weight:500;color:#ffb36b}
+  .eq-line.lo b{color:#8fe8ff}
+  .eq-line.q{color:#8e97a9}
+  .eq-line.q b{color:#ffb36b}
+  #eq1{top:290px}
+  #eq2q{top:354px}
+  #eq2{top:354px}
+  #eqrule{position:absolute;left:1282px;top:430px;width:0;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(255,255,255,0))}
+  #eq3{position:absolute;left:1280px;top:466px;font-family:var(--mono);font-size:40px;font-weight:500;letter-spacing:-.035em;color:#fff;white-space:nowrap}
+  #eq3 b{color:#ffb36b;font-weight:500}
+  #eq4{position:absolute;left:1282px;top:552px;font-family:var(--serif);font-style:italic;font-size:58px;letter-spacing:-.025em;color:#ffb36b;line-height:1.1;white-space:nowrap}
+  #eq4 b{font-family:var(--sans);font-style:normal;font-weight:650;color:#7ce8a7;letter-spacing:-.04em;font-size:64px}
+  #eqcredit{position:absolute;left:1282px;top:676px;width:450px;font-family:var(--mono);font-size:17px;line-height:1.72;color:var(--dim)}
+  #eqcredit b{color:var(--muted);font-weight:400}
+
+  /* S5 */
+  #s5 .s-kicker{top:112px}
+  #s5-l1{position:absolute;left:96px;top:212px;font-family:var(--serif);font-style:italic;font-size:96px;letter-spacing:-.03em;line-height:1;color:#f6f0e9}
+  #s5-l2{position:absolute;left:86px;top:316px;display:flex;align-items:baseline;font-family:var(--sans);font-weight:680;letter-spacing:-.075em;line-height:.86;color:#fff;white-space:nowrap}
+  #s5-l2 .twenty{font-size:338px;color:var(--orange);text-shadow:0 0 70px rgba(255,122,26,.28)}
+  #s5-l2 .period{font-size:250px;color:#fff;margin-left:-4px}
+  #s5-sub{position:absolute;left:98px;top:744px;font-family:var(--mono);font-size:29px;letter-spacing:-.01em;color:#b6c0d0}
+  #s5-src{position:absolute;left:98px;top:800px;font-family:var(--mono);font-size:22px;letter-spacing:.02em;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <canvas id="cube" width="900" height="900"></canvas>
+
+  <div class="scene" id="s0">
+    <div id="s0-kick">Every reachable Rubik's Cube</div>
+    <div id="s0-num"></div>
+    <div id="s0-rule"></div>
+    <div id="s0-q">How far from solved can one be?</div>
+    <div id="s0-dot"></div>
+  </div>
+
+  <div class="scene" id="s3">
+    <div class="s-kicker" id="s3-kick">Superflip · 20 moves · HTM</div>
+    <div id="s3-title">Corners solved.<em>Every edge flipped.</em></div>
+    <div id="s3-credit">The first position proven to require 20 moves — <b>Michael Reid, January 1995.</b></div>
+    <div id="s3-seq"></div>
+    <div id="s3-counter"><b id="s3-count">00</b><span>/ 20 moves<br>applied from solved</span></div>
+    <div class="callout" id="s3-call1"><span>Corners</span><b>8 / 8 solved</b></div>
+    <div class="callout" id="s3-call2"><span>Edges</span><b>12 / 12 flipped</b></div>
+  </div>
+
+  <div class="scene" id="s4">
+    <div class="s-kicker">The proof · July 2010</div>
+    <div id="s4-title">The gap <em>closes.</em></div>
+    <div id="s4-sub">God's number, squeezed from both sides</div>
+    <div id="s4-readout">
+      <div class="yr" id="s4-yr">1981 · July</div>
+      <div class="gap" id="s4-gap">34<small>moves of uncertainty</small></div>
+      <div class="bounds" id="s4-bounds"><span class="lo">lower 18</span> &nbsp;·&nbsp; <span class="hi">upper 52</span></div>
+    </div>
+    <div id="eqlabel">Two bounds, one number</div>
+    <div class="eq-line" id="eq1">superflip <b>≥ 20</b></div>
+    <div class="eq-line q" id="eq2q">every cube <b>≤ ?</b></div>
+    <div class="eq-line lo" id="eq2">every cube <b>≤ 20</b></div>
+    <div id="eqrule"></div>
+    <div id="eq3">20 <b>≤</b> God's number <b>≤</b> 20</div>
+    <div id="eq4">God's number is <b>20.</b></div>
+    <div id="eqcredit"><b>Tomas Rokicki · Herbert Kociemba<br>Morley Davidson · John Dethridge</b><br>≈ 35 CPU-years · 55,882,296 cosets solved<br>2,217,093,120 cosets partitioned</div>
+  </div>
+
+  <div class="scene" id="s5">
+    <div class="s-kicker">The answer · half-turn metric</div>
+    <div id="s5-l1">God's number is</div>
+    <div id="s5-l2"><span class="twenty">20</span><span class="period">.</span></div>
+    <div id="s5-sub">Most common: 18 moves &nbsp;·&nbsp; Farthest: 20 moves</div>
+    <div id="s5-src">Data &amp; proof: cube20.org</div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const W = 1920, H = 1080, FPS = 30;
+const DURATION = 42;
+
+/* ---------------- small maths ---------------- */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeOutQuint = t => 1 - Math.pow(1 - clamp(t), 5);
+const easeInOutCubic = t => { t = clamp(t); return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; };
+const easeOutExpo = t => { t = clamp(t); return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); };
+const rgba = (r, g, b, a = 1) => `rgba(${r},${g},${b},${a})`;
+const fmtInt = n => Math.round(n).toLocaleString("en-US");
+const fadeInOut = (t, inA, inB, outA, outB) => smooth(seg(t, inA, inB)) * (1 - smooth(seg(t, outA, outB)));
+
+const bg = document.getElementById("bg"), ctx = bg.getContext("2d");
+const cubeCanvas = document.getElementById("cube");
+const el = id => document.getElementById(id);
+
+/* ---------------- data ---------------- */
+const HTM = [
+  "1", "18", "243", "3240", "43239", "574908", "7618438", "100803036",
+  "1332343288", "17596479795", "232248063316", "3063288809012", "40374425656248",
+  "531653418284628", "6989320578825358", "91365146187124313",
+  "1100000000000000000", "12000000000000000000", "29000000000000000000",
+  "1500000000000000000", "490000000"
+].map(Number);
+
+const TL_EVENTS = [
+  { year: 1981.54, label: "July 1981", lower: 18, upper: 52 },
+  { year: 1990.92, label: "December 1990", lower: 18, upper: 42 },
+  { year: 1992.37, label: "May 1992", lower: 18, upper: 39 },
+  { year: 1992.41, label: "May 1992", lower: 18, upper: 37 },
+  { year: 1995.04, label: "January 1995", lower: 18, upper: 29 },
+  { year: 1995.07, label: "January 1995", lower: 20, upper: 29 },
+  { year: 2005.92, label: "December 2005", lower: 20, upper: 28 },
+  { year: 2006.29, label: "April 2006", lower: 20, upper: 27 },
+  { year: 2007.37, label: "May 2007", lower: 20, upper: 26 },
+  { year: 2008.20, label: "March 2008", lower: 20, upper: 25 },
+  { year: 2008.29, label: "April 2008", lower: 20, upper: 23 },
+  { year: 2008.58, label: "August 2008", lower: 20, upper: 22 },
+  { year: 2010.50, label: "July 2010", lower: 20, upper: 20 }
+];
+
+/* ---------------- 3D cube engine + WebGL ---------------- */
+const BASE_MOVES = { R: [0, 1, -90], L: [0, -1, 90], U: [1, 1, -90], D: [1, -1, 90], F: [2, 1, -90], B: [2, -1, 90] };
+const I3 = () => [[1,0,0],[0,1,0],[0,0,1]];
+const m3mul = (A, B) => A.map((r, i) => [0,1,2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j]));
+const m3vec = (A, v) => A.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2]);
+function m3rot(axis, deg){
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  if (axis === 0) return [[1,0,0],[0,c,-s],[0,s,c]];
+  if (axis === 1) return [[c,0,s],[0,1,0],[-s,0,c]];
+  return [[c,-s,0],[s,c,0],[0,0,1]];
+}
+const smoothStep = t => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
+function parseAlg(text){
+  return text.trim().split(/\s+/).map(label => {
+    const b = BASE_MOVES[label[0]];
+    let angle = b[2];
+    if (label.includes("'")) angle = -angle;
+    if (label.includes("2")) angle *= 2;
+    return { label, axis: b[0], layer: b[1], angle };
+  });
+}
+function solvedCubies(){
+  const cs = [];
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++){
+    if (!x && !y && !z) continue;
+    cs.push({ home: [x,y,z], pos: [x,y,z], rot: I3(), cols: [
+      x === 1 ? 0 : null, x === -1 ? 1 : null, y === 1 ? 2 : null, y === -1 ? 3 : null, z === 1 ? 4 : null, z === -1 ? 5 : null
+    ]});
+  }
+  return cs;
+}
+function applyMove(cs, m, angle, round){
+  const R = m3rot(m.axis, angle);
+  for (const c of cs){
+    if (Math.abs(c.pos[m.axis] - m.layer) < 1e-6){
+      let np = m3vec(R, c.pos), nr = m3mul(R, c.rot);
+      if (round){ np = np.map(v => Math.round(v)); nr = nr.map(row => row.map(v => Math.round(v))); }
+      c.pos = np; c.rot = nr;
+    }
+  }
+}
+function cubeStateAt(moves, progress){
+  const cs = solvedCubies();
+  const whole = Math.min(moves.length, Math.floor(progress + 1e-7));
+  for (let i = 0; i < whole; i++) applyMove(cs, moves[i], moves[i].angle, true);
+  if (whole < moves.length){
+    const frac = clamp(progress - whole);
+    if (frac > 1e-4) applyMove(cs, moves[whole], moves[whole].angle * smoothStep(frac), false);
+  }
+  return cs;
+}
+const CUBE_COLORS = [[0.91,0.10,0.14],[1.00,0.44,0.03],[0.975,0.975,0.965],[1.00,0.83,0.04],[0.05,0.66,0.24],[0.06,0.34,0.84]];
+const GL_VS = `attribute vec3 aPos; attribute vec3 aNormal; attribute vec2 aUV;
+uniform mat4 uModel; uniform mat4 uVP; uniform mat3 uNormal;
+varying vec3 vN; varying vec2 vUV;
+void main(){ vN=uNormal*aNormal; vUV=aUV; gl_Position=uVP*uModel*vec4(aPos,1.0); }`;
+const GL_FS = `precision highp float;
+varying vec3 vN; varying vec2 vUV; uniform vec3 uColor; uniform float uSticker;
+void main(){
+  vec3 N=normalize(vN);
+  vec3 L=normalize(vec3(-0.40,0.76,0.62));
+  vec3 L2=normalize(vec3(0.66,0.24,0.54));
+  vec3 V=vec3(0.0,0.0,1.0);
+  float d1=max(dot(N,L),0.0);
+  float d2=max(dot(N,L2),0.0);
+  float sp=pow(max(dot(N,normalize(L+V)),0.0),46.0);
+  vec3 col=vec3(0.070,0.076,0.088)*(0.55+0.95*d1+0.32*d2)+vec3(0.24*sp);
+  if(uSticker>0.5){
+    vec2 q=abs(vUV-0.5)-vec2(0.33);
+    float sd=length(max(q,0.0))+min(max(q.x,q.y),0.0)-0.055;
+    float inside=1.0-smoothstep(-0.008,0.008,sd);
+    float rim=1.0-smoothstep(-0.008,0.008,sd-0.022);
+    col=mix(col,vec3(0.018,0.021,0.026),rim);
+    vec3 sticker=uColor*(0.87+0.18*d1+0.05*d2)+vec3(0.10*sp);
+    col=mix(col,sticker,inside);
+  }
+  float edge=min(min(vUV.x,1.0-vUV.x),min(vUV.y,1.0-vUV.y));
+  float bevel=1.0-smoothstep(0.0,0.038,edge);
+  col+=vec3(0.20,0.21,0.225)*bevel*(0.42+0.58*d1);
+  gl_FragColor=vec4(col,1.0);
+}`;
+const GL_PLASTIC = [0.93, 0.94, 0.95];
+function createFilmGL(canvas){
+  const gl = canvas.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  if (!gl) return null;
+  const compile = (type, src) => {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "shader");
+    return s;
+  };
+  let prog, loc = {}, vbo, ibo;
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, GL_VS));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, GL_FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
+    for (const n of ["aPos","aNormal","aUV"]) loc[n] = gl.getAttribLocation(prog, n);
+    for (const n of ["uModel","uVP","uNormal","uColor","uSticker"]) loc[n] = gl.getUniformLocation(prog, n);
+    const F = [
+      [[1,0,0],[0,0,-1],[0,1,0]], [[-1,0,0],[0,0,1],[0,1,0]],
+      [[0,1,0],[1,0,0],[0,0,-1]], [[0,-1,0],[1,0,0],[0,0,1]],
+      [[0,0,1],[1,0,0],[0,1,0]], [[0,0,-1],[-1,0,0],[0,1,0]]
+    ];
+    const verts = [], inds = []; let base = 0;
+    for (const [n, r, u] of F){
+      for (const [cu, cv] of [[0,0],[1,0],[1,1],[0,1]]){
+        const a = cu - .5, b = cv - .5;
+        verts.push(n[0]*.5 + r[0]*a + u[0]*b, n[1]*.5 + r[1]*a + u[1]*b, n[2]*.5 + r[2]*a + u[2]*b, n[0], n[1], n[2], cu, cv);
+      }
+      inds.push(base, base+1, base+2, base, base+2, base+3); base += 4;
+    }
+    vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(inds), gl.STATIC_DRAW);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  } catch (e){ return null; }
+
+  const dot = (a,b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const norm = a => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; };
+  function m4mul(a,b){
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  }
+  function perspective(fovy, aspect, near, far){
+    const f = 1 / Math.tan(fovy/2);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
+  }
+  function lookAt(eye, center, up){
+    const z = norm([eye[0]-center[0], eye[1]-center[1], eye[2]-center[2]]);
+    const x = norm(cross(up, z)), y = cross(z, x);
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
+  }
+  return function draw(cs, yaw, elev, zoom = 1){
+    const w = canvas.width, h = canvas.height, aspect = w / h;
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+    const P = perspective(31 * Math.PI / 180, aspect, .1, 40);
+    const rad = 7.15 * zoom * Math.max(1.15, 1.46 / aspect);
+    const eye = [Math.sin(yaw)*Math.cos(elev)*rad, Math.sin(elev)*rad, Math.cos(yaw)*Math.cos(elev)*rad];
+    const view = lookAt(eye, [0,0,0], [0,1,0]);
+    gl.uniformMatrix4fv(loc.uVP, false, m4mul(P, view));
+    const V3 = [[view[0],view[4],view[8]],[view[1],view[5],view[9]],[view[2],view[6],view[10]]];
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    const stride = 32;
+    gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(loc.aNormal); gl.vertexAttribPointer(loc.aNormal, 3, gl.FLOAT, false, stride, 12);
+    gl.enableVertexAttribArray(loc.aUV); gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, stride, 24);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+    const S = 0.992;
+    for (const c of cs){
+      const N = m3mul(V3, c.rot);
+      gl.uniformMatrix3fv(loc.uNormal, false, new Float32Array([N[0][0],N[1][0],N[2][0], N[0][1],N[1][1],N[2][1], N[0][2],N[1][2],N[2][2]]));
+      gl.uniformMatrix4fv(loc.uModel, false, new Float32Array([
+        c.rot[0][0]*S,c.rot[1][0]*S,c.rot[2][0]*S,0,
+        c.rot[0][1]*S,c.rot[1][1]*S,c.rot[2][1]*S,0,
+        c.rot[0][2]*S,c.rot[1][2]*S,c.rot[2][2]*S,0,
+        c.pos[0],c.pos[1],c.pos[2],1
+      ]));
+      for (let f = 0; f < 6; f++){
+        const col = c.cols[f] == null ? null : CUBE_COLORS[c.cols[f]];
+        gl.uniform3fv(loc.uColor, col || GL_PLASTIC);
+        gl.uniform1f(loc.uSticker, col ? 1 : 0);
+        gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, f * 12);
+      }
+    }
+  };
+}
+const SUPERFLIP_ALG = "R L U2 F U' D F2 R2 B2 L U2 F' B' U R2 D F2 U R2 U";
+const SF_MOVES = parseAlg(SUPERFLIP_ALG);
+let drawCubeGL = createFilmGL(cubeCanvas);
+const sfFinalState = cubeStateAt(SF_MOVES, 20);
+
+/* ---------------- DOM prep ---------------- */
+const groups = ["43","252","003","274","489","856","000"];
+const s0num = el("s0-num");
+s0num.innerHTML = groups.map((g, i) => `<span class="grp">${g}</span>` + (i < groups.length - 1 ? `<span class="comma">,</span>` : "")).join("");
+const seqEl = el("s3-seq");
+seqEl.innerHTML = SF_MOVES.map(m => `<span class="tok">${m.label}</span>`).join("");
+const tokenEls = Array.from(seqEl.children);
+
+/* ---------------- background ---------------- */
+function drawBackground(t){
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#07080d";
+  ctx.fillRect(0, 0, W, H);
+  // subtle grid
+  ctx.strokeStyle = "rgba(255,255,255,.028)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 72){ ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 72){ ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+  // soft colour wash
+  const g1 = ctx.createRadialGradient(W * .82, H * .12, 20, W * .82, H * .12, 900);
+  g1.addColorStop(0, "rgba(255,122,26,.10)"); g1.addColorStop(1, "rgba(255,122,26,0)");
+  ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+  const g2 = ctx.createRadialGradient(W * .08, H * .85, 20, W * .08, H * .85, 820);
+  g2.addColorStop(0, "rgba(75,123,255,.07)"); g2.addColorStop(1, "rgba(75,123,255,0)");
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  // studio glow behind the cube
+  const pose = getCubePose(t);
+  if (pose.opacity > 0.01){
+    const cx = pose.left + pose.size / 2, cy = pose.top + pose.size / 2, r = pose.size * .6;
+    const g3 = ctx.createRadialGradient(cx, cy, r * .06, cx, cy, r);
+    g3.addColorStop(0, `rgba(255,136,48,${.26 * pose.opacity})`);
+    g3.addColorStop(.5, `rgba(86,104,255,${.10 * pose.opacity})`);
+    g3.addColorStop(1, "rgba(7,8,13,0)");
+    ctx.fillStyle = g3; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  // vignette
+  const vg = ctx.createRadialGradient(W/2, H/2, H*.35, W/2, H/2, H*1.05);
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.42)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+/* ---------------- S0 ---------------- */
+function drawS0(t){
+  const scene = el("s0");
+  if (t > 4.02){ scene.style.visibility = "hidden"; scene.style.opacity = 0; return; }
+  scene.style.visibility = "visible";
+  const inAlpha = smooth(seg(t, 0, .35));
+  const outAlpha = 1 - smooth(seg(t, 3.66, 4.0));
+  scene.style.opacity = (inAlpha * outAlpha).toFixed(4);
+  // number groups assemble
+  const grpEls = Array.from(s0num.children);
+  let gi = 0;
+  for (let i = 0; i < grpEls.length; i++){
+    const g = grpEls[i];
+    if (g.classList.contains("comma")){
+      const p = smooth(seg(t, 0.95 + gi * .075, 1.25 + gi * .075));
+      g.style.opacity = (p * .9).toFixed(3);
+    } else {
+      const p = easeOutCubic(seg(t, .32 + gi * .22, .82 + gi * .22));
+      g.style.opacity = p.toFixed(3);
+      g.style.transform = `translateY(${((1 - p) * 26).toFixed(1)}px)`;
+      gi++;
+    }
+  }
+  el("s0-kick").style.opacity = smooth(seg(t, .05, .5)).toFixed(3);
+  el("s0-rule").style.width = (easeOutCubic(seg(t, 1.55, 2.25)) * 1080).toFixed(1) + "px";
+  const qp = easeOutCubic(seg(t, 2.1, 2.95));
+  const q = el("s0-q");
+  q.style.opacity = qp.toFixed(3);
+  q.style.transform = `translateY(${((1 - qp) * 20).toFixed(1)}px)`;
+  const dp = easeOutCubic(seg(t, 2.5, 3.1));
+  const dot = el("s0-dot");
+  dot.style.opacity = dp.toFixed(3);
+  dot.style.transform = `translate(${((1 - dp) * -30).toFixed(1)}px,0) scale(${(.4 + dp * .6).toFixed(3)})`;
+}
+
+/* ---------------- S1 / S2 : the mountain and the cliff ---------------- */
+function roundRect(c, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+}
+function drawBars(c, t){
+  const baseY = 900, maxH = 620, xLeft = 120, xRight = 1820;
+  const slot = (xRight - xLeft) / 21, barW = Math.min(56, slot * .64);
+  const cx = d => xLeft + (d + .5) * slot;
+  const barH = d => Math.max(7, maxH * Math.log10(Math.max(1, HTM[d])) / 20);
+
+  // horizontal grid + y labels
+  c.save();
+  c.font = '20px "IBM Plex Mono", monospace';
+  c.textAlign = "right"; c.textBaseline = "middle";
+  for (const [v, lab] of [[1, "10⁰"], [1e6, "10⁶"], [1e12, "10¹²"], [1e18, "10¹⁸"]]){
+    const y = baseY - maxH * Math.log10(v) / 20;
+    c.strokeStyle = v === 1 ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.075)";
+    c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(xLeft, y + .5); c.lineTo(xRight, y + .5); c.stroke();
+    c.fillStyle = "#697286";
+    c.fillText(lab, 100, y);
+  }
+  c.restore();
+
+  // bars
+  for (let d = 0; d <= 20; d++){
+    let p = 0;
+    if (d <= 18) p = easeOutCubic(seg(t, 4.32 + d * .25, 4.32 + d * .25 + .64));
+    else if (d === 19) p = easeOutCubic(seg(t, 12.7, 13.45));
+    else if (d === 20) p = easeOutCubic(seg(t, 13.02, 13.82));
+    if (p <= 0) continue;
+    const x = cx(d) - barW / 2;
+    const h = Math.max(5, barH(d) * p);
+    const y = baseY - h;
+    c.save();
+    if (d <= 15){
+      const g = c.createLinearGradient(0, y, 0, baseY);
+      g.addColorStop(0, "#ffbd3e"); g.addColorStop(.55, "#ff8a29"); g.addColorStop(1, "#e95c10");
+      c.fillStyle = g;
+      roundRect(c, x, y, barW, h, Math.min(7, barW * .18)); c.fill();
+      c.fillStyle = "rgba(255,255,255,.32)";
+      c.fillRect(x + 3, y + 1, barW - 6, 1.6);
+    } else {
+      c.fillStyle = "rgba(255,122,26,.13)";
+      roundRect(c, x, y, barW, h, 7); c.fill();
+      c.save();
+      roundRect(c, x, y, barW, h, 7); c.clip();
+      c.strokeStyle = "rgba(255,138,46,.55)"; c.lineWidth = 2;
+      for (let k = -h; k < barW + h; k += 10){
+        c.beginPath(); c.moveTo(x + k, baseY); c.lineTo(x + k + h, y); c.stroke();
+      }
+      c.restore();
+      c.strokeStyle = "#ff8a3d"; c.lineWidth = 2.4;
+      roundRect(c, x + 1, y + 1, barW - 2, h - 1, 6); c.stroke();
+    }
+    c.restore();
+  }
+
+  // x labels
+  c.save();
+  c.font = '20px "IBM Plex Mono", monospace';
+  c.textAlign = "center"; c.textBaseline = "top";
+  for (let d = 0; d <= 20; d++){
+    const isKey = d === 18 || d === 20;
+    c.fillStyle = isKey ? "#ffffff" : "#7c8598";
+    c.font = `${isKey ? "500 " : ""}20px "IBM Plex Mono", monospace`;
+    c.fillText(String(d), cx(d), baseY + 20);
+  }
+  c.restore();
+
+  // value tag on bar 18
+  const p18 = smooth(seg(t, 9.25, 9.6)) * (1 - smooth(seg(t, 13.15, 13.55)));
+  if (p18 > 0.001){
+    c.save();
+    c.globalAlpha = p18;
+    const x = cx(18), y = baseY - barH(18) - 44;
+    c.font = '500 24px "IBM Plex Mono", monospace';
+    const txt = "≈ 29 quintillion";
+    const w = c.measureText(txt).width + 32;
+    c.fillStyle = "rgba(10,12,19,.9)"; c.strokeStyle = "rgba(255,170,80,.45)"; c.lineWidth = 1.5;
+    roundRect(c, x - w/2, y - 23, w, 42, 11); c.fill(); c.stroke();
+    c.fillStyle = "#ffd9ae"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(txt, x, y - 1);
+    c.restore();
+  }
+  // value tag on bar 20 (log)
+  const p20 = smooth(seg(t, 13.65, 13.95)) * (1 - smooth(seg(t, 16.85, 17.1)));
+  if (p20 > 0.001){
+    c.save();
+    c.globalAlpha = p20;
+    const x = cx(20) - 6, y = baseY - barH(20) - 44;
+    c.font = '500 23px "IBM Plex Mono", monospace';
+    const txt = "≈ 490 million";
+    const w = c.measureText(txt).width + 28;
+    c.fillStyle = "rgba(10,12,19,.9)"; c.strokeStyle = "rgba(255,170,80,.45)"; c.lineWidth = 1.5;
+    roundRect(c, x - w, y - 23, w, 42, 11); c.fill(); c.stroke();
+    c.fillStyle = "#ffd9ae"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(txt, x - w/2, y - 1);
+    c.restore();
+  }
+}
+function drawS1S2(t){
+  if (t < 4.0 || t > 20.02) return;
+  const alpha = smooth(seg(t, 4.0, 4.35)) * (1 - smooth(seg(t, 19.7, 20.0)));
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // chart dims when the giant number is up
+  const dim = smooth(seg(t, 17.05, 17.45));
+  ctx.save();
+  ctx.globalAlpha = alpha * (1 - dim * .68);
+  drawBars(ctx, t);
+  ctx.restore();
+
+  // header
+  const hAlpha = (1 - smooth(seg(t, 17.0, 17.3)));
+  ctx.save();
+  ctx.globalAlpha = alpha * hAlpha;
+  ctx.fillStyle = "#ff7a1a";
+  ctx.fillRect(96, 86, 38, 2);
+  ctx.font = '21px "IBM Plex Mono", monospace';
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ff7a1a";
+  ctx.fillText("DISTANCE FROM SOLVED", 150, 87);
+  ctx.font = '23px "IBM Plex Mono", monospace';
+  ctx.fillStyle = "#7c8598";
+  ctx.fillText("shortest solution · half-turn metric · 18 moves per position", 150, 125);
+  // scale chip
+  ctx.font = '20px "IBM Plex Mono", monospace';
+  const chip = "LOG SCALE";
+  const cw = ctx.measureText(chip).width + 44;
+  ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 1.5;
+  roundRect(ctx, 1826 - cw, 72, cw, 42, 21); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#c6cedd"; ctx.textAlign = "center"; ctx.fillText(chip, 1826 - cw/2, 94);
+  // legend
+  ctx.textAlign = "left";
+  const ly = 1022;
+  ctx.fillStyle = "#ff9a3d"; roundRect(ctx, 120, ly - 10, 18, 18, 4); ctx.fill();
+  ctx.font = '20px "IBM Plex Mono", monospace'; ctx.fillStyle = "#939db0";
+  ctx.fillText("exact 0–15", 150, ly);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(330, ly - 10, 18, 18); ctx.clip();
+  ctx.fillStyle = "rgba(255,122,26,.14)"; ctx.fillRect(330, ly - 10, 18, 18);
+  ctx.strokeStyle = "rgba(255,138,46,.6)"; ctx.lineWidth = 1.6;
+  for (let k = -20; k < 40; k += 6){ ctx.beginPath(); ctx.moveTo(330 + k, ly + 10); ctx.lineTo(330 + k + 20, ly - 10); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = "#ff8a3d"; ctx.lineWidth = 1.8; roundRect(ctx, 330, ly - 10, 18, 18, 4); ctx.stroke();
+  ctx.fillStyle = "#939db0"; ctx.fillText("estimate 16–20", 360, ly);
+  ctx.textAlign = "right"; ctx.fillStyle = "#5f687b"; ctx.fillText("cube20.org", 1830, ly);
+  ctx.restore();
+
+  // S1 headline
+  const hIn = easeOutCubic(seg(t, 9.8, 10.5));
+  const hOut = 1 - smooth(seg(t, 12.9, 13.35));
+  if (hIn > 0 && hOut > 0){
+    ctx.save();
+    ctx.globalAlpha = hIn * hOut;
+    ctx.translate(0, (1 - hIn) * 24);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.font = 'italic 68px Georgia, serif';
+    ctx.fillStyle = "#ffc58e";
+    ctx.fillText("The mountain peaks at 18.", 96, 198);
+    ctx.font = '24px "IBM Plex Mono", monospace';
+    ctx.fillStyle = "#aeb7c8";
+    ctx.fillText("≈ 29 quintillion positions  ·  about two-thirds of all cubes", 100, 242);
+    ctx.restore();
+  }
+
+  // S2 headline
+  const cIn = easeOutCubic(seg(t, 12.7, 13.25));
+  const cOut = 1 - smooth(seg(t, 13.85, 14.15));
+  if (cIn > 0 && cOut > 0){
+    ctx.save();
+    ctx.globalAlpha = cIn * cOut;
+    ctx.textAlign = "left";
+    ctx.font = 'italic 68px Georgia, serif'; ctx.fillStyle = "#ffc58e";
+    ctx.fillText("Then the floor drops.", 96, 198);
+    ctx.restore();
+  }
+
+  // linear inset
+  if (t >= 13.95 && t <= 17.1){
+    const ia = easeOutCubic(seg(t, 13.95, 14.4)) * (1 - smooth(seg(t, 16.65, 17.05)));
+    const iy = 190 + (1 - easeOutCubic(seg(t, 13.95, 14.45))) * 46;
+    const ix = 916, iw = 864, ih = 566;
+    ctx.save();
+    ctx.globalAlpha = ia;
+    ctx.shadowColor = "rgba(0,0,0,.65)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 24;
+    ctx.fillStyle = "rgba(11,14,23,.97)"; ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 1.5;
+    roundRect(ctx, ix, iy, iw, ih, 26); ctx.fill(); ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.stroke();
+    // header
+    ctx.fillStyle = "#ff8a3d"; ctx.font = '21px "IBM Plex Mono", monospace'; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillText("SAME DATA · LINEAR SCALE", ix + 42, iy + 56);
+    ctx.fillStyle = "#7c8598"; ctx.font = '19px "IBM Plex Mono", monospace';
+    ctx.fillText("21 bars · 0 to 30 quintillion positions", ix + 42, iy + 88);
+    ctx.textAlign = "right"; ctx.fillText("LOG → LINEAR", ix + iw - 42, iy + 56);
+    // inset bars
+    const bx0 = ix + 74, bx1 = ix + iw - 42, by = iy + ih - 112, maxH = 318;
+    const slot = (bx1 - bx0) / 21, bw = Math.min(26, slot * .66);
+    const linP = easeOutCubic(seg(t, 14.32, 15.25));
+    ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(bx0, by + .5); ctx.lineTo(bx1, by + .5); ctx.stroke();
+    for (let k = 0; k <= 4; k++){
+      const yy = by - maxH * k / 4;
+      ctx.strokeStyle = k === 0 ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.06)";
+      ctx.beginPath(); ctx.moveTo(bx0, yy + .5); ctx.lineTo(bx1, yy + .5); ctx.stroke();
+      ctx.fillStyle = "#5f687b"; ctx.font = '17px "IBM Plex Mono", monospace'; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(String(k * 7.5), bx0 - 14, yy);
+    }
+    for (let d = 0; d <= 20; d++){
+      const raw = HTM[d] / 30e18;
+      const h = Math.max(raw, .004) * maxH * linP;
+      const x = bx0 + (d + .5) * slot - bw / 2;
+      const y = by - h;
+      if (d === 20){
+        ctx.fillStyle = "#ff7a1a";
+        ctx.beginPath(); ctx.arc(bx0 + (d + .5) * slot, by, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,122,26,.65)"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(bx0 + (d + .5) * slot, by, 12, 0, Math.PI * 2); ctx.stroke();
+      } else if (d <= 15){
+        const g = ctx.createLinearGradient(0, y, 0, by);
+        g.addColorStop(0, "#ffbd3e"); g.addColorStop(1, "#e95c10");
+        ctx.fillStyle = g;
+        roundRect(ctx, x, y, bw, Math.max(h, raw > .002 ? 2 : 0.01), Math.min(5, bw * .25)); ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(255,122,26,.18)";
+        roundRect(ctx, x, y, bw, Math.max(h, 1), 5); ctx.fill();
+        ctx.strokeStyle = "#ff8a3d"; ctx.lineWidth = 2;
+        roundRect(ctx, x + 1, y + 1, bw - 2, Math.max(h - 1, 1), 4); ctx.stroke();
+      }
+    }
+    // distance labels
+    ctx.font = '16px "IBM Plex Mono", monospace'; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = "#6f788b";
+    for (const d of [0, 5, 10, 15, 18, 19, 20]) ctx.fillText(String(d), bx0 + (d + .5) * slot, by + 14);
+    // callout for 20
+    const ca = smooth(seg(t, 15.05, 15.45));
+    if (ca > 0){
+      ctx.save(); ctx.globalAlpha *= ca;
+      const tx = bx1, ty = by - 62;
+      ctx.strokeStyle = "rgba(255,138,61,.6)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(bx0 + 20.5 * slot + 9, by - 5); ctx.lineTo(tx - 250, ty + 10); ctx.stroke();
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.font = '500 23px "IBM Plex Mono", monospace'; ctx.fillStyle = "#ffc58e";
+      ctx.fillText("20 · ≈ 490,000,000", tx - 10, ty);
+      ctx.restore();
+    }
+    // caption
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.font = 'italic 34px Georgia, serif'; ctx.fillStyle = "#ffd0a0";
+    ctx.fillText("On a linear scale, the edge disappears.", ix + 42, iy + ih - 38);
+    ctx.restore();
+  }
+
+  // giant final number
+  if (t >= 17.05){
+    const ga = easeOutCubic(seg(t, 17.15, 17.65)) * (1 - smooth(seg(t, 19.62, 19.96)));
+    if (ga > 0.001){
+      ctx.save();
+      ctx.globalAlpha = ga;
+      const shade = ctx.createRadialGradient(W/2, 500, 120, W/2, 500, 1050);
+      shade.addColorStop(0, "rgba(7,8,13,.86)"); shade.addColorStop(.62, "rgba(7,8,13,.72)"); shade.addColorStop(1, "rgba(7,8,13,.18)");
+      ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = "center";
+      ctx.font = '21px "IBM Plex Mono", monospace'; ctx.fillStyle = "#ff7a1a";
+      ctx.fillText("THE FARTHEST LAYER", W/2, 336);
+      const count = Math.round(490000000 * easeOutCubic(seg(t, 17.15, 18.3)));
+      ctx.font = '500 126px "IBM Plex Mono", monospace'; ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(255,122,26,.35)"; ctx.shadowBlur = 50;
+      ctx.fillText("≈ " + fmtInt(count), W/2, 488);
+      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
+      ctx.font = '29px "IBM Plex Mono", monospace'; ctx.fillStyle = "#aab3c5";
+      ctx.fillText("positions at distance 20  ·  cube20.org estimate", W/2, 566);
+      ctx.font = 'italic 40px Georgia, serif'; ctx.fillStyle = "#ffd0a0";
+      ctx.fillText("Every one is twenty moves from solved.", W/2, 650);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------------- S3, S4, S5 DOM ---------------- */
+function setSceneOpacity(id, a, inA, inB, outA, outB){
+  const e = el(id);
+  const op = smooth(seg(a, inA, inB)) * (1 - smooth(seg(a, outA, outB)));
+  e.style.visibility = op > .001 ? "visible" : "hidden";
+  e.style.opacity = op.toFixed(4);
+  return op;
+}
+function drawS3DOM(t){
+  if (t < 19.9 || t > 29.3){ el("s3").style.visibility = "hidden"; return; }
+  const op = setSceneOpacity("s3", t, 20.12, 20.48, 28.2, 28.95);
+  if (op <= .001) return;
+  const progress = clamp((t - 20.48) / 0.27, 0, 20);
+  const done = Math.floor(progress + 1e-6);
+  const cur = progress < 20 && (progress - done) > 1e-4 ? done : -1;
+  for (let i = 0; i < tokenEls.length; i++){
+    const e = tokenEls[i];
+    const isDone = i < done || (progress >= 20 - 1e-6);
+    const isCur = i === cur;
+    if (isDone){
+      e.style.background = "#ff7a1a"; e.style.borderColor = "#ff7a1a"; e.style.color = "#1a0d02"; e.style.fontWeight = "600";
+      e.style.boxShadow = "0 0 26px rgba(255,122,26,.28)";
+    } else if (isCur){
+      e.style.background = "rgba(255,122,26,.2)"; e.style.borderColor = "#ff9a3d"; e.style.color = "#ffffff"; e.style.fontWeight = "600";
+      e.style.boxShadow = "0 0 24px rgba(255,122,26,.45)";
+    } else {
+      e.style.background = "rgba(255,255,255,.03)"; e.style.borderColor = "rgba(255,255,255,.14)"; e.style.color = "#8d97a9"; e.style.fontWeight = "400";
+      e.style.boxShadow = "none";
+    }
+  }
+  el("s3-count").textContent = String(done).padStart(2, "0");
+  el("s3-kick").style.opacity = smooth(seg(t, 20.2, 20.55)).toFixed(3);
+  const tp = easeOutCubic(seg(t, 20.2, 20.7));
+  el("s3-title").style.opacity = tp.toFixed(3);
+  el("s3-title").style.transform = `translateY(${((1 - tp) * 26).toFixed(1)}px)`;
+  const cp = smooth(seg(t, 25.92, 26.35));
+  const cr = el("s3-credit");
+  cr.style.opacity = cp.toFixed(3); cr.style.transform = `translateY(${((1 - cp) * 14).toFixed(1)}px)`;
+  const c1 = easeOutCubic(seg(t, 26.15, 26.5)), c2 = easeOutCubic(seg(t, 26.55, 26.9));
+  const call1 = el("s3-call1"), call2 = el("s3-call2");
+  call1.style.opacity = c1.toFixed(3); call1.style.transform = `translateX(${((1 - c1) * 24).toFixed(1)}px)`;
+  call2.style.opacity = c2.toFixed(3); call2.style.transform = `translateX(${((1 - c2) * 24).toFixed(1)}px)`;
+}
+
+function drawTimeline(c, t){
+  // timeline domain
+  const xL = 100, xR = 1190, yT = 362, yB = 824;
+  const dom = { x0: 1980.5, x1: 2011.1, y0: 16, y1: 56 };
+  const X = yr => xL + (yr - dom.x0) / (dom.x1 - dom.x0) * (xR - xL);
+  const Y = v => yT + (1 - (v - dom.y0) / (dom.y1 - dom.y0)) * (yB - yT);
+  const scanT = clamp((t - 30.0) / 3.4);
+  const scanYear = lerp(dom.x0, 2010.5, scanT);
+  const scanX = X(scanYear);
+
+  function pathLine(c, key){
+    c.beginPath();
+    c.moveTo(X(dom.x0), Y(TL_EVENTS[0][key]));
+    c.lineTo(X(TL_EVENTS[0].year), Y(TL_EVENTS[0][key]));
+    for (let i = 1; i < TL_EVENTS.length; i++){
+      c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i - 1][key]));
+      c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i][key]));
+    }
+    c.lineTo(X(dom.x1), Y(TL_EVENTS[TL_EVENTS.length - 1][key]));
+  }
+  function pathArea(c){
+    c.beginPath();
+    c.moveTo(X(dom.x0), Y(TL_EVENTS[0].upper));
+    c.lineTo(X(TL_EVENTS[0].year), Y(TL_EVENTS[0].upper));
+    for (let i = 1; i < TL_EVENTS.length; i++){
+      c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i - 1].upper));
+      c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i].upper));
+    }
+    c.lineTo(X(dom.x1), Y(TL_EVENTS[TL_EVENTS.length - 1].upper));
+    c.lineTo(X(dom.x1), Y(TL_EVENTS[TL_EVENTS.length - 1].lower));
+    for (let i = TL_EVENTS.length - 1; i >= 1; i--){
+      c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i].lower));
+      c.lineTo(X(TL_EVENTS[i].year), Y(TL_EVENTS[i - 1].lower));
+    }
+    c.lineTo(X(TL_EVENTS[0].year), Y(TL_EVENTS[0].lower));
+    c.lineTo(X(dom.x0), Y(TL_EVENTS[0].lower));
+    c.closePath();
+  }
+  function drawDots(c, alpha){
+    c.save(); c.globalAlpha = alpha;
+    for (const ev of TL_EVENTS){
+      for (const key of ["upper", "lower"]){
+        c.beginPath(); c.arc(X(ev.year), Y(ev[key]), 5, 0, Math.PI * 2);
+        c.fillStyle = key === "upper" ? "#ffb36b" : "#8fe8ff";
+        c.fill(); c.strokeStyle = "#0a0c13"; c.lineWidth = 2; c.stroke();
+      }
+    }
+    c.restore();
+  }
+  function drawRails(c){
+    // gap fill
+    pathArea(c);
+    const g = c.createLinearGradient(0, yT, 0, yB);
+    g.addColorStop(0, "rgba(255,138,46,.26)"); g.addColorStop(1, "rgba(255,90,60,.08)");
+    c.fillStyle = g; c.fill();
+    // upper
+    pathLine(c, "upper"); c.strokeStyle = "#ff8a2e"; c.lineWidth = 4.5; c.lineJoin = "round"; c.lineCap = "round"; c.stroke();
+    // lower
+    pathLine(c, "lower"); c.strokeStyle = "#51d6ff"; c.lineWidth = 4.5; c.lineJoin = "round"; c.lineCap = "round"; c.stroke();
+  }
+
+  // grid
+  c.save();
+  c.font = '20px "IBM Plex Mono", monospace'; c.textAlign = "right"; c.textBaseline = "middle";
+  for (const v of [20, 30, 40, 50]){
+    const y = Y(v);
+    c.strokeStyle = "rgba(255,255,255,.065)"; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(xL, y + .5); c.lineTo(xR, y + .5); c.stroke();
+    c.fillStyle = "#687186"; c.fillText(String(v), xL - 14, y);
+  }
+  c.textAlign = "center"; c.textBaseline = "top"; c.font = '20px "IBM Plex Mono", monospace';
+  for (const yr of [1981, 1986, 1991, 1996, 2001, 2006, 2010]){
+    const xx = X(yr);
+    c.strokeStyle = "rgba(255,255,255,.045)"; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(xx, yT); c.lineTo(xx, yB); c.stroke();
+    c.fillStyle = "#687186"; c.fillText(String(yr), xx, yB + 20);
+  }
+  // unit label
+  c.textAlign = "left"; c.fillStyle = "#596275"; c.font = '19px "IBM Plex Mono", monospace';
+  c.fillText("moves", xL - 40, yT - 34);
+  c.restore();
+
+  // ghost rails
+  c.save(); c.globalAlpha *= .16;
+  drawRails(c); drawDots(c, 1);
+  c.restore();
+
+  // bright rails up to scan line
+  c.save();
+  c.beginPath(); c.rect(xL - 2, 0, Math.max(0, scanX - xL + 2), H); c.clip();
+  drawRails(c); drawDots(c, 1);
+  c.restore();
+
+  // scan line
+  if (scanT > 0 && scanT < 1){
+    c.save();
+    c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 1.6; c.setLineDash([5, 7]);
+    c.beginPath(); c.moveTo(scanX, yT - 8); c.lineTo(scanX, yB + 4); c.stroke();
+    c.restore();
+  }
+  // endpoint pulse when gap closed
+  const pulse = smooth(seg(t, 33.35, 33.8));
+  if (pulse > 0){
+    const px = X(2010.5), py = Y(20);
+    const rr = 18 + (1 - easeOutCubic(seg(t, 33.35, 34.2))) * 34;
+    c.save();
+    c.globalAlpha = pulse * (1 - .45 * smooth(seg(t, 33.5, 35.4)));
+    c.strokeStyle = "rgba(124,232,167,.6)"; c.lineWidth = 3;
+    c.beginPath(); c.arc(px, py, rr, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = "#7ce8a7"; c.shadowColor = "#7ce8a7"; c.shadowBlur = 28;
+    c.beginPath(); c.arc(px, py, 9, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  // milestone pills along the top of the plot
+  const pillEvents = [
+    { t: 30.12, x: X(1981.54), y: yT - 38, txt: "1981 · 18–52", align: "left" },
+    { t: 31.78, x: X(1995.07), y: yT - 38, txt: "1995 · 20–29", align: "center" },
+    { t: 33.18, x: X(2008.58), y: yT - 38, txt: "2008 · 20–22", align: "center" },
+    { t: 33.4, x: X(2010.5), y: yT - 38, txt: "2010 · 20–20", align: "right" }
+  ];
+  c.save();
+  c.font = '500 20px "IBM Plex Mono", monospace'; c.textBaseline = "middle";
+  for (const p of pillEvents){
+    const a = smooth(seg(t, p.t, p.t + .35));
+    if (a <= .001) continue;
+    const w = c.measureText(p.txt).width + 26;
+    let bx = p.x - w/2;
+    if (p.align === "left") bx = p.x;
+    if (p.align === "right") bx = p.x - w;
+    c.globalAlpha = a;
+    c.fillStyle = "rgba(10,12,19,.82)"; c.strokeStyle = "rgba(255,170,80,.38)"; c.lineWidth = 1.4;
+    roundRect(c, bx, p.y - 17, w, 34, 17); c.fill(); c.stroke();
+    c.fillStyle = "#ffd9ae"; c.textAlign = "center";
+    c.fillText(p.txt, bx + w/2, p.y + 1);
+  }
+  c.restore();
+}
+
+function drawS4DOM(t){
+  if (t < 28.9 || t > 37.35){ el("s4").style.visibility = "hidden"; return; }
+  const op = setSceneOpacity("s4", t, 29.05, 29.45, 36.45, 37.05);
+  if (op <= .001) return;
+  const slide = (e, p, dy = 22) => { e.style.opacity = p.toFixed(3); e.style.transform = `translateY(${((1 - p) * dy).toFixed(1)}px)`; };
+  slide(el("s4-title"), easeOutCubic(seg(t, 29.1, 29.55)));
+  slide(el("s4-sub"), easeOutCubic(seg(t, 29.25, 29.7)), 12);
+  const rd = easeOutCubic(seg(t, 29.25, 29.65));
+  const ro = el("s4-readout"); ro.style.opacity = rd.toFixed(3);
+  // current event at scan
+  const scanT = clamp((t - 30.0) / 3.4);
+  const scanYear = lerp(1980.5, 2010.5, scanT);
+  let ev = TL_EVENTS[0];
+  for (const e of TL_EVENTS) if (e.year <= scanYear + 1e-6) ev = e;
+  const gap = ev.upper - ev.lower;
+  const yr = ev.label.replace(" ", " · ");
+  if (ro.dataset.yr !== yr){ ro.dataset.yr = yr; el("s4-yr").textContent = yr; }
+  const gapEl = el("s4-gap");
+  gapEl.classList.toggle("zero", gap === 0);
+  const gapTxt = String(gap) + '<small>moves of uncertainty</small>';
+  if (gapEl.dataset.v !== String(gap)){ gapEl.dataset.v = String(gap); gapEl.innerHTML = gapTxt; }
+  el("s4-bounds").innerHTML = `<span class="lo">lower ${ev.lower}</span> &nbsp;·&nbsp; <span class="hi">upper ${ev.upper}</span>`;
+  slide(el("eqlabel"), easeOutCubic(seg(t, 29.65, 30.05)), 14);
+  slide(el("eq1"), easeOutCubic(seg(t, 29.85, 30.25)), 18);
+  const q2 = easeOutCubic(seg(t, 30.15, 30.55)) * (1 - smooth(seg(t, 33.92, 34.18)));
+  slide(el("eq2q"), q2, 18);
+  slide(el("eq2"), easeOutCubic(seg(t, 34.02, 34.42)), 18);
+  el("eqrule").style.width = (easeOutCubic(seg(t, 34.32, 34.88)) * 520).toFixed(1) + "px";
+  slide(el("eq3"), easeOutCubic(seg(t, 34.55, 35.0)), 18);
+  slide(el("eq4"), easeOutCubic(seg(t, 35.0, 35.45)), 18);
+  slide(el("eqcredit"), easeOutCubic(seg(t, 35.45, 35.95)), 12);
+}
+
+function drawS5DOM(t){
+  if (t < 36.9) { el("s5").style.visibility = "hidden"; return; }
+  const op = smooth(seg(t, 37.0, 37.35)) * (1 - smooth(seg(t, 41.35, 42.0)));
+  const s5 = el("s5");
+  s5.style.visibility = op > .001 ? "visible" : "hidden";
+  s5.style.opacity = op.toFixed(4);
+  if (op <= .001) return;
+  el("s5").querySelector(".s-kicker").style.opacity = smooth(seg(t, 37.15, 37.55)).toFixed(3);
+  const l1 = easeOutCubic(seg(t, 37.05, 37.55));
+  const e1 = el("s5-l1"); e1.style.opacity = l1.toFixed(3); e1.style.transform = `translateY(${((1 - l1) * 24).toFixed(1)}px)`;
+  const l2 = easeOutCubic(seg(t, 37.2, 37.85));
+  const e2 = el("s5-l2"); e2.style.opacity = l2.toFixed(3); e2.style.transform = `translateY(${((1 - l2) * 34).toFixed(1)}px)`;
+  const l3 = easeOutCubic(seg(t, 38.2, 38.7));
+  const e3 = el("s5-sub"); e3.style.opacity = l3.toFixed(3); e3.style.transform = `translateY(${((1 - l3) * 12).toFixed(1)}px)`;
+  const l4 = easeOutCubic(seg(t, 38.65, 39.1));
+  const e4 = el("s5-src"); e4.style.opacity = l4.toFixed(3); e4.style.transform = `translateY(${((1 - l4) * 10).toFixed(1)}px)`;
+}
+
+/* ---------------- cube pose and draw ---------------- */
+function getCubePose(t){
+  const badge = { left: 1666, top: 818, size: 208 };
+  const s3 = { left: 892, top: 76, size: 900 };
+  const s5 = { left: 1250, top: 246, size: 570 };
+  let left = badge.left, top = badge.top, size = badge.size, opacity = 0;
+  if (t < 20.0) return { left, top, size, opacity: 0, progress: 0 };
+  if (t < 28.55){
+    left = s3.left; top = s3.top; size = s3.size;
+    opacity = smooth(seg(t, 20.02, 20.38));
+  } else if (t < 29.15){
+    const p = easeInOutCubic(seg(t, 28.55, 29.1));
+    left = lerp(s3.left, badge.left, p); top = lerp(s3.top, badge.top, p); size = lerp(s3.size, badge.size, p);
+    opacity = 1 - .04 * p;
+  } else if (t < 36.65){
+    left = badge.left; top = badge.top; size = badge.size; opacity = .96;
+  } else if (t < 37.25){
+    const p = easeInOutCubic(seg(t, 36.65, 37.2));
+    left = lerp(badge.left, s5.left, p); top = lerp(badge.top, s5.top, p); size = lerp(badge.size, s5.size, p);
+    opacity = .96;
+  } else {
+    left = s5.left; top = s5.top; size = s5.size;
+    opacity = .96 * (1 - smooth(seg(t, 41.35, 42.0)));
+  }
+  let progress = 20;
+  if (t >= 20.0 && t < 28.6) progress = clamp((t - 20.48) / 0.27, 0, 20);
+  return { left, top, size, opacity, progress };
+}
+function drawCubeLayer(t){
+  const pose = getCubePose(t);
+  const c = cubeCanvas;
+  if (pose.opacity <= .002){ c.style.opacity = "0"; return; }
+  c.style.opacity = pose.opacity.toFixed(3);
+  c.style.left = pose.left.toFixed(1) + "px";
+  c.style.top = pose.top.toFixed(1) + "px";
+  c.style.width = pose.size.toFixed(1) + "px";
+  c.style.height = pose.size.toFixed(1) + "px";
+  if (!drawCubeGL) return;
+  const state = pose.progress >= 20 - 1e-6 ? sfFinalState : cubeStateAt(SF_MOVES, pose.progress);
+  const yaw = 0.56 + Math.max(0, t - 20) * 0.09;
+  const elev = 0.33 + Math.sin((t - 20) * 0.22) * 0.035;
+  // schedule zooms: S3 uses a fuller cube, badge & S5 use 0.98
+  const zoom = 0.95;
+  drawCubeGL(state, yaw, elev, zoom);
+}
+
+/* ---------------- master render ---------------- */
+function renderFrame(t){
+  t = clamp(t, 0, DURATION);
+  drawBackground(t);
+  drawS0(t);
+  drawS1S2(t);
+  drawS3DOM(t);
+  // timeline is part of S4 and drawn before DOM text; dim with S4
+  if (t >= 28.9 && t <= 37.35){
+    const op = smooth(seg(t, 29.05, 29.45)) * (1 - smooth(seg(t, 36.45, 37.05)));
+    if (op > .001){
+      ctx.save(); ctx.globalAlpha = op;
+      drawTimeline(ctx, t);
+      ctx.restore();
+    }
+  }
+  drawS4DOM(t);
+  drawS5DOM(t);
+  drawCubeLayer(t);
+}
+window.renderFrame = renderFrame;
+window.DURATION = DURATION;
+
+if (!location.search.includes("render=1")){
+  // simple real-time preview when opened directly in a browser
+  let start = performance.now();
+  (function loop(now){
+    const t = ((now - start) / 1000) % (DURATION + 1.2);
+    renderFrame(Math.min(t, DURATION));
+    requestAnimationFrame(loop);
+  })(start);
+} else {
+  renderFrame(0);
+}
+
+// signal readiness for the renderer
+(async () => {
+  try { await document.fonts.ready; } catch (e){}
+  window.__filmReady = true;
+})();
+})();
+</script>
+</body>
+</html>

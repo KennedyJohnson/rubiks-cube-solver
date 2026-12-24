@@ -1,0 +1,3178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>God's Number — The 43 Quintillion Cube</title>
+<meta name="description" content="An interactive atlas of Rubik's Cube space: 43,252,003,274,489,856,000 positions, 20 layers of distance, and the cubes at the very edge.">
+<meta name="theme-color" content="#07080d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%2307080d'/%3E%3Cpath%20d='M16%204l10%205.6v11.2L16%2026.4%206%2020.8V9.6z'%20fill='none'%20stroke='%23ff7a1a'%20stroke-width='2'/%3E%3Cpath%20d='M16%204v9.6m0%200L6%209.6m10%204l10-4M16%2013.6v12.8'%20fill='none'%20stroke='%23ff7a1a'%20stroke-width='1.5'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#07080d;
+    --bg-soft:#0b0d16;
+    --ink:#f3f5f9;
+    --muted:#a4adbe;
+    --dim:#6f788b;
+    --line:rgba(255,255,255,.09);
+    --line-strong:rgba(255,255,255,.17);
+    --panel:rgba(255,255,255,.035);
+    --orange:#ff7a1a;
+    --amber:#ffb020;
+    --gold:#ffd60a;
+    --red:#ff4d5e;
+    --cyan:#51d6ff;
+    --blue:#4b7bff;
+    --green:#27c26c;
+    --serif:Georgia,"Liberation Serif","Times New Roman",serif;
+    --sans:"Space Grotesk","IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"IBM Plex Mono","DM Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+    --maxw:1180px;
+    --pad:clamp(20px,4vw,32px);
+    --ease:cubic-bezier(.22,.8,.24,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+  body{
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(900px 600px at 82% -5%, rgba(255,122,26,.11), transparent 64%) no-repeat,
+      radial-gradient(800px 600px at 8% 24%, rgba(75,123,255,.08), transparent 62%) no-repeat,
+      radial-gradient(900px 700px at 92% 62%, rgba(81,214,255,.055), transparent 64%) no-repeat,
+      var(--bg);
+    line-height:1.5;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  ::selection{background:rgba(255,122,26,.35);color:#fff}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit}
+  canvas{display:block}
+  .skip{position:fixed;left:12px;top:-60px;z-index:100;background:#fff;color:#07080d;padding:10px 14px;border-radius:10px;font-weight:600;transition:top .2s}
+  .skip:focus{top:12px}
+  :focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:6px}
+  .container{width:min(100% - 2*var(--pad),var(--maxw));margin-inline:auto}
+  .mono{font-family:var(--mono)}
+  .serif{font-family:var(--serif);font-style:italic;font-weight:400}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:fixed;inset:0 0 auto 0;z-index:50;height:64px;
+    background:rgba(7,8,13,.96);
+    border-bottom:1px solid transparent;transition:background .3s,border-color .3s;
+  }
+  .topbar.scrolled{background:rgba(7,8,13,.975);border-color:var(--line)}
+  .nav-inner{width:min(100% - 2*var(--pad),1280px);height:100%;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:650;font-size:13px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+  .brand-mark{width:20px;height:20px;display:grid;grid-template-columns:1fr 1fr;gap:2px;transform:rotate(-8deg);flex:none}
+  .brand-mark i{display:block;border-radius:2.5px;background:var(--orange)}
+  .brand-mark i:nth-child(2){background:var(--cyan)}
+  .brand-mark i:nth-child(3){background:var(--gold)}
+  .brand-mark i:nth-child(4){background:var(--red)}
+  .brand-pill{font-family:var(--mono);font-size:11px;letter-spacing:0;padding:3px 8px;border-radius:999px;background:rgba(255,122,26,.16);color:#ffb15d;border:1px solid rgba(255,122,26,.28)}
+  .nav-links{display:flex;align-items:center;gap:4px}
+  .nav-links a{font-size:13px;color:var(--muted);padding:8px 12px;border-radius:999px;transition:color .2s,background .2s;white-space:nowrap}
+  .nav-links a:hover{color:#fff;background:rgba(255,255,255,.05)}
+  .nav-links a.active{color:#fff;background:rgba(255,255,255,.075)}
+  .nav-metric{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.02em;white-space:nowrap}
+  .nav-metric b{color:var(--ink);font-weight:500}
+  .scroll-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--orange),var(--gold),var(--cyan));box-shadow:0 0 12px rgba(255,122,26,.6)}
+
+  /* ---------- shared type ---------- */
+  .kicker{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--orange);line-height:1.4}
+  .kicker::before{content:"";width:26px;height:1px;background:currentColor;opacity:.75;flex:none}
+  .section{padding-top:clamp(92px,11vw,148px);position:relative}
+  .section-head{max-width:860px;margin-bottom:clamp(30px,4.5vw,48px)}
+  .section-head h2{font-size:clamp(2.35rem,5vw,4.35rem);line-height:1.02;letter-spacing:-.04em;font-weight:620;margin-top:18px;text-wrap:balance}
+  .section-head h2 em,h1 em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.022em;color:#ffb36b}
+  .section-head .lede{margin-top:22px;max-width:720px;font-size:clamp(1rem,1.35vw,1.16rem);line-height:1.66;color:var(--muted)}
+  .section-head .lede strong{color:#fff;font-weight:600}
+  .card{border:1px solid var(--line);border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.018));box-shadow:0 34px 90px -46px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.065)}
+  .reveal{opacity:1;transform:none}
+  .js .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+  .js .reveal.in{opacity:1;transform:none}
+  .js .reveal[data-delay="1"]{transition-delay:.08s}
+  .js .reveal[data-delay="2"]{transition-delay:.16s}
+  .js .reveal[data-delay="3"]{transition-delay:.24s}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:108px 0 30px;overflow:hidden;isolation:isolate}
+  .hero::before{
+    content:"";position:absolute;inset:0;z-index:-2;
+    background:
+      radial-gradient(640px 520px at 76% 42%, rgba(255,122,26,.16), transparent 68%),
+      radial-gradient(520px 480px at 86% 58%, rgba(75,123,255,.13), transparent 70%),
+      radial-gradient(760px 500px at 30% 20%, rgba(255,255,255,.035), transparent 70%);
+  }
+  .hero::after{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+    background-size:72px 72px;
+    -webkit-mask-image:radial-gradient(ellipse 75% 65% at 62% 48%, #000 10%, transparent 72%);
+    mask-image:radial-gradient(ellipse 75% 65% at 62% 48%, #000 10%, transparent 72%);
+  }
+  .hero-inner{width:min(100% - 2*var(--pad),1240px);margin:auto;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:center;gap:clamp(16px,3vw,44px);flex:1}
+  .hero-copy{position:relative;z-index:3;padding:12px 0}
+  .eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#c9d0dd;padding:8px 13px 8px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.028)}
+  .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(255,122,26,.16)}
+  .hero h1{font-size:clamp(3.4rem,7.8vw,7.05rem);line-height:.94;letter-spacing:-.055em;font-weight:640;margin-top:26px;max-width:760px;text-wrap:balance}
+  .hero h1 em{display:inline-block;padding-right:.05em}
+  .hero .lede{margin-top:28px;max-width:600px;font-size:clamp(1.06rem,1.55vw,1.24rem);line-height:1.58;color:#b8c0d0}
+  .hero .lede strong{color:#fff;font-weight:600;white-space:nowrap}
+  .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:34px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:999px;font-size:14px;font-weight:600;letter-spacing:-.005em;border:1px solid transparent;cursor:pointer;transition:transform .18s var(--ease),background .2s,border-color .2s,box-shadow .2s;white-space:nowrap}
+  .btn svg{width:15px;height:15px;flex:none}
+  .btn-primary{background:linear-gradient(140deg,#ff8c2e,#ff6a12);color:#180b02;box-shadow:0 14px 34px -14px rgba(255,122,26,.8),inset 0 1px 0 rgba(255,255,255,.38)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 18px 40px -14px rgba(255,122,26,.9),inset 0 1px 0 rgba(255,255,255,.38)}
+  .btn-ghost{background:rgba(255,255,255,.04);border-color:var(--line-strong);color:var(--ink)}
+  .btn-ghost:hover{background:rgba(255,255,255,.08);transform:translateY(-2px)}
+  .hero-visual{position:relative;width:100%;max-width:580px;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:0}
+  .hero-gl{position:relative;width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
+  .hero-glow{position:absolute;width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 48% 42%, rgba(255,150,60,.32), rgba(70,110,255,.12) 48%, transparent 70%);filter:blur(34px);z-index:0}
+  .hero-rings{position:absolute;inset:4%;pointer-events:none;z-index:0}
+  .hero-rings i{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(255,255,255,.075);transform:translate(-50%,-50%)}
+  .hero-rings i:nth-child(1){width:78%;height:78%;border-style:dashed;transform:translate(-50%,-50%) rotate(18deg)}
+  .hero-rings i:nth-child(2){width:97%;height:97%;border-color:rgba(255,255,255,.055)}
+  .hero-rings i:nth-child(2)::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--cyan);top:16%;right:14%;box-shadow:0 0 16px var(--cyan)}
+  .hero-rings i:nth-child(3){width:58%;height:58%;border-color:rgba(255,122,26,.16)}
+  @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+  #hero-cube{position:absolute;inset:0;z-index:1;width:100%;height:100%}
+  .hero-tag{position:absolute;z-index:2;left:2%;top:14%;display:flex;flex-direction:column;gap:3px;padding:10px 13px;border-radius:13px;border:1px solid var(--line);background:rgba(9,11,18,.9)}
+  .hero-tag span{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+  .hero-tag b{font-size:13px;font-weight:600;letter-spacing:-.01em}
+  .hero-caption{position:relative;z-index:2;align-self:flex-end;max-width:300px;text-align:right;font-size:12px;line-height:1.55;color:var(--muted);margin-top:-16px;padding-right:4px}
+  .hero-caption b{display:block;color:var(--ink);font-weight:600;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+  .hero-stats{width:min(100% - 2*var(--pad),1240px);margin:30px auto 0;padding-top:20px;border-top:1px solid var(--line);display:grid;grid-template-columns:1.45fr repeat(3,1fr);gap:clamp(14px,2.4vw,34px);position:relative;z-index:3}
+  .hstat b{display:block;font-family:var(--mono);font-size:clamp(1rem,1.5vw,1.3rem);font-weight:500;letter-spacing:-.03em;line-height:1.25;color:#fff;white-space:nowrap}
+  .hstat.big b{font-size:clamp(.82rem,1.22vw,1.08rem);letter-spacing:-.035em;padding-top:3px}
+  .hstat span{display:block;margin-top:7px;font-size:11px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+
+  /* ---------- scale ---------- */
+  .place-card{padding:clamp(22px,3.4vw,40px);border-radius:26px;position:relative;overflow:hidden}
+  .place-card::before{content:"";position:absolute;inset:-1px;background:radial-gradient(600px 250px at 85% 0%, rgba(255,122,26,.12), transparent 70%);pointer-events:none}
+  .place-label{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:20px}
+  .place-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(8px,1.6vw,22px);position:relative}
+  .place{padding-top:16px;border-top:1px solid var(--line);min-width:0}
+  .place b{display:block;font-family:var(--mono);font-size:clamp(1.65rem,4.4vw,3.7rem);font-weight:500;line-height:1;letter-spacing:-.06em;color:#fff}
+  .place span{display:block;margin-top:11px;font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+  .place:nth-child(1) b{color:#ffb36b}
+  .place:nth-child(2) b{color:#ffd7ae}
+  .place.zero b{color:#778094}
+  .place-formula{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 26px;margin-top:28px;padding-top:20px;border-top:1px dashed var(--line)}
+  .place-formula code{font-family:var(--mono);font-size:clamp(11px,1.15vw,13px);color:#d5dbe7;letter-spacing:-.01em}
+  .place-formula code b{color:var(--orange);font-weight:500}
+  .place-formula p{font-size:12.5px;color:var(--dim);max-width:390px;line-height:1.55}
+  .scale-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+  .scale-card{padding:clamp(20px,2.5vw,28px);min-height:250px;display:flex;flex-direction:column;position:relative;overflow:hidden;border-radius:22px}
+  .scale-card .num{font-family:var(--serif);font-size:clamp(2.5rem,4.6vw,4rem);line-height:.98;letter-spacing:-.035em;color:#fff;margin-top:auto;padding-top:26px}
+  .scale-card .num small{font-family:var(--sans);font-size:.32em;letter-spacing:.02em;color:var(--muted);font-weight:500;margin-left:.28em}
+  .scale-card .unit{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--orange);margin-bottom:8px}
+  .scale-card p{margin-top:14px;font-size:13.5px;line-height:1.6;color:var(--muted)}
+  .scale-card p b{color:#e9edf5;font-weight:600}
+  .scale-icon{position:absolute;right:18px;top:18px;width:54px;height:54px;opacity:.7}
+  .scale-card.grains{background:radial-gradient(420px 220px at 100% 0%, rgba(255,176,32,.12), transparent 70%),linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.018))}
+  .scale-card.time{background:radial-gradient(420px 220px at 100% 0%, rgba(81,214,255,.1), transparent 70%),linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.018))}
+  .scale-card.bits{background:radial-gradient(420px 220px at 100% 0%, rgba(75,123,255,.14), transparent 70%),linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.018))}
+
+  /* ---------- distribution ---------- */
+  .chart-card{padding:clamp(16px,2.4vw,30px);border-radius:26px;position:relative;overflow:hidden}
+  .chart-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px 22px}
+  .chart-title h3{font-size:clamp(1.06rem,1.5vw,1.3rem);font-weight:600;letter-spacing:-.02em}
+  .chart-title p{margin-top:5px;font-size:13px;line-height:1.5;color:var(--muted);max-width:520px}
+  .chart-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .seg{display:inline-flex;padding:3px;gap:2px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:550;line-height:1;padding:9px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
+  .seg button small{font-family:var(--mono);font-size:9.5px;letter-spacing:.03em;opacity:.62;margin-left:3px}
+  .seg button:hover{color:#fff}
+  .seg button[aria-pressed="true"]{background:#f2f4f8;color:#0a0c12;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+  .seg button[aria-pressed="true"] small{opacity:.55}
+  .plot{position:relative;height:clamp(340px,43vw,470px);margin-top:22px;--pad-l:54px;--pad-r:8px;--pad-t:12px;--pad-b:34px}
+  .plot-grid{position:absolute;left:var(--pad-l);right:var(--pad-r);top:var(--pad-t);bottom:var(--pad-b);pointer-events:none}
+  .gline{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(255,255,255,.065)}
+  .gline.base{border-color:rgba(255,255,255,.16)}
+  .glabel{position:absolute;right:calc(100% + 10px);top:0;transform:translateY(-50%);font-family:var(--mono);font-size:10px;color:var(--dim);white-space:nowrap;line-height:1}
+  .glabel.top{color:#aab2c2}
+  .plot-bars{position:absolute;left:var(--pad-l);right:var(--pad-r);top:var(--pad-t);bottom:0;display:grid;grid-template-columns:repeat(var(--n,21),minmax(0,1fr));gap:clamp(2px,.7vw,8px);align-items:stretch}
+  .bar-col{position:relative;appearance:none;border:0;background:transparent;padding:0;cursor:pointer;display:flex;flex-direction:column;min-width:0;color:var(--muted);border-radius:6px}
+  .bar-track{flex:1;position:relative;display:flex;align-items:flex-end;min-height:0}
+  .bar{width:100%;height:calc(var(--h,0) * 1%);min-height:2px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--c1),var(--c2));position:relative;opacity:1;transition:height .72s var(--ease),opacity .25s,filter .25s;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 0 20px -8px var(--c1)}
+  .bar-col:hover .bar,.bar-col.preview .bar{filter:brightness(1.22) saturate(1.12)}
+  .bar-col.active .bar{filter:brightness(1.28) saturate(1.12);opacity:1}
+  .bar-col.active .bar::after{content:"";position:absolute;inset:-3px;border:1px solid rgba(255,255,255,.75);border-radius:7px 7px 4px 4px;pointer-events:none}
+  .bars-hovering .bar-col:not(.active) .bar{opacity:.42;filter:saturate(.7)}
+  .bar-col:focus-visible{outline:none}
+  .bar-col:focus-visible .bar{outline:2px solid #fff;outline-offset:3px}
+  .xlab{height:var(--pad-b);display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;font-family:var(--mono);font-size:11px;line-height:1;color:var(--dim);transition:color .2s;flex:none}
+  .bar-col.active .xlab,.bar-col:hover .xlab{color:#fff}
+  .bar-col.active .xlab{font-weight:600}
+  .bar-tag{position:absolute;left:50%;bottom:calc(var(--h,0) * 1% + 9px);transform:translateX(-50%);font-family:var(--mono);font-size:10px;line-height:1.2;color:#e7ebf3;white-space:nowrap;pointer-events:none;padding:3px 6px;border-radius:5px;background:rgba(8,10,17,.72);border:1px solid rgba(255,255,255,.1);z-index:3}
+  .bar-tag.edge-r{left:auto;right:0;transform:none}
+  .bar-tag em{font-style:normal;color:var(--orange)}
+  .chart-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:14px;font-size:11.5px;color:var(--dim)}
+  .legend{display:inline-flex;align-items:center;gap:7px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;background:var(--orange)}
+  .legend.est i{background:repeating-linear-gradient(135deg,var(--orange) 0 2px,transparent 2px 4px);border:1px solid rgba(255,122,26,.6)}
+  .inspector{margin-top:16px;border-top:1px solid var(--line);padding-top:18px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(290px,.92fr);gap:18px 26px;align-items:center}
+  .insp-badge{width:92px;height:92px;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+  .insp-badge span{font-family:var(--mono);font-size:8.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+  .insp-badge strong{font-family:var(--mono);font-size:36px;line-height:1;font-weight:500;letter-spacing:-.06em;color:var(--c1,#fff)}
+  .insp-main{min-width:0}
+  .insp-count{font-family:var(--mono);font-size:clamp(14px,1.75vw,19px);font-weight:500;letter-spacing:-.03em;line-height:1.35;color:#fff;overflow-wrap:anywhere}
+  .insp-count .ap{color:var(--orange);margin-right:3px}
+  .insp-sub{margin-top:7px;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .insp-sub b{color:#e9edf5;font-weight:600}
+  .insp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .insp-stat{padding-left:12px;border-left:1px solid var(--line);min-width:0}
+  .insp-stat span{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim);line-height:1.4}
+  .insp-stat b{display:block;margin-top:5px;font-family:var(--mono);font-size:13px;font-weight:500;color:#fff;letter-spacing:-.02em;line-height:1.3;white-space:nowrap}
+  .chart-note{margin-top:15px;font-size:11.5px;line-height:1.6;color:var(--dim);max-width:880px}
+  .chart-note b{color:var(--muted);font-weight:500}
+
+  /* summit contrast */
+  .summit-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .summit{position:relative;overflow:hidden;border-radius:22px;padding:clamp(20px,2.6vw,30px);min-height:290px;display:flex;flex-direction:column}
+  .summit.htm{background:radial-gradient(480px 260px at 100% 100%, rgba(255,122,26,.2), transparent 68%),linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018))}
+  .summit.qtm{background:radial-gradient(480px 260px at 100% 100%, rgba(81,214,255,.17), transparent 68%),linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018))}
+  .summit-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
+  .summit-top .tag{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+  .summit-top .pill{font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:5px 9px;border-radius:999px;border:1px solid var(--line-strong);color:#fff;background:rgba(0,0,0,.16)}
+  .summit-big{display:flex;align-items:baseline;gap:10px;margin-top:26px;font-family:var(--serif);font-size:clamp(3.5rem,7.2vw,6.2rem);line-height:.86;letter-spacing:-.055em;color:#fff;position:relative;z-index:1}
+  .summit-big small{font-family:var(--sans);font-size:clamp(.72rem,1.2vw,1rem);font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+  .summit.qtm .summit-big{color:#a9ecff}
+  .summit p{position:relative;z-index:1;margin-top:16px;font-size:14px;line-height:1.62;color:#c4cbd9;max-width:490px}
+  .summit p b{color:#fff;font-weight:600}
+  .summit-foot{position:relative;z-index:1;margin-top:auto;padding-top:18px;font-family:var(--mono);font-size:10.5px;line-height:1.55;color:var(--dim)}
+  .summit-foot b{color:#e7ebf3;font-weight:500}
+  .dots{position:absolute;right:-22px;bottom:-28px;display:grid;grid-template-columns:repeat(9,10px);gap:8px;opacity:.35;transform:rotate(-8deg);pointer-events:none;z-index:0}
+  .dots i{width:5px;height:5px;border-radius:50%;background:var(--orange);box-shadow:0 0 8px rgba(255,122,26,.7)}
+  .dots.three{display:flex;gap:22px;right:34px;bottom:28px;transform:none;opacity:.85;align-items:center}
+  .dots.three i{width:22px;height:22px;background:var(--cyan);box-shadow:0 0 26px rgba(81,214,255,.8)}
+  .dots.three i:nth-child(2){width:12px;height:12px;opacity:.7}
+  .dots.three i:nth-child(3){width:12px;height:12px;opacity:.7}
+
+  /* ---------- outliers / cube player ---------- */
+  .cube-card{border-radius:28px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr)}
+  .cube-stage{position:relative;min-height:520px;background:radial-gradient(closest-side at 50% 48%, rgba(255,130,40,.14), transparent 72%),linear-gradient(160deg,rgba(255,255,255,.028),rgba(255,255,255,.006));border-right:1px solid var(--line);overflow:hidden;touch-action:pan-y;cursor:grab;display:flex;align-items:center;justify-content:center}
+  .cube-stage:active{cursor:grabbing}
+  .cube-stage canvas{width:100%;height:100%;position:absolute;inset:0;z-index:1}
+  .stage-glow{position:absolute;width:56%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,145,55,.22),rgba(70,110,255,.08) 52%,transparent 72%);filter:blur(30px);pointer-events:none}
+  .stage-badge{position:absolute;z-index:2;left:20px;top:20px;display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(8,10,17,.9);font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#e8ecf4}
+  .stage-badge i{width:6px;height:6px;border-radius:50%;background:var(--c,#ff7a1a);box-shadow:0 0 10px var(--c,#ff7a1a)}
+  .stage-hint{position:absolute;z-index:2;right:18px;bottom:16px;display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);pointer-events:none}
+  .stage-hint svg{width:13px;height:13px}
+  .stage-orbit{position:absolute;z-index:2;width:64%;aspect-ratio:1;border-radius:50%;border:1px dashed rgba(255,255,255,.075);pointer-events:none;transform:rotate(-12deg)}
+  .player{padding:clamp(20px,2.7vw,32px);display:flex;flex-direction:column;min-width:0}
+  .cube-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);align-self:flex-start}
+  .cube-tabs button{appearance:none;border:0;background:transparent;color:var(--muted);font-size:12.5px;font-weight:550;padding:9px 13px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:background .2s,color .2s}
+  .cube-tabs button i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--orange));opacity:.6}
+  .cube-tabs button[aria-pressed="true"]{background:rgba(255,255,255,.1);color:#fff}
+  .cube-tabs button[aria-pressed="true"] i{opacity:1;box-shadow:0 0 8px var(--c,var(--orange))}
+  .player-head{margin-top:22px}
+  .player-head .eyebrow-sm{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--c,var(--orange))}
+  .player-head h3{font-size:clamp(1.65rem,2.7vw,2.35rem);line-height:1.04;letter-spacing:-.035em;font-weight:620;margin-top:8px}
+  .player-head p{margin-top:12px;font-size:13.5px;line-height:1.62;color:var(--muted);min-height:64px}
+  .player-head p b{color:#e9edf5;font-weight:600}
+  .hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+  .hud-item{padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid var(--line);min-width:0}
+  .hud-item > span{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim);line-height:1.4}
+  .hud-item b{display:block;font-family:var(--mono);font-size:16px;font-weight:500;letter-spacing:-.03em;color:#fff;line-height:1.3;margin-top:3px;white-space:nowrap}
+  .hud-item b small{font-size:10px;color:var(--dim);font-weight:400;letter-spacing:0}
+  .seq{margin-top:18px}
+  .seq-label{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+  .seq-label b{color:#fff;font-weight:500}
+  .seq-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+  .seq-tok{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.028);color:var(--muted);font-family:var(--mono);font-size:11.5px;padding:7px 0;border-radius:8px;cursor:pointer;text-align:center;transition:background .15s,color .15s,border-color .15s,transform .15s;min-width:0}
+  .seq-tok:hover{color:#fff;border-color:var(--line-strong);background:rgba(255,255,255,.07)}
+  .seq-tok.done{color:#cfd5e1;background:rgba(255,255,255,.055)}
+  .seq-tok.cur{color:#1a0d02;background:var(--orange);border-color:var(--orange);font-weight:600;box-shadow:0 0 16px -4px rgba(255,122,26,.7)}
+  .transport{display:flex;align-items:center;gap:8px;margin-top:16px}
+  .tbtn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#dfe4ee;transition:background .15s,border-color .15s,transform .15s;flex:none}
+  .tbtn:hover:not(:disabled){background:rgba(255,255,255,.09);border-color:var(--line-strong)}
+  .tbtn:active:not(:disabled){transform:scale(.94)}
+  .tbtn:disabled{opacity:.3;cursor:default}
+  .tbtn svg{width:14px;height:14px;fill:currentColor}
+  .tbtn.play{width:42px;height:42px;border-radius:50%;background:linear-gradient(140deg,#ff8c2e,#ff6a12);border:0;color:#1a0d02;box-shadow:0 8px 22px -10px rgba(255,122,26,.9)}
+  .tbtn.play:hover{background:linear-gradient(140deg,#ff9a44,#ff7a22)}
+  .tbtn.play svg{width:15px;height:15px}
+  .out-range{flex:1;min-width:0;accent-color:var(--orange);height:4px;cursor:pointer}
+  .speed-btn{font-family:var(--mono);font-size:10.5px;padding:0 9px;width:auto;min-width:40px}
+  .player-foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:15px}
+  .fact{font-family:var(--mono);font-size:9.5px;line-height:1.4;letter-spacing:.02em;padding:5px 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.022)}
+  .player-note{margin-top:14px;font-size:11.5px;line-height:1.55;color:var(--dim)}
+  .gl-fallback{position:absolute;z-index:3;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:13px;padding:24px;line-height:1.6}
+  .gl-fallback.show{display:flex}
+
+  /* ---------- timeline ---------- */
+  .timeline-card{padding:clamp(18px,2.6vw,32px);border-radius:26px;position:relative;overflow:hidden}
+  .tl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .tl-metric{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tl-metric .tl-caption{font-size:12px;color:var(--dim)}
+  .tl-readout{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 26px;align-items:center;margin-top:22px;padding:18px 20px;border-radius:18px;background:rgba(255,255,255,.032);border:1px solid var(--line)}
+  .tl-gap-box{display:flex;align-items:baseline;gap:9px;min-width:128px}
+  .tl-gap-box span{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);line-height:1.3}
+  .tl-gap-box b{font-family:var(--mono);font-size:clamp(2.2rem,4vw,3.2rem);line-height:.9;font-weight:500;letter-spacing:-.06em;color:#fff}
+  .tl-gap-box b.zero{color:var(--green)}
+  .tl-info{min-width:0}
+  .tl-yearline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  .tl-year{font-family:var(--mono);font-size:12px;color:#fff;font-weight:500}
+  .tl-bounds{display:inline-flex;gap:6px;flex-wrap:wrap}
+  .tl-chip{font-family:var(--mono);font-size:10px;letter-spacing:.02em;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .tl-chip.lower{border-color:rgba(81,214,255,.3);color:#9ee8ff;background:rgba(81,214,255,.07)}
+  .tl-chip.upper{border-color:rgba(255,122,26,.32);color:#ffc18a;background:rgba(255,122,26,.08)}
+  .tl-desc{margin-top:8px;font-size:13.5px;line-height:1.58;color:#cbd2df}
+  .tl-desc b{color:#fff;font-weight:600}
+  .tl-chart{position:relative;margin-top:10px}
+  .tl-chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;cursor:crosshair}
+  .tl-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:4px}
+  .tl-legend span{display:inline-flex;align-items:center;gap:7px}
+  .tl-legend i{width:16px;height:2px;border-radius:2px;display:inline-block;background:var(--orange)}
+  .tl-legend i.low{background:var(--cyan)}
+  .tl-legend i.area{height:9px;width:16px;border-radius:3px;background:rgba(255,122,26,.18);border:1px solid rgba(255,122,26,.25)}
+  .tl-controls{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .tl-play{flex:none;padding:10px 16px;font-size:12.5px}
+  .tl-play svg{width:13px;height:13px;fill:currentColor}
+  .tl-range{flex:1;min-width:0;accent-color:var(--orange);height:4px;cursor:pointer}
+  .tl-range-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:var(--dim);margin-top:9px;padding-left:130px;gap:12px}
+  @media (max-width:620px){.tl-range-labels{padding-left:0}}
+
+  /* ---------- proof ---------- */
+  .proof-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .proof-step{padding:clamp(20px,2.5vw,28px);border-radius:22px;min-height:295px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .proof-step .step-num{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--orange);display:flex;align-items:center;gap:8px}
+  .proof-step .step-num::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,rgba(255,122,26,.4),transparent)}
+  .proof-step h3{font-size:clamp(1.15rem,1.55vw,1.42rem);letter-spacing:-.025em;font-weight:600;margin-top:18px}
+  .proof-step .big{font-family:var(--mono);font-size:clamp(1.55rem,2.9vw,2.45rem);font-weight:500;letter-spacing:-.055em;line-height:1.08;color:#fff;margin-top:auto;padding-top:22px;overflow-wrap:anywhere}
+  .proof-step .big small{display:block;font-family:var(--sans);font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted);margin-top:7px;line-height:1.5}
+  .proof-step p{font-size:13px;line-height:1.6;color:var(--muted);margin-top:12px}
+  .proof-step p b{color:#e9edf5;font-weight:600}
+  .tiles{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin-top:18px;height:64px;align-content:start}
+  .tiles i{height:6px;border-radius:2px;background:rgba(255,255,255,.07)}
+  .tiles i.on{background:var(--orange);box-shadow:0 0 8px rgba(255,122,26,.55)}
+  .tiles.cool i.on{background:var(--cyan);box-shadow:0 0 8px rgba(81,214,255,.5)}
+  .outlier-notes{margin-top:14px}
+  .outlier-notes .proof-step{min-height:0}
+  .outlier-notes .proof-step p{margin-top:8px}
+  .proof-lower{display:grid;grid-template-columns:1.05fr .95fr;gap:14px;margin-top:14px}
+  .rate-card,.source-card{padding:clamp(20px,2.5vw,28px);border-radius:22px;min-width:0}
+  .rate-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
+  .rate-head h3,.source-head h3{font-size:1.05rem;font-weight:600;letter-spacing:-.02em}
+  .rate-head p{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.5;max-width:380px}
+  .rate-rows{margin-top:20px;display:flex;flex-direction:column;gap:14px}
+  .rate-row{display:grid;grid-template-columns:112px minmax(0,1fr) 144px;align-items:center;gap:12px}
+  .rate-row .rl{font-size:12px;color:var(--muted);line-height:1.35}
+  .rate-track{height:10px;border-radius:999px;background:rgba(255,255,255,.055);overflow:hidden;position:relative}
+  .rate-fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#4b7bff,#51d6ff);transition:width .6s var(--ease),background .3s}
+  .rate-card.optimal .rate-fill{background:linear-gradient(90deg,#5a6275,#8a93a6)}
+  .rate-val{font-family:var(--mono);font-size:12px;font-weight:500;color:#fff;text-align:right;white-space:nowrap}
+  .rate-val small{color:var(--dim);font-weight:400;font-size:10px}
+  .rate-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);line-height:1.5}
+  .rate-foot b{color:#fff;font-weight:500;font-family:var(--mono)}
+  .source-card{background:linear-gradient(180deg,rgba(81,214,255,.055),rgba(255,255,255,.015)),#0a0d15;font-family:var(--mono)}
+  .source-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .source-head .win{display:flex;gap:5px}
+  .source-head .win i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.16)}
+  .source-head .win i:first-child{background:#ff6b5f}.source-head .win i:nth-child(2){background:#ffbd2e}.source-head .win i:nth-child(3){background:#28c840}
+  .source-card .cmd{font-size:12px;color:#fff;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid var(--line);margin-bottom:12px;overflow-wrap:anywhere}
+  .source-card .cmd span{color:var(--green)}
+  .src-list{display:flex;flex-direction:column;gap:0}
+  .src-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.075);font-size:11.5px;line-height:1.5}
+  .src-row:last-child{border-bottom:0}
+  .src-row span{color:var(--dim)}
+  .src-row b{color:#e7ecf5;font-weight:500;text-align:right;white-space:nowrap}
+  .source-note{font-size:10.5px;line-height:1.6;color:var(--dim);margin-top:10px;font-family:var(--sans)}
+  .verdict{margin-top:14px;padding:clamp(22px,3vw,34px);border-radius:24px;background:radial-gradient(600px 260px at 50% 0%, rgba(39,194,108,.12), transparent 70%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.016));border:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 28px}
+  .verdict .v-copy{max-width:410px}
+  .verdict .v-copy .kicker{color:var(--green)}
+  .verdict .v-copy p{margin-top:10px;font-size:14px;line-height:1.62;color:var(--muted)}
+  .verdict .v-copy p b{color:#fff;font-weight:600}
+  .equation{display:flex;flex-wrap:wrap;align-items:center;gap:8px 9px;font-family:var(--mono);font-size:clamp(12px,1.25vw,14px);color:#cfd6e3}
+  .equation .term{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 11px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);min-width:88px}
+  .equation .term b{font-family:var(--mono);font-size:clamp(1.7rem,3vw,2.5rem);font-weight:500;line-height:1;letter-spacing:-.05em;color:#fff}
+  .equation .term span{font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+  .equation .op{font-size:18px;color:var(--dim)}
+  .equation .term.result{border-color:rgba(39,194,108,.4);background:rgba(39,194,108,.1)}
+  .equation .term.result b{color:#7ce8a7}
+
+  /* ---------- 06 symmetry ---------- */
+  .eyebrow-sm{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--orange);line-height:1.4}
+  .mini-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);line-height:1.4}
+  .sym-grid{display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);gap:14px}
+  .sym-side{padding:clamp(20px,2.6vw,30px);border-radius:24px;min-width:0;display:flex;flex-direction:column}
+  .sym-wall-card{padding:clamp(20px,2.6vw,30px);border-radius:24px;min-width:0}
+  .sym-side .sym-copy{margin-top:auto}
+  .sym-item .si-d span{display:block;margin-top:2px;font-size:9.5px;color:var(--dim)}
+  .sym-wall-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 16px}
+  .sym-wall-head h3{font-size:clamp(1.05rem,1.45vw,1.28rem);font-weight:600;letter-spacing:-.02em;margin-top:5px}
+  .sym-pill{font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;padding:5px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .orbit-wall{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:18px}
+  .orbit-tile{aspect-ratio:1;border-radius:8px;border:1px solid rgba(255,176,32,.24);background:radial-gradient(circle at 35% 25%,rgba(255,176,32,.3),rgba(255,122,26,.06) 65%,rgba(255,255,255,.018));display:grid;place-items:center;color:#ffb44a;transition:transform .25s var(--ease),border-color .2s,background .2s}
+  .orbit-tile svg{width:58%;height:58%;filter:drop-shadow(0 0 5px rgba(255,140,40,.45))}
+  .orbit-tile:hover{transform:translateY(-2px);border-color:rgba(255,176,32,.6);background:radial-gradient(circle at 35% 25%,rgba(255,176,32,.48),rgba(255,122,26,.12) 65%,rgba(255,255,255,.025))}
+  .orbit-readout{display:flex;align-items:center;gap:14px;margin-top:18px}
+  .orbit-readout div{display:flex;align-items:baseline;gap:8px}
+  .orbit-readout b{font-family:var(--serif);font-size:2.25rem;line-height:1;letter-spacing:-.03em;color:#fff}
+  .orbit-readout span{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);line-height:1.35}
+  .orbit-readout i{font-style:normal;color:var(--orange);font-family:var(--mono);font-size:18px}
+  .sym-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+  .sym-rail{position:relative;height:74px;margin-top:12px}
+  .sym-rail-line{position:absolute;left:0;right:0;top:26px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(81,214,255,.28),rgba(255,255,255,.14),rgba(255,122,26,.35))}
+  .sym-tick{position:absolute;top:21px;width:1px;height:10px;background:rgba(255,255,255,.16)}
+  .sym-tick span{position:absolute;top:15px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9px;color:var(--dim);white-space:nowrap}
+  .sym-dot{position:absolute;top:22px;width:10px;height:10px;margin-left:-5px;padding:0;border:0;border-radius:50%;background:var(--c);cursor:pointer;z-index:1;transition:left .7s var(--ease),transform .2s,box-shadow .2s;box-shadow:0 0 0 3px #0a0c14,0 0 12px -1px var(--c)}
+  .sym-dot:hover,.sym-dot:focus-visible{transform:scale(1.35);z-index:2}
+  .sym-dot.active{box-shadow:0 0 0 3px #0a0c14,0 0 0 5px var(--c),0 0 20px 1px var(--c);z-index:3}
+  .sym-dot:focus-visible{outline:2px solid #fff;outline-offset:4px}
+  .sym-side-head h3{font-size:1.1rem;font-weight:600;margin-top:4px}
+  .sym-side-copy{font-size:13px;line-height:1.65;color:var(--muted);margin-top:7px}
+  .sym-side-copy em{font-family:var(--serif);font-style:italic;color:#e8edf5}
+  .sym-list{display:flex;flex-direction:column;gap:7px;margin-top:16px}
+  .sym-item{appearance:none;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:11px;align-items:center;width:100%;text-align:left;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.022);cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+  .sym-item:hover{background:rgba(255,255,255,.05);transform:translateX(2px)}
+  .sym-item[aria-pressed="true"]{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 13%,transparent),rgba(255,255,255,.022))}
+  .sym-item .si-num{font-family:var(--mono);font-size:10px;color:var(--dim)}
+  .sym-item h4{font-size:13.5px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+  .sym-item p{font-size:11.5px;line-height:1.45;color:var(--muted);margin-top:2px}
+  .sym-item .si-d{text-align:right;white-space:nowrap;font-family:var(--mono);font-size:9.5px;line-height:1.35;color:var(--dim)}
+  .sym-item .si-d b{display:block;font-size:16px;font-weight:500;letter-spacing:-.03em;color:#fff}
+  .sym-item .si-d b small{font-size:9px;letter-spacing:.08em;color:var(--dim);font-weight:400}
+  .sym-copy{margin-top:14px;padding-top:13px;border-top:1px dashed var(--line);font-size:12.5px;line-height:1.62;color:var(--muted);min-height:64px}
+  .sym-copy b{color:#fff;font-weight:600}
+  .sym-copy em{font-family:var(--serif);font-style:italic;color:#ffc58e}
+  .sym-stats{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:0;margin-top:14px;border-radius:20px;overflow:hidden}
+  .sym-stat{padding:18px clamp(16px,2.2vw,24px);border-left:1px solid var(--line);min-width:0}
+  .sym-stat:first-child{border-left:0}
+  .sym-stat b{display:block;font-family:var(--mono);font-size:clamp(.92rem,1.4vw,1.1rem);font-weight:500;letter-spacing:-.03em;color:#fff;line-height:1.3;overflow-wrap:anywhere}
+  .sym-stat b small{font-size:.76em;color:var(--muted);font-weight:400;letter-spacing:-.02em}
+  .sym-stat span{display:block;margin-top:6px;font-size:11.5px;line-height:1.55;color:var(--dim)}
+
+  /* ---------- 07 clock ---------- */
+  .clock-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:22px;overflow:hidden;margin-bottom:14px}
+  .clock-stats .sym-stat b{font-size:clamp(.95rem,1.55vw,1.2rem)}
+  .clock-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:14px}
+  .plot.compact{height:clamp(300px,36vw,390px);margin-top:16px}
+  .clock-side{padding:clamp(20px,2.6vw,30px);border-radius:24px;min-width:0;display:flex;flex-direction:column}
+  .clock-grid .inspector{grid-template-columns:auto minmax(0,1fr);gap:16px 22px}
+  .clock-grid .insp-stats{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:14px;border-top:1px dashed var(--line)}
+  .clock-grid .insp-stat:first-child{padding-left:0;border-left:0}
+  .clock-big{font-family:var(--serif);font-size:clamp(3.2rem,5.8vw,5.2rem);line-height:.92;letter-spacing:-.05em;color:#fff;margin-top:9px}
+  .clock-lead{font-size:13.5px;line-height:1.62;color:var(--muted);margin-top:12px}
+  .clock-lead b{color:#fff;font-weight:600}
+  .clock-specimens{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+  .clock-specimen{padding:13px 14px;border-radius:15px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+  .cs-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+  .cs-head span{font-size:12px;font-weight:600;color:#e9edf5}
+  .cs-head b{font-family:var(--mono);font-size:11px;color:var(--cyan);font-weight:500;white-space:nowrap}
+  .cs-head b small{color:var(--dim);font-size:9.5px;font-weight:400}
+  .clock-dials{margin-top:10px}
+  .dial-front{display:grid;grid-template-columns:repeat(3,24px);gap:4px}
+  .dial-back{display:grid;grid-template-columns:repeat(5,24px);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line);width:max-content}
+  .dial-front svg,.dial-back svg{width:24px;height:24px;display:block}
+  .clock-specimen p{font-size:11.5px;line-height:1.55;color:var(--dim);margin-top:9px}
+  .clock-specimen .mono{color:var(--muted);font-size:10.5px}
+  .clock-foot{font-size:11px;line-height:1.55;color:var(--dim);margin-top:12px}
+
+  .fold-card{padding:clamp(18px,2.6vw,30px);border-radius:24px;margin-top:14px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:24px 34px;align-items:center}
+  .fold-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 18px;margin-bottom:14px}
+  .fold-head h3{font-size:clamp(1.25rem,2vw,1.65rem);font-weight:600;letter-spacing:-.03em;margin-top:5px;line-height:1.12}
+  .fold-head h3 em{font-family:var(--serif);font-style:italic;font-weight:400;color:#ffb36b}
+  .fold-count{text-align:right;white-space:nowrap}
+  .fold-count b{display:block;font-family:var(--mono);font-size:clamp(1.2rem,1.9vw,1.6rem);font-weight:500;letter-spacing:-.04em;color:#fff;line-height:1.1}
+  .fold-count span{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:3px}
+  .fold-stage{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#080a11;cursor:crosshair;touch-action:manipulation;box-shadow:inset 0 0 60px rgba(0,0,0,.55)}
+  .fold-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+  .fold-layer{transition:opacity 1s var(--ease)}
+  .fold-stage.folded #fold-all{opacity:0}
+  .fold-stage:not(.folded) #fold-reps{opacity:0}
+  #fold-overlay{z-index:2;pointer-events:auto}
+  .fold-legend{position:absolute;z-index:3;left:12px;bottom:10px;display:flex;gap:12px;pointer-events:none;font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:rgba(255,255,255,.62);background:rgba(7,8,13,.86);padding:5px 8px;border-radius:7px}
+  .fold-legend span{display:inline-flex;align-items:center;gap:5px}
+  .fold-legend i{width:8px;height:8px;border-radius:2px;background:#ff9a3d;display:inline-block}
+  .fold-legend i.hi{background:#fff;box-shadow:0 0 6px #fff}
+  .fold-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px}
+  .fold-bar .btn{padding:10px 16px;font-size:12.5px}
+  .fold-bar-note{font-size:11px;line-height:1.5;color:var(--dim);flex:1;min-width:180px}
+  .fold-info{min-width:0}
+  .fold-info > p{font-size:13px;line-height:1.68;color:var(--muted)}
+  .fold-info > p b{color:#fff;font-weight:600}
+  .fold-readout{display:flex;align-items:center;gap:16px;margin-top:18px;padding:14px 15px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.028);min-height:112px}
+  .fold-glyph{display:grid;grid-template-columns:repeat(3,20px);grid-template-rows:repeat(3,20px);gap:3px;flex:none}
+  .fold-glyph .dial-cell{position:relative;display:grid;place-items:center;border-radius:6px;background:rgba(255,255,255,.035)}
+  .fold-glyph .dial-cell.has svg{width:20px;height:20px;display:block}
+  .fold-glyph .dial-cell.center{background:rgba(255,122,26,.13)}
+  .fold-readout-text{min-width:0}
+  .fold-readout-text b{display:block;font-family:var(--mono);font-size:12.5px;font-weight:500;color:#fff;margin-top:4px;letter-spacing:-.01em}
+  .fold-readout-text p{font-size:11.5px;line-height:1.55;color:var(--muted);margin-top:4px}
+  .fold-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  .fold-stats div{padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.022);min-width:0}
+  .fold-stats b{display:block;font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:-.04em;color:#fff;line-height:1.15}
+  .fold-stats span{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);line-height:1.4;margin-top:4px}
+  .fold-foot{font-size:11.5px;line-height:1.6;color:var(--dim);margin-top:14px}
+
+  /* ---------- field notes ---------- */
+  .fieldnotes{margin-top:0;padding-top:clamp(44px,5vw,64px);border-top:1px solid var(--line)}
+  .fn-head{margin-bottom:20px}
+  .fn-head h3{font-size:clamp(1.45rem,2.4vw,2rem);font-weight:600;letter-spacing:-.03em;margin-top:10px}
+  .fn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .fn-card{padding:22px 22px 20px;border-radius:20px;display:flex;flex-direction:column;min-height:250px}
+  .fn-num{font-family:var(--serif);font-size:clamp(2rem,3.3vw,2.85rem);line-height:1;letter-spacing:-.04em;color:#fff}
+  .fn-card:nth-child(2) .fn-num{color:#ffc27a}
+  .fn-card:nth-child(3) .fn-num{color:#a9ecff}
+  .fn-card h4{font-size:14px;font-weight:600;letter-spacing:-.01em;margin-top:14px}
+  .fn-card p{font-size:12.5px;line-height:1.6;color:var(--muted);margin-top:7px}
+  .fn-card p b{color:#fff;font-weight:600}
+  .fn-card code{display:block;font-family:var(--mono);font-size:11px;line-height:1.5;color:#e9edf5;background:rgba(0,0,0,.23);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:14px;overflow-wrap:anywhere}
+  .fn-card > span{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:var(--dim);line-height:1.5;margin-top:auto;padding-top:12px}
+
+  /* ---------- coda + footer ---------- */
+  .coda{padding-top:clamp(100px,12vw,160px);padding-bottom:clamp(64px,7vw,92px);position:relative;overflow:hidden}
+  .coda::before{content:"";position:absolute;left:50%;top:44%;width:min(920px,110vw);height:520px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,122,26,.13),transparent 70%);pointer-events:none;z-index:-1}
+  .coda-inner{max-width:940px;text-align:center;display:flex;flex-direction:column;align-items:center}
+  .coda .kicker{justify-content:center}
+  .coda blockquote{font-family:var(--serif);font-weight:400;font-size:clamp(2.15rem,4.6vw,4rem);line-height:1.12;letter-spacing:-.025em;margin-top:24px;text-wrap:balance;color:#f6f0e9}
+  .coda blockquote em{color:#ffb36b}
+  .coda p.after{max-width:620px;margin-top:24px;font-size:15.5px;line-height:1.7;color:var(--muted)}
+  .coda p.after b{color:#fff;font-weight:600}
+  .coda-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:30px}
+  .coda-actions .btn{margin-top:0}
+  .sources{margin-top:clamp(70px,9vw,110px);border-top:1px solid var(--line);padding-top:34px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:34px 56px}
+  .sources h3{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:500}
+  .src-links{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .src-links a{font-size:13px;line-height:1.55;color:#d5dbe7;display:inline-flex;align-items:baseline;gap:8px;width:fit-content;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+  .src-links a:hover{color:#fff;border-color:var(--orange)}
+  .src-links a span{color:var(--dim);font-family:var(--mono);font-size:11px}
+  .method{font-size:12.5px;line-height:1.7;color:var(--muted)}
+  .method p+p{margin-top:10px}
+  .method b{color:#e7ebf3;font-weight:600}
+  .footer-bottom{margin-top:34px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;font-family:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--dim)}
+  .footer-bottom a{color:var(--muted);border-bottom:1px solid var(--line-strong);padding-bottom:1px}
+  .footer-bottom a:hover{color:#fff;border-color:var(--orange)}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1040px){
+    .nav-metric{display:none}
+    .hero-inner{grid-template-columns:minmax(0,1fr) minmax(0,.82fr)}
+    .hero h1{font-size:clamp(3.2rem,7.6vw,5.8rem)}
+    .hero-caption{max-width:250px}
+    .chart-top{align-items:stretch}
+    .chart-controls{justify-content:flex-start}
+    .inspector{grid-template-columns:auto minmax(0,1fr);gap:16px 22px}
+    .insp-stats{grid-column:1/-1;grid-template-columns:repeat(3,1fr);padding-top:14px;border-top:1px dashed var(--line)}
+    .insp-stat:first-child{padding-left:0;border-left:0}
+    .proof-lower{grid-template-columns:1fr}
+    .clock-grid,.fold-card{grid-template-columns:1fr}
+    .clock-stats{grid-template-columns:1fr 1fr}
+    .clock-stats .sym-stat:nth-child(3){border-left:0;border-top:1px solid var(--line)}
+    .clock-stats .sym-stat:nth-child(4){border-top:1px solid var(--line)}
+    .fold-stage{max-width:760px}
+  }
+  @media (max-width:980px){
+    .nav-links a{padding:8px 10px}
+  }
+  @media (max-width:860px){
+    .nav-links{display:none}
+    .hero{padding-top:96px;min-height:auto}
+    .hero-inner{grid-template-columns:1fr;gap:8px;flex:none}
+    .hero-copy{padding-top:26px;max-width:700px}
+    .hero h1{font-size:clamp(3.2rem,13vw,5.8rem)}
+    .hero-visual{max-width:min(86vw,540px);justify-self:center;margin:0 auto}
+    .hero-tag{left:2%;top:12%}
+    .hero-caption{max-width:260px;margin-top:-10px}
+    .hero-stats{margin-top:24px;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 16px}
+    .hstat.big{grid-column:1/-1;padding-bottom:4px}
+    .hstat.big b{font-size:clamp(1rem,4.4vw,1.4rem);white-space:normal}
+    .hstat span{font-size:10px;letter-spacing:.06em}
+    .place-grid{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:22px}
+    .scale-grid{grid-template-columns:1fr;gap:12px}
+    .scale-card{min-height:0}
+    .scale-card .num{padding-top:38px}
+    .summit-grid{grid-template-columns:1fr}
+    .summit{min-height:260px}
+    .cube-card{grid-template-columns:1fr}
+    .cube-stage{min-height:min(78vw,450px);border-right:0;border-bottom:1px solid var(--line)}
+    .proof-grid{grid-template-columns:1fr}
+    .proof-step{min-height:0}
+    .proof-step .big{padding-top:24px}
+    .sources{grid-template-columns:1fr}
+    .nav-links{display:none}
+    .sym-grid{grid-template-columns:1fr}
+    .sym-stats,.fn-grid{grid-template-columns:1fr}
+    .sym-stat{border-left:0;border-top:1px solid var(--line)}
+    .sym-stat:first-child{border-top:0}
+    .clock-stats .sym-stat:nth-child(2){border-left:1px solid var(--line)}
+    .clock-stats .sym-stat:nth-child(3){border-left:0}
+  }
+  @media (max-width:620px){
+    .topbar{height:58px}
+    .brand{font-size:11.5px;letter-spacing:.11em;gap:8px}
+    .brand-pill{font-size:10px;padding:2px 6px}
+    .hero{padding-top:86px}
+    .hero h1{font-size:clamp(3.05rem,15vw,4.5rem);letter-spacing:-.05em}
+    .hero .lede{font-size:1rem;margin-top:22px}
+    .hero-actions{margin-top:26px}
+    .btn{padding:12px 16px;font-size:13px}
+    .hero-tag{left:0;top:8%;padding:8px 10px}
+    .hero-tag b{font-size:12px}
+    .hero-caption{margin-top:-2px;font-size:11.5px;max-width:240px}
+    .hero-caption b{font-size:9px}
+    .hero-stats{grid-template-columns:1fr 1fr;gap:14px 14px}
+    .hstat.big{grid-column:1/-1}
+    .hstat:nth-child(4){grid-column:1/-1}
+    .section-head h2{letter-spacing:-.035em}
+    .place-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 18px}
+    .place b{font-size:2.6rem}
+    .place span{font-size:9px;white-space:normal}
+    .place-formula{margin-top:22px;padding-top:16px}
+    .chart-card{padding:16px 14px;border-radius:22px}
+    .chart-controls{gap:6px}
+    .seg button{padding:8px 10px;font-size:11px}
+    .seg button small{display:none}
+    .plot{height:330px;--pad-l:42px;--pad-r:2px;--pad-b:28px;margin-top:16px}
+    .glabel{font-size:8.5px;right:calc(100% + 6px)}
+    .xlab{font-size:9px;padding-bottom:6px;height:var(--pad-b)}
+    .bar-tag{font-size:8px;padding:2px 4px}
+    .bar-col.active .bar::after{inset:-2px;border-radius:5px 5px 3px 3px}
+    .inspector{gap:12px 14px;padding-top:14px;margin-top:12px}
+    .insp-badge{width:70px;height:70px;border-radius:17px}
+    .insp-badge strong{font-size:28px}
+    .insp-count{font-size:13px}
+    .insp-sub{font-size:11.5px}
+    .insp-stats{gap:8px}
+    .insp-stat{padding-left:8px}
+    .insp-stat span{font-size:8px;letter-spacing:.07em}
+    .insp-stat b{font-size:11px;white-space:normal}
+    .summit{padding:20px 18px;min-height:250px}
+    .dots.three{right:18px;bottom:20px;gap:14px}
+    .dots.three i{width:16px;height:16px}
+    .summit-foot{padding-right:70px}
+    .cube-stage{min-height:min(92vw,400px)}
+    .player{padding:18px 16px 20px}
+    .seq-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .seq-tok{padding:7px 0;font-size:11px}
+    .hud-item{padding:9px 9px}
+    .hud-item b{font-size:13.5px}
+    .player-head p{min-height:0}
+    .timeline-card{padding:16px 13px;border-radius:22px}
+    .tl-readout{grid-template-columns:1fr;gap:12px;padding:14px}
+    .tl-gap-box{align-items:center;gap:12px}
+    .tl-gap-box span{order:2}
+    .tl-gap-box b{font-size:2.4rem}
+    .tl-controls{gap:8px}
+    .tl-play{padding:9px 12px;font-size:11.5px}
+    .rate-row{grid-template-columns:1fr auto;gap:5px 10px}
+    .rate-row .rl{grid-column:1/-1}
+    .rate-track{grid-column:1/2}
+    .rate-val{grid-column:2/3;min-width:92px}
+    .equation{gap:6px 4px;width:100%;justify-content:stretch;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:stretch}
+    .equation .term{padding:9px 5px;min-width:0;gap:5px;justify-content:center}
+    .equation .term b{font-size:1.55rem}
+    .equation .term span{font-size:6.8px;letter-spacing:.035em;text-align:center;white-space:normal;line-height:1.25}
+    .equation .op{font-size:13px;display:flex;align-items:center;justify-content:center}
+    .equation > *:nth-child(6){display:none}
+    .equation .term.result{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;padding:10px;align-items:center}
+    .verdict{padding:20px 18px}
+    .coda blockquote{font-size:clamp(2rem,9vw,2.8rem)}
+    .orbit-wall{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+    .orbit-readout{gap:7px;flex-wrap:nowrap}
+    .orbit-readout b{font-size:1.7rem}
+    .orbit-readout span{font-size:8px;letter-spacing:.05em}
+    .orbit-readout i{font-size:13px}
+    .sym-rail{height:70px}
+    .clock-stats{grid-template-columns:1fr 1fr}
+    .clock-stats .sym-stat{padding:14px 12px}
+    .clock-stats .sym-stat b{font-size:.9rem}
+    .clock-stats .sym-stat span{font-size:10px}
+    .fold-card{padding:16px 14px;gap:20px}
+    .fold-stage{border-radius:13px}
+    .fold-legend{left:8px;bottom:8px;font-size:7.5px;gap:8px}
+    .fold-readout{gap:12px;padding:12px}
+    .fold-stats b{font-size:15px}
+    .fold-glyph{grid-template-columns:repeat(3,18px);grid-template-rows:repeat(3,18px);gap:2px}
+    .fold-glyph .dial-cell.has svg{width:18px;height:18px}
+    .fn-card{min-height:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+    .js .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar" id="topbar">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="God's Number, back to top">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>God's Number</span>
+      <span class="brand-pill">20</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#scale">The scale</a>
+      <a href="#distribution">Distribution</a>
+      <a href="#outliers">Outliers</a>
+      <a href="#history">History</a>
+      <a href="#proof">Proof</a>
+      <a href="#beyond">Beyond</a>
+    </nav>
+    <div class="nav-metric">HTM <b>20</b> · QTM <b>26</b></div>
+  </div>
+  <div class="scroll-progress" id="scroll-progress"></div>
+</header>
+
+<main id="main">
+  <!-- ================= HERO ================= -->
+  <section class="hero" id="top">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow"><i></i> An interactive atlas of Rubik's Cube space</p>
+        <h1>The 43 quintillion <em>cube.</em></h1>
+        <p class="lede">Every reachable scramble has a shortest route home. In July 2010, four researchers proved the longest of those routes is just <strong>20 moves</strong>.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#distribution">
+            Explore the data
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v10m0 0 4-4m-4 4-4-4"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#outliers">
+            Meet the outlier
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-gl">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <div class="hero-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+          <canvas id="hero-cube" role="img" aria-label="A slowly rotating superflip Rubik's cube: every corner solved, every edge flipped"></canvas>
+          <div class="gl-fallback" id="hero-fallback">The 3D cube needs WebGL, which is unavailable in this browser.</div>
+          <div class="hero-tag">
+            <span>Now showing</span>
+            <b>The Superflip</b>
+          </div>
+        </div>
+        <div class="hero-caption">
+          <b>Distance 20 · HTM</b>
+          Corners solved. Every edge in place and flipped. The first position proven to need 20 moves, 1995.
+        </div>
+      </div>
+    </div>
+    <div class="hero-stats" aria-label="Key numbers">
+      <div class="hstat big"><b>43,252,003,274,489,856,000</b><span>reachable positions</span></div>
+      <div class="hstat"><b>20</b><span>moves in the worst case</span></div>
+      <div class="hstat"><b>18</b><span>moves for a typical cube</span></div>
+      <div class="hstat"><b>35</b><span>CPU-years to prove the upper bound</span></div>
+    </div>
+  </section>
+
+  <!-- ================= 01 SCALE ================= -->
+  <section class="section" id="scale">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="kicker">01 / The scale</p>
+        <h2>A number that stops <em>meaning anything.</em></h2>
+        <p class="lede">Forty-three quintillion is 4.3 × 10<sup>19</sup>. Written out in full, it is exact — and almost impossible to feel. Here is what it takes to make that many distinct cubes.</p>
+      </header>
+
+      <div class="place-card card reveal">
+        <p class="place-label">Every reachable Rubik's Cube position, in place values</p>
+        <div class="place-grid" role="group" aria-label="43,252,003,274,489,856,000 written in words">
+          <div class="place"><b>43</b><span>quintillion</span></div>
+          <div class="place"><b>252</b><span>quadrillion</span></div>
+          <div class="place"><b>003</b><span>trillion</span></div>
+          <div class="place"><b>274</b><span>billion</span></div>
+          <div class="place"><b>489</b><span>million</span></div>
+          <div class="place"><b>856</b><span>thousand</span></div>
+          <div class="place zero"><b>000</b><span>ones</span></div>
+        </div>
+        <div class="place-formula">
+          <code>8! × 3<sup>7</sup> × 12! × 2<sup>10</sup> = <b>43,252,003,274,489,856,000</b></code>
+          <p>Corner arrangements, corner twists, edge arrangements, edge flips — with the cube's parity and orientation constraints already baked in.</p>
+        </div>
+      </div>
+
+      <div class="scale-grid">
+        <article class="scale-card card grains reveal" data-delay="1">
+          <svg class="scale-icon" viewBox="0 0 64 64" fill="none" stroke="#ffb020" stroke-width="1.4" aria-hidden="true"><path d="M32 7 56 20v24L32 57 8 44V20z"/><path d="M32 7v25m0 0L8 20m24 12 24-12M32 32v25"/><circle cx="48" cy="20" r="2.2" fill="#ffb020" stroke="none"/></svg>
+          <p class="unit">As grains of sand</p>
+          <div class="num">3.5 km<small>on each side</small></div>
+          <p>Give every state one cubic millimetre. All 43.25 quintillion fill a cube <b>2.2 miles wide</b>. The ~490 million hardest states would make a cube just <b>about 0.8 m</b> on a side.</p>
+        </article>
+        <article class="scale-card card time reveal" data-delay="2">
+          <svg class="scale-icon" viewBox="0 0 64 64" fill="none" stroke="#51d6ff" stroke-width="1.4" aria-hidden="true"><circle cx="32" cy="32" r="23"/><path d="M32 18v15l9 6"/><path d="M32 4v5M32 55v5M4 32h5M55 32h5"/></svg>
+          <p class="unit">One second per state</p>
+          <div class="num">1.37 trillion<small>years</small></div>
+          <p>Checking a new state every second would take about <b>99 times the 13.8-billion-year age of the universe</b>. And you would still only have looked at every cube once.</p>
+        </article>
+        <article class="scale-card card bits reveal" data-delay="3">
+          <svg class="scale-icon" viewBox="0 0 64 64" fill="none" stroke="#6b8cff" stroke-width="1.4" aria-hidden="true"><rect x="10" y="14" width="44" height="36" rx="7"/><path d="M22 26h2m8 0h2m8 0h2M22 38h2m8 0h2m8 0h2"/><path d="M10 32h44" stroke-opacity=".35"/></svg>
+          <p class="unit">Information in one state</p>
+          <div class="num">65.23<small>bits</small></div>
+          <p>Every arrangement can be named in <b>fewer than nine bytes</b>. The whole cube is only 65 yes-or-no questions — yet those answers are tangled into a 20-move-deep landscape.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 DISTRIBUTION ================= -->
+  <section class="section" id="distribution">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="kicker">02 / The distribution</p>
+        <h2>Where the 43 quintillion <em>live.</em></h2>
+        <p class="lede">A cube's <strong>distance</strong> is the fewest moves needed to solve it. Count how many positions sit at each distance and cube space takes the shape of a steep hill: almost empty near solved, a sudden summit at 18, then a cliff.</p>
+      </header>
+
+      <div class="chart-card card reveal">
+        <div class="chart-top">
+          <div class="chart-title">
+            <h3>Positions at each distance from solved</h3>
+            <p id="dist-desc">Half-turn metric: any face turn — including 180° — counts as one move.</p>
+          </div>
+          <div class="chart-controls">
+            <div class="seg" role="group" aria-label="Move metric">
+              <button type="button" data-metric="htm" aria-pressed="true">Half-turn <small>HTM</small></button>
+              <button type="button" data-metric="qtm" aria-pressed="false">Quarter-turn <small>QTM</small></button>
+            </div>
+            <div class="seg" role="group" aria-label="Vertical scale">
+              <button type="button" data-scale="log" aria-pressed="true">Log</button>
+              <button type="button" data-scale="linear" aria-pressed="false">Linear</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="plot" id="dist-plot">
+          <div class="plot-grid" id="dist-grid" aria-hidden="true"></div>
+          <div class="plot-bars" id="dist-bars" role="group" aria-label="Bar chart of positions by distance from solved"></div>
+        </div>
+
+        <div class="chart-foot">
+          <span class="legend"><i></i> exact count</span>
+          <span class="legend est"><i></i> approximate count</span>
+          <span>Hover or tap a bar to inspect that layer. Use ← → to step through distances.</span>
+        </div>
+
+        <div class="inspector" id="dist-inspector" aria-live="polite">
+          <div class="insp-badge" id="insp-badge"><span>distance</span><strong id="insp-d">18</strong></div>
+          <div class="insp-main">
+            <div class="insp-count" id="insp-count"><span class="ap">≈</span> 29,000,000,000,000,000,000</div>
+            <div class="insp-sub" id="insp-sub">positions sit at exactly distance <b>18</b> · of 43.25 quintillion total</div>
+          </div>
+          <div class="insp-stats">
+            <div class="insp-stat"><span>Share of all states</span><b id="insp-share">≈ 66.4%</b></div>
+            <div class="insp-stat"><span>Within this distance</span><b id="insp-cum">≈ 96.6%</b></div>
+            <div class="insp-stat"><span>Vs. previous layer</span><b id="insp-ratio">× 2.42</b></div>
+          </div>
+        </div>
+        <p class="chart-note"><b>Reading the data.</b> Distances 0–15 in HTM and 0–18 in QTM are exact counts. Further layers are cube20.org's estimates (marked ≈); shares and cumulative shares rescale those estimates to the exact total of 43,252,003,274,489,856,000. On the log scale, even a 490-million-position layer still gets a visible bar; on the linear scale it vanishes into the baseline.</p>
+      </div>
+
+      <div class="summit-grid">
+        <article class="summit card htm reveal">
+          <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="summit-top"><span class="tag">Half-turn metric · HTM</span><span class="pill">God's number 20</span></div>
+          <div class="summit-big">~490<small>million</small></div>
+          <p>positions are estimated to sit at distance 20. That is about <b>1 in 89 billion</b> cubes — rare, yet hundreds of millions of them exist. Every one of them is exactly 20 moves from solved.</p>
+          <div class="summit-foot"><b>102,772,698</b> distance-20 positions had been found and published by 25 July 2025 — roughly one-fifth of the rough estimate.</div>
+        </article>
+        <article class="summit card qtm reveal" data-delay="1">
+          <div class="dots three" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="summit-top"><span class="tag">Quarter-turn metric · QTM</span><span class="pill">God's number 26</span></div>
+          <div class="summit-big">3<small>known positions</small></div>
+          <p>Only <b>one position and its two rotations</b> are known to require 26 quarter turns. At distance 25, only 36 are known; at 24, 94,372 have been found against an estimate near 150,000.</p>
+          <div class="summit-foot">Same cube. Different rule for a 180° turn. A crowded summit at 20 becomes a needle at 26.</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 03 OUTLIERS ================= -->
+  <section class="section" id="outliers">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="kicker">03 / The outliers</p>
+        <h2>Two cubes that refuse <em>to be easy.</em></h2>
+        <p class="lede">God's number describes the worst case, and almost no cube lives there. These two do: both need all 20 moves, for entirely different reasons. Drag the cube to orbit it, or step through all 20 moves.</p>
+      </header>
+
+      <div class="cube-card card reveal">
+        <div class="cube-stage" id="cube-stage">
+          <div class="stage-orbit" aria-hidden="true"></div>
+          <div class="stage-glow" aria-hidden="true"></div>
+          <canvas id="out-cube" role="img" aria-label="Interactive 3D Rubik's cube showing the selected hard position"></canvas>
+          <div class="stage-badge"><i id="stage-dot"></i><span id="stage-badge-text">Superflip · distance 20</span></div>
+          <div class="stage-hint">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 8a6 6 0 0 1 10.4-4M14 8a6 6 0 0 1-10.4 4"/><path d="M12.5 1.5v3h-3M3.5 14.5v-3h3"/></svg>
+            Drag to orbit
+          </div>
+          <div class="gl-fallback" id="out-fallback">The 3D cube needs WebGL, which is unavailable in this browser.</div>
+        </div>
+
+        <div class="player">
+          <div class="cube-tabs" role="tablist" aria-label="Choose a hard position">
+            <button type="button" data-cube="superflip" role="tab" aria-selected="true" aria-pressed="true" style="--c:#ff7a1a"><i></i>Superflip</button>
+            <button type="button" data-cube="hardest" role="tab" aria-selected="false" aria-pressed="false" style="--c:#51d6ff"><i></i>The "hardest" cube</button>
+          </div>
+          <div class="player-head">
+            <p class="eyebrow-sm" id="out-kicker">FIRST PROVEN AT 20 · 1995</p>
+            <h3 id="out-title">The Superflip</h3>
+            <p id="out-desc">Corners solved. All 12 edges home but flipped. Michael Reid proved in January 1995 that no 19-move solution exists — the first position proven to require 20 moves.</p>
+          </div>
+          <div class="hud" aria-live="polite">
+            <div class="hud-item"><span>Pieces in place</span><b><span id="hud-home">20</span><small> / 20</small></b></div>
+            <div class="hud-item"><span>Stickers correct</span><b><span id="hud-stickers">30</span><small> / 54</small></b></div>
+            <div class="hud-item"><span>Edges flipped</span><b><span id="hud-flips">12</span><small> / 12</small></b></div>
+          </div>
+          <div class="seq">
+            <div class="seq-label"><span>Move sequence</span><b><span id="seq-count">20</span> / 20</b></div>
+            <div class="seq-grid" id="seq-grid" aria-label="Moves"></div>
+          </div>
+          <div class="transport">
+            <button type="button" class="tbtn" id="out-start" title="Back to solved" aria-label="Jump to start">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zm3.5 7L18 5v14z"/></svg>
+            </button>
+            <button type="button" class="tbtn" id="out-back" title="Previous move" aria-label="Previous move">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h2.2v14H7zm10.5 0v14L8.8 12z"/></svg>
+            </button>
+            <button type="button" class="tbtn play" id="out-play" title="Replay from solved" aria-label="Replay from solved">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button type="button" class="tbtn" id="out-fwd" title="Next move" aria-label="Next move">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5h2v14h-2zM6 5l8.8 7L6 19z"/></svg>
+            </button>
+            <button type="button" class="tbtn" id="out-end" title="Jump to final state" aria-label="Jump to final state">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 5l8.5 7L5 19z"/></svg>
+            </button>
+            <input class="out-range" id="out-range" type="range" min="0" max="20" step="0.001" value="20" aria-label="Scrub through the 20 moves">
+            <button type="button" class="tbtn speed-btn" id="out-speed" title="Playback speed" aria-label="Playback speed">1×</button>
+          </div>
+          <div class="player-foot" id="out-facts"></div>
+          <p class="player-note" id="out-note">A 20-move sequence shown from solved. In the half-turn metric, a 180° turn counts as one move.</p>
+        </div>
+      </div>
+
+      <div class="proof-grid outlier-notes">
+        <article class="proof-step card reveal">
+          <div class="step-num">Why it matters</div>
+          <h3>A lower bound of 20</h3>
+          <p>Superflip gave the world its first proof that 20 moves are sometimes necessary. Before 1995, the best lower bound was 18.</p>
+        </article>
+        <article class="proof-step card reveal" data-delay="1">
+          <div class="step-num">The other side</div>
+          <h3>An upper bound of 20</h3>
+          <p>In 2010, the cube20.org team proved every position has a solution of 20 moves or fewer. Put the two together and God's number is exactly 20.</p>
+        </article>
+        <article class="proof-step card reveal" data-delay="2">
+          <div class="step-num">A caveat</div>
+          <h3>"Hardest" is about the search</h3>
+          <p>The second cube was the slowest for the proof's programs, not farther than 20. Every distance-20 position ties for the mathematical maximum.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04 HISTORY ================= -->
+  <section class="section" id="history">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="kicker">04 / The long argument</p>
+        <h2>Three decades to close <em>the gap.</em></h2>
+        <p class="lede">In 1981 the best answer was somewhere between <strong>18 and 52 moves</strong>. Progress meant pushing the lower bound up and the upper bound down. Scrub or play the story of how the two numbers finally met — 29 years for half turns, 33 for quarter turns.</p>
+      </header>
+
+      <div class="timeline-card card reveal">
+        <div class="tl-top">
+          <div class="tl-metric">
+            <div class="seg" role="group" aria-label="Timeline metric">
+              <button type="button" data-tl-metric="htm" aria-pressed="true">Half-turn <small>HTM · 1981–2010</small></button>
+              <button type="button" data-tl-metric="qtm" aria-pressed="false">Quarter-turn <small>QTM · 1981–2014</small></button>
+            </div>
+          </div>
+          <span class="tl-caption" id="tl-caption">Any face turn counts as one move</span>
+        </div>
+
+        <div class="tl-readout">
+          <div class="tl-gap-box"><b id="tl-gap">0</b><span>moves of<br>uncertainty</span></div>
+          <div class="tl-info">
+            <div class="tl-yearline">
+              <span class="tl-year" id="tl-year">July 2010</span>
+              <span class="tl-bounds">
+                <span class="tl-chip lower">lower <b id="tl-lower">20</b></span>
+                <span class="tl-chip upper">upper <b id="tl-upper">20</b></span>
+              </span>
+            </div>
+            <p class="tl-desc" id="tl-desc"><b>Gap closed.</b> Tomas Rokicki, Herbert Kociemba, Morley Davidson and John Dethridge prove every position is at most 20 moves from solved. With superflip already at 20, God's number is exactly 20.</p>
+          </div>
+        </div>
+
+        <div class="tl-chart" id="tl-chart"></div>
+        <div class="tl-legend" aria-hidden="true">
+          <span><i></i> upper bound</span>
+          <span><i class="low"></i> lower bound</span>
+          <span><i class="area"></i> still possible</span>
+          <span style="margin-left:auto">drag the slider or hover the chart</span>
+        </div>
+        <div class="tl-controls">
+          <button type="button" class="btn btn-primary tl-play" id="tl-play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span>Play the story</span>
+          </button>
+          <input class="tl-range" id="tl-range" type="range" min="0" max="13" step="1" value="13" aria-label="Scrub through the history of God's number">
+        </div>
+        <div class="tl-range-labels" aria-hidden="true"><span id="tl-start-label">1981</span><span>scrub the argument</span><span id="tl-end-label">2010</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 05 PROOF ================= -->
+  <section class="section" id="proof">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="kicker">05 / The proof</p>
+        <h2>How to check 43 quintillion <em>cubes.</em></h2>
+        <p class="lede">The 2010 proof did not find every cube's optimal solution. It only proved that <strong>some</strong> solution of 20 moves or fewer exists for every position — a far cheaper question, and still 35 CPU-years of work.</p>
+      </header>
+
+      <div class="proof-grid">
+        <article class="proof-step card reveal">
+          <div class="step-num">Step 01 · Partition</div>
+          <h3>Cut the cube into cosets</h3>
+          <div class="tiles" id="tiles-a" aria-hidden="true"></div>
+          <div class="big">2,217,093,120<small>cosets, each containing 19,508,428,800 positions</small></div>
+          <p>Each coset is a subproblem small enough to hold in a desktop's memory. That is the division that makes the whole search possible.</p>
+        </article>
+        <article class="proof-step card reveal" data-delay="1">
+          <div class="step-num">Step 02 · Reduce</div>
+          <h3>Symmetry and set cover</h3>
+          <div class="tiles cool" id="tiles-b" aria-hidden="true"></div>
+          <div class="big">55,882,296<small>cosets left to solve — about 40× fewer</small></div>
+          <p>Rotations, reflections and a large set-cover calculation remove duplicates: most cosets are mirror images or rotations of work already done.</p>
+        </article>
+        <article class="proof-step card reveal" data-delay="2">
+          <div class="step-num">Step 03 · Solve</div>
+          <h3>About 20 seconds each</h3>
+          <div class="tiles" id="tiles-c" aria-hidden="true"></div>
+          <div class="big">≈ 20 sec<small>per coset · 35 CPU-years in total · about 1.1 billion seconds</small></div>
+          <p>Spread across idle computers at Google, the 55.9 million cosets finished in a few weeks of wall-clock time. Each one fills a bitmap of positions solved within the bound.</p>
+        </article>
+      </div>
+
+      <div class="proof-lower">
+        <div class="rate-card card reveal" id="rate-card">
+          <div class="rate-head">
+            <div>
+              <h3>The shortcut that made it feasible</h3>
+              <p>They only needed to show a solution exists, not that it is shortest. Look at how much faster that makes the search.</p>
+            </div>
+            <div class="seg" role="group" aria-label="Solution type">
+              <button type="button" data-rate="optimal" aria-pressed="false">Optimal</button>
+              <button type="button" data-rate="bounded" aria-pressed="true">≤ 20 moves</button>
+            </div>
+          </div>
+          <div class="rate-rows">
+            <div class="rate-row">
+              <span class="rl">Random positions</span>
+              <div class="rate-track"><i class="rate-fill" id="rate-fill-1"></i></div>
+              <b class="rate-val" id="rate-val-1">3,900 <small>pos / sec</small></b>
+            </div>
+            <div class="rate-row">
+              <span class="rl">Inside one coset of H</span>
+              <div class="rate-track"><i class="rate-fill" id="rate-fill-2"></i></div>
+              <b class="rate-val" id="rate-val-2">1,000,000,000 <small>pos / sec</small></b>
+            </div>
+          </div>
+          <div class="rate-foot"><span id="rate-note">Finding any solution ≤ 20 is about <b>10,800×</b> faster on a random position, and <b>500×</b> faster inside a coset.</span><span>bars on a log scale</span></div>
+        </div>
+
+        <aside class="source-card card reveal" data-delay="1" aria-label="Facts from the released hcoset source code">
+          <div class="source-head">
+            <h3>Inside <span style="font-family:var(--mono);font-weight:500;color:var(--cyan)">hcoset</span></h3>
+            <span class="win" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+          <div class="cmd"><span>$</span> ./hcoset -F &nbsp;<span style="color:var(--dim)"># quick proof of 20</span></div>
+          <div class="src-list">
+            <div class="src-row"><span>one bit per coset position</span><b>2,438,553,600 bytes per bitmap</b></div>
+            <div class="src-row"><span>program memory with threads</span><b>~3.4 GB RAM</b></div>
+            <div class="src-row"><span>pruning table</span><b>~680 MB · ~10 min to build</b></div>
+            <div class="src-row"><span>search depth with -S 16</span><b>typically enough to prove ≤ 20</b></div>
+            <div class="src-row"><span>language &amp; availability</span><b>CWeb / C++ · published source</b></div>
+          </div>
+          <p class="source-note">From Tomas Rokicki's published CWeb source (© 2010–2012, all rights reserved) and docs at cube20.org/src. The <span class="mono">-F</span> preset sets <span class="mono">-S 16</span>, <span class="mono">-d 20</span> and stops a level early once enough bits are set; a prepass floods each bitmap using the 10 moves that preserve H.</p>
+        </aside>
+      </div>
+
+      <div class="verdict reveal">
+        <div class="v-copy">
+          <p class="kicker">The verdict</p>
+          <p><b>One cube needs at least 20 moves. Every cube needs at most 20.</b> The two bounds meet at a single number.</p>
+        </div>
+        <div class="equation" role="img" aria-label="20 is less than or equal to God's number, which is less than or equal to 20, therefore God's number equals 20">
+          <div class="term"><b>20</b><span>superflip needs</span></div>
+          <span class="op">≤</span>
+          <div class="term"><b>20</b><span>God's number</span></div>
+          <span class="op">≤</span>
+          <div class="term"><b>20</b><span>every cube needs at most</span></div>
+          <span class="op">⇒</span>
+          <div class="term result"><b>20</b><span>exactly</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 06 SYMMETRY + 07 CLOCK ================= -->
+  <div id="beyond">
+    <section class="section" id="symmetry">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker">06 / The fixed points</p>
+          <h2>Four cubes that <em>refuse to fold.</em></h2>
+          <p class="lede">The proof treats rotated and mirrored copies of a cube as the same position. But four special positions are so symmetric that all <strong>48 symmetries</strong> of the cube leave their piece arrangement unchanged. They sit at wildly different distances from solved.</p>
+        </header>
+
+        <div class="sym-grid">
+          <div class="sym-wall-card card reveal">
+            <div class="sym-wall-head">
+              <div>
+                <p class="eyebrow-sm">THE ORBIT WALL</p>
+                <h3>48 symmetries. One position.</h3>
+              </div>
+              <span class="sym-pill">24 rotations + 24 mirrors</span>
+            </div>
+            <div class="orbit-wall" id="orbit-wall" aria-hidden="true"></div>
+            <div class="orbit-readout">
+              <div><b>48</b><span>symmetries applied</span></div>
+              <i>→</i>
+              <div><b>1</b><span>unique position</span></div>
+            </div>
+            <div class="sym-controls">
+              <span class="mini-label">Distance from solved</span>
+              <div class="seg" role="group" aria-label="Symmetry distance metric">
+                <button type="button" data-sym-metric="htm" aria-pressed="true">Half-turn <small>HTM</small></button>
+                <button type="button" data-sym-metric="qtm" aria-pressed="false">Quarter-turn <small>QTM</small></button>
+              </div>
+            </div>
+            <div class="sym-rail" id="sym-rail" role="group" aria-label="Distances of the four fixed points from solved">
+              <div class="sym-rail-line"></div>
+              <div id="sym-ticks"></div>
+              <div id="sym-dots"></div>
+            </div>
+          </div>
+
+          <div class="sym-side card reveal" data-delay="1">
+            <div class="sym-side-head">
+              <p class="eyebrow-sm">THE FOUR FIXED POINTS</p>
+              <p class="sym-side-copy">Most cube positions come in families of 48. These four are fixed by the whole symmetry group — including the superflip at the far edge. Symmetry controls how many <em>names</em> a position has, not how hard it is to solve.</p>
+            </div>
+            <div class="sym-list" id="sym-list" role="group" aria-label="Four fully symmetric cube positions"></div>
+            <p class="sym-copy" id="sym-copy"></p>
+          </div>
+        </div>
+
+        <div class="sym-stats card reveal">
+          <div class="sym-stat"><b>164,604,041,664</b><span>symmetric positions solved exactly — about 1 in 263 million cubes</span></div>
+          <div class="sym-stat"><b>1,091,994</b><span>of them sit at HTM distance 20 · 32,625 up to symmetry and inversion</span></div>
+          <div class="sym-stat"><b>78,820 <small>/ 94,372</small></b><span>known QTM distance-24 positions that are symmetric — 83.5% of that frontier</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="clock">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker">07 / The other infinity</p>
+          <h2>A smaller infinity that <em>doesn't care about order.</em></h2>
+          <p class="lede">Rubik's Clock has 34,000 times fewer positions than the cube and a God's number of just <strong>12</strong>. Every Clock move commutes with every other. Yet its distance map has the same abrupt edge: almost every Clock is shallow, and the last layer is a needle.</p>
+        </header>
+
+        <div class="clock-stats card reveal">
+          <div class="sym-stat"><b>1,283,918,464,548,864</b><span>positions · exactly 12<sup>14</sup></span></div>
+          <div class="sym-stat"><b>10 <small>moves</small></b><span>is the mode — 47.8% of all Clocks, with 97.5% solved in 10 moves or fewer</span></div>
+          <div class="sym-stat"><b>12 <small>moves</small></b><span>is God's number — reached by only 39,248 positions</span></div>
+          <div class="sym-stat"><b>~3 <small>days</small></b><span>on a couple of desktops · 248,832 cosets folded to 9,906 runs</span></div>
+        </div>
+
+        <div class="clock-grid">
+          <div class="chart-card card reveal">
+            <div class="chart-top">
+              <div class="chart-title">
+                <h3>Every Rubik's Clock, by distance from solved</h3>
+                <p>All 13 layers are exact counts from cube20.org. The whole distribution fits a bell shape — then distance 12 drops to a few tens of thousands.</p>
+              </div>
+              <div class="chart-controls">
+                <div class="seg" role="group" aria-label="Clock chart scale">
+                  <button type="button" data-clock-scale="log" aria-pressed="true">Log</button>
+                  <button type="button" data-clock-scale="linear" aria-pressed="false">Linear</button>
+                </div>
+              </div>
+            </div>
+            <div class="plot compact" id="clock-plot">
+              <div class="plot-grid" id="clock-grid" aria-hidden="true"></div>
+              <div class="plot-bars" id="clock-bars" role="group" aria-label="Bar chart of Rubik's Clock positions by distance from solved"></div>
+            </div>
+            <div class="chart-foot">
+              <span class="legend"><i></i> exact count</span>
+              <span>Hover or tap a bar to inspect a layer.</span>
+            </div>
+            <div class="inspector" id="clock-inspector" aria-live="polite">
+              <div class="insp-badge" id="clock-insp-badge"><span>distance</span><strong id="clock-insp-d">10</strong></div>
+              <div class="insp-main">
+                <div class="insp-count" id="clock-insp-count">613,251,601,892,918</div>
+                <div class="insp-sub" id="clock-insp-sub">positions at exactly distance <b>10</b> · exact count</div>
+              </div>
+              <div class="insp-stats">
+                <div class="insp-stat"><span>Share of all Clocks</span><b id="clock-insp-share">47.8%</b></div>
+                <div class="insp-stat"><span>Within this distance</span><b id="clock-insp-cum">97.5%</b></div>
+                <div class="insp-stat"><span>Vs. previous layer</span><b id="clock-insp-ratio">× 1.16</b></div>
+              </div>
+            </div>
+            <p class="chart-note"><b>Same data, different ruler.</b> On the log scale the tiny distance-12 layer is still visible. Switch to linear and 39,248 positions out of 1.28 quadrillion vanish completely into the baseline — even though they are the hardest Clocks of all.</p>
+          </div>
+
+          <aside class="clock-side card reveal" data-delay="1">
+            <p class="eyebrow-sm">THE FARTHEST LAYER</p>
+            <div class="clock-big">39,248</div>
+            <p class="clock-lead">Clocks need all <b>12 moves</b>. That is about <b>1 in 32.7 billion</b> — and some of them look almost solved.</p>
+            <div class="clock-specimens">
+              <article class="clock-specimen">
+                <div class="cs-head"><span>Up to 6 dials already at zero</span><b>176 <small>of 39,248</small></b></div>
+                <div class="clock-dials" data-dials="0 0 0 1 6 3 6 0 6 2 0 6 0 8" aria-label="Clock readings: 0, 0, 0, 1, 6, 3, 6, 0, 6, 2, 0, 6, 0, 8"></div>
+                <p>An exact distance-12 row from cube20.org's <span class="mono">dist12.txt</span>. Six of its 14 clocks already read 0.</p>
+              </article>
+              <article class="clock-specimen">
+                <div class="cs-head"><span>Only 4 distinct readings</span><b>128 <small>of 39,248</small></b></div>
+                <div class="clock-dials" data-dials="1 10 7 3 7 3 1 10 7 10 3 7 3 10" aria-label="Clock readings: 1, 10, 7, 3, 7, 3, 1, 10, 7, 10, 3, 7, 3, 10"></div>
+                <p>Every dial shows one of just four values — 1, 3, 7 or 10 — yet the Clock still needs 12 moves.</p>
+              </article>
+            </div>
+            <p class="clock-foot">The top row of each specimen is the nine front clocks; the bottom row is the five-clock back cross.</p>
+          </aside>
+        </div>
+
+        <div class="fold-card card reveal">
+          <div class="fold-left">
+            <div class="fold-head">
+              <div>
+                <p class="eyebrow-sm">THE 32-WAY FOLD</p>
+                <h3>248,832 problems become <em>9,906.</em></h3>
+              </div>
+              <div class="fold-count"><b id="fold-count">248,832</b><span id="fold-count-label">front-cross settings</span></div>
+            </div>
+            <div class="fold-stage" id="fold-stage">
+              <canvas id="fold-all" class="fold-layer" width="576" height="432" aria-hidden="true"></canvas>
+              <canvas id="fold-reps" class="fold-layer" width="576" height="432" aria-hidden="true"></canvas>
+              <canvas id="fold-overlay" width="576" height="432" role="img" aria-label="A 576 by 432 field of 248,832 cells, one per Rubik's Clock front-cross setting. Hover or tap a cell to see its equivalent aliases."></canvas>
+              <div class="fold-legend"><span><i></i> a front-cross setting</span><span><i class="hi"></i> its aliases</span></div>
+            </div>
+            <div class="fold-bar">
+              <button type="button" class="btn btn-ghost" id="fold-btn">Fold the aliases</button>
+              <span class="fold-bar-note" id="fold-note">Every cell is one of the 12⁵ = 248,832 possible front-cross readings.</span>
+            </div>
+          </div>
+          <div class="fold-info">
+            <p>Fix the front cross of a Clock — five readings — and the rest has 12⁹ possibilities. That is one coset. There are <b>248,832</b> front crosses to try, but many are aliases: mirror the Clock, rotate it by 90°, or multiply every reading by 5, 7 or 11 (mod 12), and the distance to solved does not change. Up to <b>32</b> settings collapse into one case, leaving exactly <b>9,906</b> distinct coset runs.</p>
+            <div class="fold-readout">
+              <div class="fold-glyph" id="fold-glyph" aria-hidden="true"></div>
+              <div class="fold-readout-text">
+                <span class="mini-label">Hover or tap a cell</span>
+                <b id="fold-read-title">Pick a front cross</b>
+                <p id="fold-read-copy">Its 32-or-fewer rotated, mirrored and rescaled aliases light up in the field. Each alias gives the same distance distribution.</p>
+              </div>
+            </div>
+            <div class="fold-stats">
+              <div><b>9,906</b><span>coset runs needed</span></div>
+              <div><b>25.1</b><span>average aliases</span></div>
+              <div><b>32</b><span>maximum aliases</span></div>
+            </div>
+            <p class="fold-foot">A coset has 12⁹ = 5,159,780,352 positions. The original Clock program took under 3 minutes per coset on one core, so a couple of desktops finished in about 3 days.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= CODA ================= -->
+  <section class="coda" id="coda">
+    <div class="container coda-inner">
+      <p class="kicker reveal">Coda</p>
+      <blockquote class="reveal">God's algorithm is not one miraculous sequence. It is a complete map of a finite world — and the whole world is only <em>twenty moves deep.</em></blockquote>
+      <p class="after reveal">That is the strange comfort of the cube. It is small enough to be known completely, and tangled enough that knowing it took tens of CPU-years. The average scramble is not a secret; it is just one of 29 quintillion neighbours on layer eighteen. <b>The Clock is twelve moves deep. Two finite worlds, both completely mapped.</b></p>
+      <div class="coda-actions reveal">
+        <a class="btn btn-primary" href="film/index.html">
+          <svg viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          Watch the 42-second film
+        </a>
+        <a class="btn btn-ghost" href="#top">
+          Back to the top
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.5v-10m0 0 4 4m-4-4-4 4"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="container">
+      <div class="fieldnotes">
+        <div class="fn-head">
+          <p class="kicker">Field notes · cube20.org</p>
+          <h3>Three more things the archive knows.</h3>
+        </div>
+        <div class="fn-grid">
+          <article class="fn-card card reveal">
+            <p class="fn-num">102,772,698</p>
+            <h4>The catalogue adds up</h4>
+            <p>Known distance-20 positions as of 25 July 2025, built from 1,130,279 scrambles in three exact symmetry piles:</p>
+            <code>97,986,624 + 3,694,080 + 1,091,994</code>
+            <span>≈ one-fifth of the rough 490 million estimate.</span>
+          </article>
+          <article class="fn-card card reveal" data-delay="1">
+            <p class="fn-num">3,620 lines</p>
+            <h4>The QTM frontier is tiny</h4>
+            <p>Every known quarter-turn position at distance 24 or more fits in one small file: 3,617 representatives at 24, two at 25, and one at 26.</p>
+            <code>3,617 + 2 + 1 → 3,620</code>
+            <span>Expanded: 94,372 at 24, 36 at 25, 3 at 26.</span>
+          </article>
+          <article class="fn-card card reveal" data-delay="2">
+            <p class="fn-num">3,168 messages</p>
+            <h4>The name is older than the proof</h4>
+            <p>The CubeLovers mailing list ran from July 1980 to January 2000. “God's number of moves” was already in use in December 1980 — and a 1984 rumor guessed <b>26</b>, the quarter-turn answer, thirty years early.</p>
+            <code>cube20.org/cubelovers</code>
+            <span>Every message preserved, from first post to last.</span>
+          </article>
+        </div>
+      </div>
+
+      <div class="sources">
+        <div>
+          <h3>Sources &amp; further reading</h3>
+          <div class="src-links">
+            <a href="https://www.cube20.org/" target="_blank" rel="noopener">God's Number is 20 <span>cube20.org</span></a>
+            <a href="https://www.cube20.org/qtm/" target="_blank" rel="noopener">God's Number is 26 in the Quarter-Turn Metric <span>cube20.org/qtm</span></a>
+            <a href="https://www.cube20.org/distance20s/" target="_blank" rel="noopener">Known Distance-20 Positions <span>cube20.org/distance20s</span></a>
+            <a href="https://www.cube20.org/src/" target="_blank" rel="noopener">Coset Solver &amp; Two-Phase Solver source <span>cube20.org/src</span></a>
+            <a href="https://www.cube20.org/src/hcoset.html" target="_blank" rel="noopener">hcoset documentation <span>cube20.org/src/hcoset.html</span></a>
+            <a href="https://www.cube20.org/symmetry/" target="_blank" rel="noopener">Symmetric positions results <span>cube20.org/symmetry</span></a>
+            <a href="https://www.cube20.org/clock/" target="_blank" rel="noopener">Rubik's Clock has now been solved <span>cube20.org/clock</span></a>
+            <a href="https://www.cube20.org/cubelovers/" target="_blank" rel="noopener">The CubeLovers archive, 1980–2000 <span>cube20.org/cubelovers</span></a>
+            <a href="https://oeis.org/A080601" target="_blank" rel="noopener">OEIS A080601 · exact HTM counts through distance 15 <span>oeis.org</span></a>
+            <a href="https://oeis.org/A080602" target="_blank" rel="noopener">OEIS A080602 · exact QTM counts through distance 18 <span>oeis.org</span></a>
+          </div>
+        </div>
+        <div>
+          <h3>About the numbers</h3>
+          <div class="method">
+            <p><b>Cube counts.</b> HTM distances 0–15 and QTM distances 0–18 are exact. Later layers are estimates or known counts published on cube20.org and are marked ≈ throughout. Charts rescale estimated tail counts so every layer sums to the exact total of 43,252,003,274,489,856,000.</p>
+            <p><b>Beyond the cube.</b> Rubik's Clock counts are exact, from the full 12<sup>14</sup> distance table. The 248,832 → 9,906 fold is computed in your browser from the equivalence relation: dihedral symmetry of the four arms, plus multiplying readings by 1, 5, 7 or 11 modulo 12. Symmetric cube counts are from cube20.org's separate HTM and QTM symmetry census.</p>
+            <p><b>Scale comparisons &amp; source.</b> Sand grains assume 1 mm³ per state; the universe comparison uses 13.8 billion years. The 3.4 GB RAM, 680 MB pruning table and two-bitmap figures are from the hcoset documentation and source. The proof programs are published by Tomas Rokicki (© 2010–2012, all rights reserved); see the source page for current code and terms.</p>
+            <p><b>Sequences.</b> Superflip and "hardest" sequences are the 20-move witnesses published on cube20.org. "Hardest" means slowest for the proof's programs, not farther than 20.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>An independent, self-contained visualization built on the published cube20.org results.</span>
+        <span>Rubik's Cube is a registered trademark of Seven Towns Ltd. · <a href="#top">Back to top ↑</a></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+"use strict";
+document.documentElement.classList.add("js");
+
+/* ============================================================
+   Utilities
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const groupDigits = str => String(str).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const fmtInt = n => Math.round(n).toLocaleString("en-US");
+function fmtPct(p, digits = 1){
+  return (p * 100).toFixed(digits) + "%";
+}
+function fmtShare(p){
+  if (!(p > 0)) return "0%";
+  if (p >= 0.001) return "≈ " + (p * 100 >= 1 ? (p * 100).toFixed(1) : (p * 100).toFixed(3)) + "%";
+  if (p >= 1e-6) return "≈ " + (p * 100).toFixed(5) + "%";
+  return "≈ 1 in " + oneInWords(1 / p);
+}
+function fmtCum(p){
+  if (p >= 0.99995) return "≈ 100%";
+  if (p >= 0.999) return "≈ " + (p * 100).toFixed(2) + "%";
+  if (p >= 0.01) return "≈ " + (p * 100).toFixed(1) + "%";
+  if (p >= 0.00001) return "≈ " + (p * 100).toFixed(3) + "%";
+  return "≈ 1 in " + oneInWords(1 / p);
+}
+function fmtRatio(r){
+  if (!isFinite(r) || r <= 0) return "—";
+  if (r >= 100) return "× " + r.toFixed(0);
+  if (r >= 10) return "× " + r.toFixed(1);
+  if (r >= 1) return "× " + r.toFixed(2);
+  if (r >= 0.01) return "× " + r.toFixed(3);
+  if (r >= 0.001) return "× " + r.toFixed(4);
+  return "÷ " + oneInWords(1 / r);
+}
+function oneInWords(n){
+  const units = [
+    [1e15, "quadrillion"], [1e12, "trillion"], [1e9, "billion"],
+    [1e6, "million"], [1e3, "thousand"]
+  ];
+  for (const [v, name] of units){
+    if (n >= v * 0.995) {
+      const x = n / v;
+      const s = x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2);
+      return s.replace(/\.0+$/, "") + " " + name;
+    }
+  }
+  return Math.round(n).toLocaleString("en-US");
+}
+
+/* ============================================================
+   Cube state data (cube20.org + OEIS exact counts)
+   raw = decimal string; exact = confirmed count; known = known lower bound
+   ============================================================ */
+const TOTAL = 43252003274489856000n;
+const TOTAL_N = Number(TOTAL);
+const HTM_SRC = [
+  ["1", true], ["18", true], ["243", true], ["3240", true], ["43239", true],
+  ["574908", true], ["7618438", true], ["100803036", true], ["1332343288", true],
+  ["17596479795", true], ["232248063316", true], ["3063288809012", true],
+  ["40374425656248", true], ["531653418284628", true], ["6989320578825358", true],
+  ["91365146187124313", true], ["1100000000000000000", false],
+  ["12000000000000000000", false], ["29000000000000000000", false],
+  ["1500000000000000000", false], ["490000000", false]
+];
+const QTM_SRC = [
+  ["1", true], ["12", true], ["114", true], ["1068", true], ["10011", true],
+  ["93840", true], ["878880", true], ["8221632", true], ["76843595", true],
+  ["717789576", true], ["6701836858", true], ["62549615248", true],
+  ["583570100997", true], ["5442351625028", true], ["50729620202582", true],
+  ["472495678811004", true], ["4393570406220123", true], ["40648181519827392", true],
+  ["368071526203620348", true], ["3000000000000000000", false],
+  ["14000000000000000000", false], ["19000000000000000000", false],
+  ["7000000000000000000", false], ["24000000000000000", false],
+  ["150000", false], ["36", false, true], ["3", false, true]
+];
+function buildDataset(src, exactThrough, label){
+  let exactSum = 0n, tailSum = 0n;
+  for (let d = 0; d < src.length; d++){
+    const raw = BigInt(src[d][0]);
+    if (d <= exactThrough) exactSum += raw; else tailSum += raw;
+  }
+  const needTail = TOTAL - exactSum;
+  const scale = Number(needTail) / Number(tailSum);
+  const rows = src.map((entry, d) => {
+    const [rawStr, exact, known] = entry;
+    const rawN = Number(rawStr);
+    const norm = d <= exactThrough ? rawN : rawN * scale;
+    return {
+      d, rawStr, rawN, norm, exact: !!exact, known: !!known,
+      display: groupDigits(rawStr)
+    };
+  });
+  let cum = 0, mean = 0, entropy = 0, peakD = 0;
+  for (const r of rows){
+    r.share = r.norm / TOTAL_N;
+    cum += r.norm;
+    r.cum = Math.min(1, cum / TOTAL_N);
+    mean += r.d * r.norm;
+    if (r.share > 0) entropy -= r.share * Math.log2(r.share);
+    if (r.rawN > rows[peakD].rawN) peakD = r.d;
+  }
+  mean /= TOTAL_N;
+  let medianD = 0;
+  while (medianD < rows.length - 1 && rows[medianD].cum < 0.5) medianD++;
+  return {
+    label, rows, peakD, maxD: rows.length - 1, mean, medianD, entropy,
+    scale, exactThrough, total: TOTAL_N
+  };
+}
+const DATASETS = {
+  htm: buildDataset(HTM_SRC, 15, "Half-turn metric"),
+  qtm: buildDataset(QTM_SRC, 18, "Quarter-turn metric")
+};
+
+/* Colour ramp: cool near solved → warm at the edge */
+const RAMP = [
+  [0.00, [77, 107, 255]],
+  [0.32, [35, 163, 255]],
+  [0.54, [44, 210, 190]],
+  [0.72, [255, 210, 63]],
+  [0.87, [255, 140, 42]],
+  [1.00, [255, 77, 94]]
+];
+function ramp(t){
+  t = clamp(t, 0, 1);
+  for (let i = 0; i < RAMP.length - 1; i++){
+    const [a, ca] = RAMP[i], [b, cb] = RAMP[i + 1];
+    if (t <= b){
+      const k = (t - a) / (b - a);
+      return [0, 1, 2].map(j => Math.round(lerp(ca[j], cb[j], k)));
+    }
+  }
+  return RAMP[RAMP.length - 1][1];
+}
+function shade(rgb, k){
+  return rgb.map(v => Math.round(k >= 0 ? lerp(v, 255, k) : lerp(v, 0, -k)));
+}
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+function distColor(d, ds){
+  const c = ramp(d / ds.maxD);
+  return { c1: rgb(shade(c, 0.25)), c2: rgb(shade(c, -0.22)), c: rgb(c) };
+}
+
+/* ============================================================
+   Distribution chart
+   ============================================================ */
+const distState = { metric: "htm", scale: "log", pinned: null, hover: null };
+const distBarsEl = $("#dist-bars");
+const distGridEl = $("#dist-grid");
+const distPlotEl = $("#dist-plot");
+let distRenderedMetric = null;
+
+function getDistActive(){
+  const ds = DATASETS[distState.metric];
+  return distState.hover != null ? distState.hover
+    : distState.pinned != null ? Math.min(distState.pinned, ds.maxD)
+    : ds.peakD;
+}
+function logFrac(count){ return clamp(Math.log10(Math.max(1, count)) / 20, 0, 1); }
+function linMax(ds){ return ds.maxD > 20 ? 20e18 : 30e18; }
+function heightFrac(row, ds){
+  if (distState.scale === "log") return logFrac(row.rawN) * 0.86;
+  return (row.rawN / linMax(ds)) * 0.86;
+}
+function renderDistGrid(){
+  const ds = DATASETS[distState.metric];
+  let html = "";
+  if (distState.scale === "log"){
+    const ticks = [
+      [1, "1"], [1e4, "10⁴"], [1e8, "10⁸"], [1e12, "10¹²"], [1e16, "10¹⁶"], [1e20, "10²⁰"]
+    ];
+    for (const [v, lab] of ticks){
+      const pct = logFrac(v) * 86;
+      html += `<div class="gline${v === 1 ? " base" : ""}" style="bottom:${pct}%"><span class="glabel${v === 1e20 ? " top" : ""}">${lab}</span></div>`;
+    }
+  } else {
+    const max = linMax(ds);
+    const step = ds.maxD > 20 ? 5e18 : 10e18;
+    for (let v = 0; v <= max + 1; v += step){
+      const pct = (v / max) * 86;
+      const lab = v === 0 ? "0" : (v / 1e18) + " Qn";
+      html += `<div class="gline${v === 0 ? " base" : ""}" style="bottom:${pct}%"><span class="glabel${v === max ? " top" : ""}">${lab}</span></div>`;
+    }
+  }
+  distGridEl.innerHTML = html;
+}
+function barTagText(row, ds){
+  if (row.d === ds.peakD) return "the peak";
+  if (row.d === ds.maxD){
+    if (distState.metric === "qtm") return "3 known";
+    return distState.scale === "log" ? "≈ 490M" : "≈ 490M · the edge";
+  }
+  return "";
+}
+function buildDistBars(animateIn){
+  const ds = DATASETS[distState.metric];
+  distBarsEl.style.setProperty("--n", ds.rows.length);
+  distBarsEl.dataset.metric = distState.metric;
+  distBarsEl.classList.remove("bars-hovering");
+  let html = "";
+  for (const row of ds.rows){
+    const col = distColor(row.d, ds);
+    const tag = barTagText(row, ds);
+    const edge = row.d >= ds.maxD - 2 ? " edge-r" : "";
+    html += `<button type="button" class="bar-col" data-d="${row.d}" style="--c1:${col.c1};--c2:${col.c2};--h:0" aria-label="Distance ${row.d}: ${row.display} positions${row.exact ? "" : " approximately"}">` +
+      `<span class="bar-track"><span class="bar"></span>` +
+      (tag ? `<span class="bar-tag${edge}">${tag.replace("the peak", "<em>the peak</em>").replace("the edge", "<em>the edge</em>")}</span>` : "") +
+      `</span><span class="xlab">${row.d}</span></button>`;
+  }
+  distBarsEl.innerHTML = html;
+  distRenderedMetric = distState.metric;
+  if (animateIn && !REDUCED){
+    requestAnimationFrame(() => requestAnimationFrame(() => applyDistHeights(true)));
+  } else {
+    applyDistHeights(false);
+  }
+}
+function applyDistHeights(animate){
+  const ds = DATASETS[distState.metric];
+  for (const col of $$(".bar-col", distBarsEl)){
+    const d = +col.dataset.d;
+    const h = heightFrac(ds.rows[d], ds) * 100;
+    col.style.setProperty("--h", h.toFixed(3));
+    const tag = $(".bar-tag", col);
+    if (tag){
+      // update label and edge alignment when scale changes
+      const row = ds.rows[d];
+      const txt = barTagText(row, ds);
+      tag.innerHTML = txt.replace("the peak", "<em>the peak</em>").replace("the edge", "<em>the edge</em>");
+      tag.classList.toggle("edge-r", d >= ds.maxD - 2);
+    }
+  }
+}
+function updateDistControls(){
+  for (const b of $$("[data-metric]", $(".chart-controls"))) b.setAttribute("aria-pressed", String(b.dataset.metric === distState.metric));
+  for (const b of $$("[data-scale]", $(".chart-controls"))) b.setAttribute("aria-pressed", String(b.dataset.scale === distState.scale));
+  const note = distState.metric === "htm"
+    ? "Half-turn metric: any face turn — including 180° — counts as one move. 18 choices per move."
+    : "Quarter-turn metric: a 180° turn costs two moves. 12 choices per move — and solutions stretch out to 26.";
+  $("#dist-desc").textContent = note;
+}
+function updateDistInspector(){
+  const ds = DATASETS[distState.metric];
+  const d = getDistActive();
+  const row = ds.rows[d];
+  const col = distColor(d, ds);
+  const badge = $("#insp-badge");
+  badge.style.setProperty("--c1", col.c1);
+  $("#insp-d").textContent = d;
+  const approx = !row.exact && !row.known;
+  $("#insp-count").innerHTML = (approx ? '<span class="ap">≈</span>' : "") + row.display;
+  let sub;
+  if (row.known) sub = `known positions at exactly distance <b>${d}</b> · count not proven exhaustive`;
+  else if (d === 0) sub = `the solved cube · the only position at distance <b>0</b>`;
+  else sub = `positions sit at exactly distance <b>${d}</b> · ${row.exact ? "exact count" : "estimated count"} · of 43.25 quintillion total`;
+  $("#insp-sub").innerHTML = sub;
+  $("#insp-share").textContent = fmtShare(row.share);
+  $("#insp-cum").textContent = row.d === ds.maxD ? "100% · all cubes" : fmtCum(row.cum);
+  $("#insp-ratio").textContent = d === 0 ? "—" : fmtRatio(row.norm / ds.rows[d - 1].norm);
+}
+function syncDistActive(){
+  const ds = DATASETS[distState.metric];
+  const active = getDistActive();
+  for (const col of $$(".bar-col", distBarsEl)){
+    const d = +col.dataset.d;
+    const on = d === active;
+    col.classList.toggle("active", on);
+    col.setAttribute("aria-pressed", String(distState.pinned === d));
+  }
+  distBarsEl.classList.toggle("bars-hovering", distState.hover != null);
+  updateDistInspector();
+}
+function setDistMetric(metric){
+  if (distState.metric === metric) return;
+  distState.metric = metric;
+  distState.hover = null;
+  distState.pinned = null;
+  updateDistControls();
+  renderDistGrid();
+  buildDistBars(true);
+  syncDistActive();
+}
+function setDistScale(scale){
+  if (distState.scale === scale) return;
+  distState.scale = scale;
+  updateDistControls();
+  renderDistGrid();
+  applyDistHeights(true);
+  syncDistActive();
+}
+function initDistribution(){
+  updateDistControls();
+  renderDistGrid();
+  buildDistBars(true);
+  syncDistActive();
+
+  $(".chart-controls").addEventListener("click", e => {
+    const mb = e.target.closest("[data-metric]");
+    if (mb) { setDistMetric(mb.dataset.metric); return; }
+    const sb = e.target.closest("[data-scale]");
+    if (sb) setDistScale(sb.dataset.scale);
+  });
+
+  distBarsEl.addEventListener("pointerover", e => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    const col = e.target.closest(".bar-col");
+    if (!col || !distBarsEl.contains(col)) return;
+    const d = +col.dataset.d;
+    if (distState.hover === d) return;
+    distState.hover = d;
+    syncDistActive();
+  });
+  distBarsEl.addEventListener("pointerout", e => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    const col = e.target.closest(".bar-col");
+    if (!col) return;
+    if (e.relatedTarget && col.contains(e.relatedTarget)) return;
+    distState.hover = null;
+    syncDistActive();
+  });
+  distBarsEl.addEventListener("pointerleave", () => {
+    if (distState.hover != null){ distState.hover = null; syncDistActive(); }
+  });
+  distBarsEl.addEventListener("click", e => {
+    const col = e.target.closest(".bar-col");
+    if (!col) return;
+    distState.pinned = +col.dataset.d;
+    distState.hover = null;
+    syncDistActive();
+  });
+  distBarsEl.addEventListener("focusin", e => {
+    const col = e.target.closest(".bar-col");
+    if (!col) return;
+    distState.hover = +col.dataset.d;
+    syncDistActive();
+  });
+  distBarsEl.addEventListener("focusout", e => {
+    const col = e.target.closest(".bar-col");
+    if (!col) return;
+    if (e.relatedTarget && distBarsEl.contains(e.relatedTarget)) return;
+    distState.hover = null;
+    syncDistActive();
+  });
+  distBarsEl.addEventListener("keydown", e => {
+    const col = e.target.closest(".bar-col");
+    if (!col) return;
+    const ds = DATASETS[distState.metric];
+    let d = +col.dataset.d;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft"){
+      e.preventDefault();
+      d = clamp(d + (e.key === "ArrowRight" ? 1 : -1), 0, ds.maxD);
+      const next = $(`.bar-col[data-d="${d}"]`, distBarsEl);
+      if (next) next.focus();
+    } else if (e.key === "Home" || e.key === "End"){
+      e.preventDefault();
+      d = e.key === "Home" ? 0 : ds.maxD;
+      const next = $(`.bar-col[data-d="${d}"]`, distBarsEl);
+      if (next) next.focus();
+    } else if (e.key === "Escape"){
+      distState.pinned = null;
+      syncDistActive();
+    }
+  });
+}
+
+/* ============================================================
+   Page chrome: reveal, scroll progress, scrollspy
+   ============================================================ */
+function initChrome(){
+  const topbar = $("#topbar");
+  const bar = $("#scroll-progress");
+  const links = $$(".nav-links a");
+  const targets = links.map(a => $(a.getAttribute("href"))).filter(Boolean);
+  let ticking = false;
+  function onScroll(){
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const y = window.scrollY || document.documentElement.scrollTop;
+      topbar.classList.toggle("scrolled", y > 24);
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      bar.style.width = clamp(y / max, 0, 1) * 100 + "%";
+      let active = null;
+      for (const sec of targets){
+        if (sec.getBoundingClientRect().top <= window.innerHeight * 0.36) active = sec.id;
+      }
+      for (const a of links) a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+    });
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  onScroll();
+
+  const reveals = $$(".reveal");
+  if ("IntersectionObserver" in window && !REDUCED){
+    const io = new IntersectionObserver(entries => {
+      for (const en of entries){
+        if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+      }
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    for (const el of reveals) io.observe(el);
+  } else {
+    for (const el of reveals) el.classList.add("in");
+  }
+}
+
+/* ============================================================
+   History timeline — the gap closes
+   ============================================================ */
+const TL_EVENTS = {
+  htm: [
+    { year: 1981.54, date: "July 1981", lower: 18, upper: 52,
+      desc: "<b>Morwen Thistlethwaite</b> proves 52 moves always suffice. The ceiling drops from about 80 — while a counting argument already puts the floor at 18." },
+    { year: 1990.92, date: "December 1990", lower: 18, upper: 42,
+      desc: "<b>Hans Kloosterman</b> improves the upper bound to 42 moves." },
+    { year: 1992.37, date: "May 1992", lower: 18, upper: 39,
+      desc: "<b>Michael Reid</b> shows that 39 moves are always sufficient." },
+    { year: 1992.41, date: "May 1992 · one day later", lower: 18, upper: 37,
+      desc: "<b>Dik Winter</b> lowers the ceiling again — to 37 moves, just one day after Reid." },
+    { year: 1995.04, date: "January 1995", lower: 18, upper: 29,
+      desc: "<b>Michael Reid</b> cuts the upper bound to 29 moves by analysing Kociemba's two-phase algorithm." },
+    { year: 1995.07, date: "January 1995", lower: 20, upper: 29,
+      desc: "<b>Michael Reid</b> proves the superflip — corners solved, every edge placed but flipped — requires 20 moves. The floor rises from 18 to 20." },
+    { year: 2005.92, date: "December 2005", lower: 20, upper: 28,
+      desc: "<b>Silviu Radu</b> shows that 28 moves are always enough." },
+    { year: 2006.29, date: "April 2006", lower: 20, upper: 27,
+      desc: "<b>Silviu Radu</b> improves the ceiling to 27 moves." },
+    { year: 2007.37, date: "May 2007", lower: 20, upper: 26,
+      desc: "<b>Dan Kunkle</b> and <b>Gene Cooperman</b> prove that 26 moves suffice." },
+    { year: 2008.20, date: "March 2008", lower: 20, upper: 25,
+      desc: "<b>Tomas Rokicki</b> cuts the upper bound to 25 moves." },
+    { year: 2008.29, date: "April 2008", lower: 20, upper: 23,
+      desc: "<b>Tomas Rokicki</b> and <b>John Welborn</b> reduce the ceiling to only 23 moves." },
+    { year: 2008.58, date: "August 2008", lower: 20, upper: 22,
+      desc: "<b>Tomas Rokicki</b> and <b>John Welborn</b> continue down to 22 moves." },
+    { year: 2010.50, date: "July 2010", lower: 20, upper: 20,
+      desc: "<b>Gap closed.</b> Tomas Rokicki, Herbert Kociemba, Morley Davidson and John Dethridge prove every position is at most 20 moves from solved. With superflip at 20, God's number is exactly 20." }
+  ],
+  qtm: [
+    { year: 1981.04, date: "January 1981", lower: 21, upper: 140,
+      desc: "<b>Dan Hoey</b> shows some positions require at least 21 quarter turns. Early solution methods leave the ceiling near 140." },
+    { year: 1981.54, date: "July 1981", lower: 21, upper: 104,
+      desc: "<b>Morwen Thistlethwaite's</b> 52-move algorithm doubles to 104 quarter turns." },
+    { year: 1992.37, date: "May 1992", lower: 21, upper: 56,
+      desc: "<b>Michael Reid</b> proves that 56 quarter turns suffice." },
+    { year: 1995.04, date: "January 1995", lower: 21, upper: 42,
+      desc: "<b>Michael Reid</b> lowers the ceiling to 42 quarter turns." },
+    { year: 1995.07, date: "January 1995", lower: 22, upper: 42,
+      desc: "<b>Michael Reid</b> finds a position that requires at least 22 quarter turns." },
+    { year: 1998.58, date: "August 1998", lower: 26, upper: 42,
+      desc: "<b>Michael Reid</b> proves that superflip composed with fourspot requires 26 quarter turns — the floor jumps all the way to 26." },
+    { year: 2005.83, date: "November 2005", lower: 26, upper: 40,
+      desc: "<b>Silviu Radu</b> reduces the upper bound to 40 quarter turns." },
+    { year: 2006.04, date: "January 2006", lower: 26, upper: 38,
+      desc: "<b>Bruce Norskog</b> reduces the upper bound to 38 quarter turns." },
+    { year: 2006.12, date: "January 2006", lower: 26, upper: 36,
+      desc: "<b>Silviu Radu</b> lowers the ceiling to 36 quarter turns." },
+    { year: 2006.20, date: "March 2006", lower: 26, upper: 35,
+      desc: "<b>Silviu Radu</b> lowers the ceiling to 35 quarter turns." },
+    { year: 2007.54, date: "July 2007", lower: 26, upper: 34,
+      desc: "<b>Silviu Radu</b> lowers the ceiling to 34 quarter turns." },
+    { year: 2009.04, date: "January 2009", lower: 26, upper: 32,
+      desc: "<b>Tomas Rokicki</b> lowers the ceiling to 32 quarter turns." },
+    { year: 2009.07, date: "January 2009", lower: 26, upper: 31,
+      desc: "<b>Tomas Rokicki</b> lowers the ceiling to 31 quarter turns." },
+    { year: 2009.12, date: "February 2009", lower: 26, upper: 30,
+      desc: "<b>Tomas Rokicki</b> lowers the ceiling to 30 quarter turns." },
+    { year: 2009.46, date: "June 2009", lower: 26, upper: 29,
+      desc: "<b>Tomas Rokicki</b> lowers the ceiling to 29 quarter turns." },
+    { year: 2014.62, date: "August 2014", lower: 26, upper: 26,
+      desc: "<b>Gap closed.</b> Tomas Rokicki and Morley Davidson prove every position is at most 26 quarter turns from solved, using about 29 CPU-years at the Ohio Supercomputer Center. God's number in QTM is exactly 26." }
+  ]
+};
+const TL_DOMAIN = {
+  htm: { x0: 1980.6, x1: 2011.4, y0: 16, y1: 56, ticks: [20, 30, 40, 50], years: [1981, 1985, 1990, 1995, 2000, 2005, 2010] },
+  qtm: { x0: 1980.6, x1: 2015.4, y0: 18, y1: 148, ticks: [26, 60, 100, 140], years: [1981, 1986, 1991, 1996, 2001, 2006, 2011, 2014] }
+};
+const tlState = { metric: "htm", idx: TL_EVENTS.htm.length - 1, pos: TL_EVENTS.htm.length - 1, playing: false, raf: 0, fromPos: 0, startT: 0, geom: null, dragging: false };
+const tlChartEl = $("#tl-chart");
+let tlResizeTimer = 0;
+
+function tlGeom(W, H, metric){
+  const mobile = W < 600;
+  const padL = mobile ? 34 : 42, padR = mobile ? 12 : 18, padT = 16, padB = 30;
+  const dom = TL_DOMAIN[metric];
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  return {
+    W, H, padL, padR, padT, padB, plotW, plotH, dom,
+    x: year => padL + (year - dom.x0) / (dom.x1 - dom.x0) * plotW,
+    y: val => padT + (1 - (val - dom.y0) / (dom.y1 - dom.y0)) * plotH
+  };
+}
+function tlStepPath(events, key, g){
+  const { x, y, dom } = g;
+  let d = `M ${x(dom.x0).toFixed(1)} ${y(events[0][key]).toFixed(1)}`;
+  for (const ev of events){
+    d += ` H ${x(ev.year).toFixed(1)} V ${y(ev[key]).toFixed(1)}`;
+  }
+  d += ` H ${x(dom.x1).toFixed(1)}`;
+  return d;
+}
+function tlAreaPath(events, g){
+  const { x, y, dom } = g;
+  let d = `M ${x(dom.x0).toFixed(1)} ${y(events[0].upper).toFixed(1)}`;
+  for (const ev of events) d += ` H ${x(ev.year).toFixed(1)} V ${y(ev.upper).toFixed(1)}`;
+  d += ` H ${x(dom.x1).toFixed(1)}`;
+  d += ` V ${y(events[events.length - 1].lower).toFixed(1)}`;
+  for (let i = events.length - 1; i >= 0; i--){
+    const ev = events[i];
+    d += ` H ${x(ev.year).toFixed(1)} V ${y(ev.lower).toFixed(1)}`;
+  }
+  d += ` H ${x(dom.x0).toFixed(1)} Z`;
+  return d;
+}
+function tlDots(events, g, bright){
+  let s = "";
+  for (const ev of events){
+    const cx = g.x(ev.year), yu = g.y(ev.upper), yl = g.y(ev.lower);
+    s += `<circle cx="${cx.toFixed(1)}" cy="${yu.toFixed(1)}" r="${bright ? 3.2 : 2.4}" fill="${bright ? "#ff9a3d" : "#ffb36b"}" stroke="#0a0c13" stroke-width="1.5"/>`;
+    s += `<circle cx="${cx.toFixed(1)}" cy="${yl.toFixed(1)}" r="${bright ? 3.2 : 2.4}" fill="${bright ? "#6fe1ff" : "#a5eaff"}" stroke="#0a0c13" stroke-width="1.5"/>`;
+  }
+  return s;
+}
+function buildTimelineSVG(){
+  const metric = tlState.metric;
+  const events = TL_EVENTS[metric];
+  const containerW = Math.max(280, Math.round(tlChartEl.clientWidth || 900));
+  const W = containerW, H = W < 600 ? 300 : 370;
+  const g = tlGeom(W, H, metric);
+  tlState.geom = g;
+  const { padL, padR, padT, padB, plotW, plotH, dom, x, y } = g;
+
+  const upperD = tlStepPath(events, "upper", g);
+  const lowerD = tlStepPath(events, "lower", g);
+  const areaD = tlAreaPath(events, g);
+  const fullW = W;
+
+  let grid = "";
+  for (const t of dom.ticks){
+    const yy = y(t);
+    grid += `<line x1="${padL}" x2="${W - padR}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`;
+    grid += `<text x="${padL - 8}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="#6f788b" font-family="IBM Plex Mono,DM Mono,monospace" font-size="${W < 600 ? 9 : 10}">${t}</text>`;
+  }
+  const years = W < 480 ? dom.years.filter((_, i) => i % 2 === 0 || i === dom.years.length - 1) : dom.years;
+  for (const yr of years){
+    const xx = x(yr);
+    grid += `<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${padT}" y2="${padT + plotH}" stroke="rgba(255,255,255,.04)" stroke-width="1"/>`;
+    grid += `<text x="${xx.toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="#6f788b" font-family="IBM Plex Mono,DM Mono,monospace" font-size="${W < 600 ? 9 : 10}">${yr}</text>`;
+  }
+  const scanX0 = x(events[tlState.idx].year);
+
+  tlChartEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Step chart of the lower and upper bounds on God's number from ${events[0].date} to ${events[events.length - 1].date}">
+    <defs>
+      <linearGradient id="tl-fill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ff8a2e" stop-opacity=".3"/>
+        <stop offset="1" stop-color="#ff5a3c" stop-opacity=".09"/>
+      </linearGradient>
+      <clipPath id="tl-clip"><rect id="tl-clip-rect" x="0" y="0" width="${fullW}" height="${H}"/></clipPath>
+    </defs>
+    <g>${grid}</g>
+    <g opacity=".15" aria-hidden="true">
+      <path d="${areaD}" fill="url(#tl-fill)"/>
+      <path d="${upperD}" fill="none" stroke="#ff8a2e" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="${lowerD}" fill="none" stroke="#51d6ff" stroke-width="2.4" stroke-linejoin="round"/>
+      ${tlDots(events, g, false)}
+    </g>
+    <g clip-path="url(#tl-clip)">
+      <path d="${areaD}" fill="url(#tl-fill)"/>
+      <path d="${upperD}" fill="none" stroke="#ff8a2e" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${lowerD}" fill="none" stroke="#51d6ff" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+      ${tlDots(events, g, true)}
+    </g>
+    <line id="tl-scan" x1="${scanX0.toFixed(1)}" x2="${scanX0.toFixed(1)}" y1="${padT - 4}" y2="${padT + plotH + 2}" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="3 4"/>
+    <circle id="tl-hi-u" cx="${scanX0.toFixed(1)}" cy="${y(events[tlState.idx].upper).toFixed(1)}" r="6" fill="none" stroke="#ffb36b" stroke-width="1.6"/>
+    <circle id="tl-hi-l" cx="${scanX0.toFixed(1)}" cy="${y(events[tlState.idx].lower).toFixed(1)}" r="6" fill="none" stroke="#8fe8ff" stroke-width="1.6"/>
+  </svg>`;
+  tlState.refs = {
+    svg: $("svg", tlChartEl),
+    clip: $("#tl-clip-rect", tlChartEl),
+    scan: $("#tl-scan", tlChartEl),
+    hiU: $("#tl-hi-u", tlChartEl),
+    hiL: $("#tl-hi-l", tlChartEl)
+  };
+}
+function tlUpdateVisual(scanX, idx, showScan){
+  const g = tlState.geom, refs = tlState.refs, events = TL_EVENTS[tlState.metric];
+  if (!g || !refs) return;
+  refs.clip.setAttribute("width", Math.max(0, scanX).toFixed(1));
+  refs.scan.setAttribute("x1", scanX.toFixed(1));
+  refs.scan.setAttribute("x2", scanX.toFixed(1));
+  refs.scan.setAttribute("opacity", showScan ? "1" : "0");
+  const ex = g.x(events[idx].year), yu = g.y(events[idx].upper), yl = g.y(events[idx].lower);
+  refs.hiU.setAttribute("cx", ex.toFixed(1)); refs.hiU.setAttribute("cy", yu.toFixed(1));
+  refs.hiL.setAttribute("cx", ex.toFixed(1)); refs.hiL.setAttribute("cy", yl.toFixed(1));
+  refs.hiU.setAttribute("opacity", idx === 0 && scanX < ex + 1 ? ".35" : "1");
+  refs.hiL.setAttribute("opacity", idx === 0 && scanX < ex + 1 ? ".35" : "1");
+}
+function tlUpdateReadout(scrollOnly){
+  const metric = tlState.metric, events = TL_EVENTS[metric], ev = events[tlState.idx];
+  const gap = ev.upper - ev.lower;
+  $("#tl-year").textContent = ev.date;
+  $("#tl-lower").textContent = ev.lower;
+  $("#tl-upper").textContent = ev.upper;
+  const gapEl = $("#tl-gap");
+  gapEl.textContent = gap;
+  gapEl.classList.toggle("zero", gap === 0);
+  $("#tl-desc").innerHTML = ev.desc;
+  const range = $("#tl-range");
+  range.max = String(events.length - 1);
+  if (ev.year === 2014.62) range.value = String(tlState.idx);
+  else range.value = String(tlState.idx);
+  if (scrollOnly) return;
+  const endLab = metric === "htm" ? "2010" : "2014";
+  $("#tl-start-label").textContent = "1981";
+  $("#tl-end-label").textContent = endLab;
+  $("#tl-caption").textContent = metric === "htm" ? "Any face turn counts as one move" : "Only quarter turns count · a 180° turn costs two";
+  $$("[data-tl-metric]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tlMetric === metric)));
+  const n = events.length - 1;
+  if (tlState.playing) tlSetPlayButton("pause");
+  else if (tlState.pos >= n - 1e-3) tlSetPlayButton("replay");
+  else if (tlState.pos > 1e-3) tlSetPlayButton("resume");
+  else tlSetPlayButton("play");
+}
+const TL_ICONS = {
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Play the story</span>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg><span>Pause</span>',
+  resume: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Resume</span>',
+  replay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5.5 5.5 0 1 1-5.4 6.6H4.4A7.9 7.9 0 1 0 12 5z"/></svg><span>Replay</span>'
+};
+function tlSetPlayButton(kind){
+  const btn = $("#tl-play");
+  if (btn.dataset.kind === kind) return;
+  btn.dataset.kind = kind;
+  btn.innerHTML = TL_ICONS[kind];
+  btn.setAttribute("aria-label", kind === "pause" ? "Pause the history" : kind === "resume" ? "Resume the history" : kind === "replay" ? "Replay the history" : "Play the history");
+}
+function tlApplyScan(scanX, idx, showScan){
+  tlUpdateVisual(scanX, idx, showScan);
+}
+function tlSetPosition(pos, fromPlay){
+  const events = TL_EVENTS[tlState.metric];
+  const n = events.length - 1;
+  const g = tlState.geom;
+  if (!g) return;
+  pos = clamp(pos, 0, n);
+  tlState.pos = pos;
+  const idx = Math.min(n, Math.floor(pos + 1e-7));
+  const prevIdx = tlState.idx;
+  tlState.idx = idx;
+  let scanX;
+  if (idx >= n) scanX = g.W;
+  else {
+    const frac = pos - idx;
+    const xa = g.x(events[idx].year), xb = g.x(events[idx + 1].year);
+    scanX = lerp(xa, xb, frac);
+  }
+  const atEnd = pos >= n - 1e-6;
+  tlApplyScan(scanX, idx, !atEnd && !tlState.dragging ? true : !atEnd);
+  if (prevIdx !== idx || !fromPlay){ tlUpdateReadout(true); }
+  const range = $("#tl-range");
+  if (!tlState.dragging && !tlState.playing) range.value = String(idx);
+}
+function tlStop(){
+  if (tlState.raf){ cancelAnimationFrame(tlState.raf); tlState.raf = 0; }
+  tlState.playing = false;
+}
+function tlTick(now){
+  if (!tlState.playing) return;
+  const events = TL_EVENTS[tlState.metric], n = events.length - 1;
+  const duration = tlState.metric === "htm" ? 9200 : 10400;
+  const elapsed = now - tlState.startT;
+  const pos = Math.min(n, tlState.fromPos + (elapsed / duration) * (n - tlState.fromPos));
+  tlSetPosition(pos, true);
+  if (pos >= n - 1e-6){
+    tlState.pos = n; tlState.idx = n;
+    tlStop();
+    tlUpdateReadout(true);
+    tlSetPlayButton("replay");
+    return;
+  }
+  tlState.raf = requestAnimationFrame(tlTick);
+}
+function tlPlayToggle(){
+  const events = TL_EVENTS[tlState.metric], n = events.length - 1;
+  if (tlState.playing){ tlStop(); tlSetPlayButton(tlState.pos >= n - 1e-3 ? "replay" : tlState.pos <= 1e-3 ? "play" : "resume"); return; }
+  const g = tlState.geom;
+  if (tlState.pos >= n - 1e-3){
+    tlState.pos = 0; tlState.idx = 0;
+    tlSetPosition(0, false);
+  }
+  tlState.playing = true;
+  tlState.fromPos = tlState.pos;
+  tlState.startT = performance.now();
+  tlSetPlayButton("pause");
+  tlState.raf = requestAnimationFrame(tlTick);
+}
+function tlNearestIdx(px){
+  const g = tlState.geom, events = TL_EVENTS[tlState.metric];
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < events.length; i++){
+    const d = Math.abs(g.x(events[i].year) - px);
+    if (d < bd){ bd = d; best = i; }
+  }
+  return best;
+}
+function renderTimeline(resetToEnd){
+  if (resetToEnd){
+    tlStop();
+    tlState.idx = TL_EVENTS[tlState.metric].length - 1;
+    tlState.pos = tlState.idx;
+  }
+  buildTimelineSVG();
+  tlUpdateReadout(false);
+  if (tlState.pos >= TL_EVENTS[tlState.metric].length - 1 - 1e-3){
+    tlApplyScan(tlState.geom.W, tlState.idx, false);
+  } else {
+    tlSetPosition(tlState.pos, false);
+  }
+}
+function initTimeline(){
+  renderTimeline(true);
+  const chart = tlChartEl;
+
+  function selectIdx(idx){
+    const n = TL_EVENTS[tlState.metric].length - 1;
+    tlState.idx = clamp(idx, 0, n);
+    tlState.pos = tlState.idx;
+    tlState.dragging = false;
+    buildTimelineVisualOnly();
+    tlApplyScan(tlState.geom.x(TL_EVENTS[tlState.metric][tlState.idx].year), tlState.idx, tlState.idx < n);
+    tlUpdateReadout(true);
+    $("#tl-range").value = String(tlState.idx);
+    if (!tlState.playing) tlSetPlayButton(tlState.idx >= n ? "replay" : tlState.idx <= 0 ? "play" : "resume");
+  }
+  function buildTimelineVisualOnly(){
+    // update highlight circles / scan without rebuilding SVG DOM
+    const g = tlState.geom, refs = tlState.refs, events = TL_EVENTS[tlState.metric];
+    if (!g || !refs) return;
+  }
+
+  $$("[data-tl-metric]").forEach(btn => btn.addEventListener("click", () => {
+    const m = btn.dataset.tlMetric;
+    if (m === tlState.metric) return;
+    tlState.metric = m;
+    renderTimeline(true);
+  }));
+  $("#tl-play").addEventListener("click", tlPlayToggle);
+  const range = $("#tl-range");
+  range.addEventListener("input", () => {
+    tlStop();
+    tlState.dragging = true;
+    const n = TL_EVENTS[tlState.metric].length - 1;
+    tlState.idx = +range.value;
+    tlState.pos = tlState.idx;
+    const ev = TL_EVENTS[tlState.metric][tlState.idx];
+    tlApplyScan(tlState.geom.x(ev.year), tlState.idx, tlState.idx < n);
+    tlUpdateReadout(true);
+    tlSetPlayButton(tlState.idx >= n ? "replay" : tlState.idx <= 0 ? "play" : "resume");
+  });
+  range.addEventListener("change", () => {
+    tlState.dragging = false;
+  });
+
+  // Hovering / tapping the chart snaps to the nearest milestone.
+  let lastHoverIdx = -1;
+  function pointerIdx(e){
+    const svg = tlState.refs.svg; if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width < 10) return null;
+    const px = (e.clientX - rect.left) / rect.width * tlState.geom.W;
+    if (px < tlState.geom.padL - 10 || px > tlState.geom.W - tlState.geom.padR + 10) return null;
+    return tlNearestIdx(px);
+  }
+  chart.addEventListener("pointermove", e => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    if (tlState.playing) return;
+    const idx = pointerIdx(e);
+    if (idx == null || idx === lastHoverIdx) return;
+    lastHoverIdx = idx;
+    selectIdx(idx);
+  });
+  chart.addEventListener("pointerleave", () => { lastHoverIdx = -1; });
+  chart.addEventListener("click", e => {
+    if (tlState.playing) return;
+    const idx = pointerIdx(e);
+    if (idx != null) selectIdx(idx);
+  });
+
+  if ("ResizeObserver" in window){
+    const ro = new ResizeObserver(() => {
+      clearTimeout(tlResizeTimer);
+      tlResizeTimer = setTimeout(() => {
+        if (!tlChartEl.clientWidth) return;
+        const wasPlaying = tlState.playing;
+        const pos = tlState.pos, idx = tlState.idx;
+        buildTimelineSVG();
+        tlState.idx = idx; tlState.pos = pos;
+        tlApplyScan(tlState.geom.W, tlState.idx, false);
+        tlSetPosition(pos, false);
+        tlUpdateReadout(true);
+        lastHoverIdx = -1;
+      }, 120);
+    });
+    ro.observe(tlChartEl);
+  } else {
+    window.addEventListener("resize", () => renderTimeline(false));
+  }
+}
+
+/* ============================================================
+   Cube engine + WebGL renderer (shared by hero and player)
+   ============================================================ */
+const CUBE_COLORS = [
+  [0.91, 0.10, 0.14], // 0 +x red
+  [1.00, 0.44, 0.03], // 1 -x orange
+  [0.975, 0.975, 0.965], // 2 +y white
+  [1.00, 0.83, 0.04], // 3 -y yellow
+  [0.05, 0.66, 0.24], // 4 +z green
+  [0.06, 0.34, 0.84]  // 5 -z blue
+];
+const BASE_MOVES = {
+  R: [0, 1, -90], L: [0, -1, 90],
+  U: [1, 1, -90], D: [1, -1, 90],
+  F: [2, 1, -90], B: [2, -1, 90]
+};
+const I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+const m3mul = (A, B) => A.map((r, i) => [0, 1, 2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j]));
+const m3vec = (A, v) => A.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2]);
+function m3rot(axis, deg){
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  if (axis === 0) return [[1, 0, 0], [0, c, -s], [0, s, c]];
+  if (axis === 1) return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
+  return [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+}
+const smoothStep = t => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
+const AXIS_DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const faceOfVec = v => {
+  const ax = Math.abs(v[0]), ay = Math.abs(v[1]), az = Math.abs(v[2]);
+  if (ax >= ay && ax >= az) return v[0] > 0 ? 0 : 1;
+  if (ay >= ax && ay >= az) return v[1] > 0 ? 2 : 3;
+  return v[2] > 0 ? 4 : 5;
+};
+function parseAlg(text){
+  return text.trim().split(/\s+/).map(label => {
+    const b = BASE_MOVES[label[0]];
+    if (!b) throw new Error("Unknown move " + label);
+    let angle = b[2];
+    if (label.includes("'")) angle = -angle;
+    if (label.includes("2")) angle *= 2;
+    return { label, axis: b[0], layer: b[1], angle };
+  });
+}
+function solvedCubies(){
+  const cs = [];
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++){
+    if (x === 0 && y === 0 && z === 0) continue;
+    const cols = [
+      x === 1 ? 0 : null, x === -1 ? 1 : null,
+      y === 1 ? 2 : null, y === -1 ? 3 : null,
+      z === 1 ? 4 : null, z === -1 ? 5 : null
+    ];
+    const home = [x, y, z];
+    cs.push({ home, pos: home.slice(), rot: I3(), cols, kind: Math.abs(x) + Math.abs(y) + Math.abs(z) });
+  }
+  return cs;
+}
+function applyCubeMove(cs, move, angleDeg, round){
+  const R = m3rot(move.axis, angleDeg);
+  for (const c of cs){
+    if (Math.abs(c.pos[move.axis] - move.layer) < 1e-6){
+      let np = m3vec(R, c.pos), nr = m3mul(R, c.rot);
+      if (round){
+        np = np.map(v => Math.round(v));
+        nr = nr.map(row => row.map(v => Math.round(v)));
+      }
+      c.pos = np; c.rot = nr;
+    }
+  }
+}
+function cubeStateAt(moves, progress, roundPartial){
+  const cs = solvedCubies();
+  const whole = Math.min(moves.length, Math.floor(progress + 1e-7));
+  for (let i = 0; i < whole; i++) applyCubeMove(cs, moves[i], moves[i].angle, true);
+  if (whole < moves.length){
+    const frac = clamp(progress - whole, 0, 1);
+    if (frac > 1e-4) applyCubeMove(cs, moves[whole], moves[whole].angle * smoothStep(frac), false);
+    else if (roundPartial) return cs;
+  }
+  return cs;
+}
+function cubeSummary(cs){
+  const eq3 = (a, b) => Math.abs(a[0]-b[0]) < 1e-5 && Math.abs(a[1]-b[1]) < 1e-5 && Math.abs(a[2]-b[2]) < 1e-5;
+  const isI = m => m.every((r, i) => r.every((v, j) => Math.abs(v - (i === j ? 1 : 0)) < 1e-5));
+  let home = 0, stickers = 0, flips = 0;
+  for (const c of cs){
+    if (c.kind >= 2 && eq3(c.pos, c.home)) home++;
+    if (c.kind === 2){
+      // Standard edge orientation: a U/D-layer edge is flipped if its U/D
+      // sticker no longer points up/down; a middle-layer edge if its F/B
+      // sticker no longer points front/back.
+      const ud = c.home[1] !== 0;
+      const f = c.cols.findIndex(col => ud ? (col === 2 || col === 3) : (col === 4 || col === 5));
+      const wd = m3vec(c.rot, AXIS_DIRS[f]);
+      if (ud ? Math.abs(wd[1]) < 0.5 : Math.abs(wd[2]) < 0.5) flips++;
+    }
+    for (let f = 0; f < 6; f++){
+      if (c.cols[f] == null) continue;
+      const wd = m3vec(c.rot, AXIS_DIRS[f]);
+      if (c.cols[f] === faceOfVec(wd)) stickers++;
+    }
+  }
+  return { home, stickers, flips };
+}
+
+/* WebGL setup — adapted from this repo's Superflip player (same shaders). */
+const GL_VS = `attribute vec3 aPos; attribute vec3 aNormal; attribute vec2 aUV;
+uniform mat4 uModel; uniform mat4 uVP; uniform mat3 uNormal;
+varying vec3 vN; varying vec2 vUV;
+void main(){ vN=uNormal*aNormal; vUV=aUV; gl_Position=uVP*uModel*vec4(aPos,1.0); }`;
+const GL_FS = `precision highp float;
+varying vec3 vN; varying vec2 vUV; uniform vec3 uColor; uniform float uSticker;
+void main(){
+  vec3 N=normalize(vN);
+  vec3 L=normalize(vec3(-0.40,0.76,0.62));
+  vec3 L2=normalize(vec3(0.66,0.24,0.54));
+  vec3 V=vec3(0.0,0.0,1.0);
+  float d1=max(dot(N,L),0.0);
+  float d2=max(dot(N,L2),0.0);
+  float sp=pow(max(dot(N,normalize(L+V)),0.0),46.0);
+  vec3 col=vec3(0.070,0.076,0.088)*(0.55+0.95*d1+0.32*d2)+vec3(0.24*sp);
+  if(uSticker>0.5){
+    vec2 q=abs(vUV-0.5)-vec2(0.33);
+    float sd=length(max(q,0.0))+min(max(q.x,q.y),0.0)-0.055;
+    float inside=1.0-smoothstep(-0.008,0.008,sd);
+    float rim=1.0-smoothstep(-0.008,0.008,sd-0.022);
+    col=mix(col,vec3(0.018,0.021,0.026),rim);
+    vec3 sticker=uColor*(0.87+0.18*d1+0.05*d2)+vec3(0.10*sp);
+    col=mix(col,sticker,inside);
+  }
+  float edge=min(min(vUV.x,1.0-vUV.x),min(vUV.y,1.0-vUV.y));
+  float bevel=1.0-smoothstep(0.0,0.038,edge);
+  col+=vec3(0.20,0.21,0.225)*bevel*(0.42+0.58*d1);
+  gl_FragColor=vec4(col,1.0);
+}`;
+const GL_PLASTIC = [0.93, 0.94, 0.95];
+function createCubeGL(canvas){
+  let gl;
+  try { gl = canvas.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true }); } catch (e){ gl = null; }
+  if (!gl) return null;
+  function compile(type, src){
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "shader");
+    return s;
+  }
+  let prog, loc = {}, vbo, ibo;
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, GL_VS));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, GL_FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || "link");
+    for (const n of ["aPos", "aNormal", "aUV"]) loc[n] = gl.getAttribLocation(prog, n);
+    for (const n of ["uModel", "uVP", "uNormal", "uColor", "uSticker"]) loc[n] = gl.getUniformLocation(prog, n);
+    const F = [
+      [[1,0,0],[0,0,-1],[0,1,0]], [[-1,0,0],[0,0,1],[0,1,0]],
+      [[0,1,0],[1,0,0],[0,0,-1]], [[0,-1,0],[1,0,0],[0,0,1]],
+      [[0,0,1],[1,0,0],[0,1,0]], [[0,0,-1],[-1,0,0],[0,1,0]]
+    ];
+    const verts = [], inds = []; let base = 0;
+    for (const [n, r, u] of F){
+      for (const [cu, cv] of [[0,0],[1,0],[1,1],[0,1]]){
+        const a = cu - 0.5, b = cv - 0.5;
+        verts.push(n[0]*0.5 + r[0]*a + u[0]*b, n[1]*0.5 + r[1]*a + u[1]*b, n[2]*0.5 + r[2]*a + u[2]*b,
+                   n[0], n[1], n[2], cu, cv);
+      }
+      inds.push(base, base+1, base+2, base, base+2, base+3); base += 4;
+    }
+    vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(inds), gl.STATIC_DRAW);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  } catch (err){ return null; }
+
+  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+  function m4mul(a, b){
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  }
+  function perspective(fovy, aspect, near, far){
+    const f = 1 / Math.tan(fovy / 2);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
+  }
+  function lookAt(eye, center, up){
+    const z = norm([eye[0]-center[0], eye[1]-center[1], eye[2]-center[2]]);
+    const x = norm(cross(up, z)), y = cross(z, x);
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
+  }
+  function resize(){
+    const r = canvas.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return false;
+    const scale = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    const w = Math.round(r.width * scale), h = Math.round(r.height * scale);
+    if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+    return true;
+  }
+  function draw(cs, yaw, elev, zoom = 1){
+    if (!resize()) return;
+    const aspect = canvas.width / canvas.height;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+    const P = perspective(31 * Math.PI / 180, aspect, 0.1, 40);
+    const rad = 7.15 * zoom * Math.max(1.15, 1.46 / aspect);
+    const eye = [Math.sin(yaw)*Math.cos(elev)*rad, Math.sin(elev)*rad, Math.cos(yaw)*Math.cos(elev)*rad];
+    const view = lookAt(eye, [0, 0, 0], [0, 1, 0]);
+    gl.uniformMatrix4fv(loc.uVP, false, m4mul(P, view));
+    const V3 = [[view[0], view[4], view[8]], [view[1], view[5], view[9]], [view[2], view[6], view[10]]];
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    const stride = 8 * 4;
+    gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(loc.aNormal); gl.vertexAttribPointer(loc.aNormal, 3, gl.FLOAT, false, stride, 12);
+    gl.enableVertexAttribArray(loc.aUV); gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, stride, 24);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+    const S = 0.992;
+    for (const c of cs){
+      const N = m3mul(V3, c.rot);
+      gl.uniformMatrix3fv(loc.uNormal, false, new Float32Array([
+        N[0][0], N[1][0], N[2][0], N[0][1], N[1][1], N[2][1], N[0][2], N[1][2], N[2][2]
+      ]));
+      gl.uniformMatrix4fv(loc.uModel, false, new Float32Array([
+        c.rot[0][0]*S, c.rot[1][0]*S, c.rot[2][0]*S, 0,
+        c.rot[0][1]*S, c.rot[1][1]*S, c.rot[2][1]*S, 0,
+        c.rot[0][2]*S, c.rot[1][2]*S, c.rot[2][2]*S, 0,
+        c.pos[0], c.pos[1], c.pos[2], 1
+      ]));
+      for (let f = 0; f < 6; f++){
+        const col = c.cols[f] == null ? null : CUBE_COLORS[c.cols[f]];
+        gl.uniform3fv(loc.uColor, col || GL_PLASTIC);
+        gl.uniform1f(loc.uSticker, col ? 1 : 0);
+        gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, f * 12);
+      }
+    }
+  }
+  return { draw, resize };
+}
+
+/* ============================================================
+   Hero cube — a slowly turning superflip
+   ============================================================ */
+const SUPERFLIP_ALG = "R L U2 F U' D F2 R2 B2 L U2 F' B' U R2 D F2 U R2 U";
+const HARDEST_ALG = "F U' F2 D' B U R' F' L D' R' U' L U B' D2 R' F U2 D2";
+function initHeroCube(){
+  const canvas = $("#hero-cube");
+  if (!canvas) return;
+  const renderer = createCubeGL(canvas);
+  if (!renderer){
+    const fb = $("#hero-fallback"); if (fb) fb.classList.add("show");
+    return;
+  }
+  const state = cubeStateAt(parseAlg(SUPERFLIP_ALG), 20, true);
+  let raf = 0, visible = true, t0 = performance.now();
+  function paint(now){
+    const t = (now - t0) / 1000;
+    const yaw = 0.62 + Math.sin(t * 0.22) * 0.42 + t * 0.045;
+    const elev = 0.34 + Math.sin(t * 0.31) * 0.055;
+    renderer.draw(state, yaw, elev, 0.86);
+  }
+  function loop(now){
+    raf = 0;
+    if (!visible) return;
+    paint(now);
+    if (!REDUCED) raf = requestAnimationFrame(loop);
+  }
+  function requestPaint(){
+    if (raf) return;
+    if (REDUCED) paint(performance.now() + 7000);
+    else raf = requestAnimationFrame(loop);
+  }
+  if ("IntersectionObserver" in window){
+    new IntersectionObserver(entries => {
+      visible = entries[0].isIntersecting;
+      if (visible) requestPaint(); else if (raf){ cancelAnimationFrame(raf); raf = 0; }
+    }, { threshold: 0.02 }).observe(canvas);
+  }
+  window.addEventListener("resize", () => { if (REDUCED) paint(performance.now() + 7000); else requestPaint(); });
+  requestPaint();
+}
+
+/* ============================================================
+   Outliers player — superflip / "hardest" with live state
+   ============================================================ */
+const OUT_CUBES = {
+  superflip: {
+    label: "Superflip",
+    badge: "Superflip · distance 20",
+    kicker: "FIRST PROVEN AT 20 · 1995",
+    title: "The Superflip",
+    color: "#ff7a1a",
+    alg: SUPERFLIP_ALG,
+    desc: "Corners solved. All 12 edges home but flipped. <b>Michael Reid</b> proved in January 1995 that no 19-move solution exists — the first position proven to require 20 moves.",
+    facts: ["20 moves · HTM", "24 moves · QTM optimum", "Self-inverse: order 2", "Fixed by all 48 symmetries"],
+    note: "The 20-move word is applied from solved. A 180° turn counts as one move in HTM; the same word is 28 quarter turns."
+  },
+  hardest: {
+    label: 'The "hardest" cube',
+    badge: '"Hardest" for the proof programs',
+    kicker: "THE SLOWEST SOLVE IN THE 2010 PROOF",
+    title: 'The "hardest" cube',
+    color: "#51d6ff",
+    alg: HARDEST_ALG,
+    desc: "Among the first twelve million distance-20 positions found, this one took cube20.org's programs longest to solve. It is not farther than 20 — every distance-20 cube ties for the maximum — just slower for their search. <b>Order 6:</b> repeating the word six times returns solved.",
+    facts: ["20 moves · HTM", "Order 6 as a group element", "All 12 edges flipped at step 20", "Four diagonal corner swaps"],
+    note: "The 20-move word is applied from solved. A 180° turn counts as one move in HTM; the word uses four half-turns."
+  }
+};
+const outState = {
+  mode: "superflip", moves: [], progress: 20, playing: false, speed: 1,
+  raf: 0, lastT: 0, yaw: 0.62, elev: 0.36, dragging: false, dragX: 0, dragY: 0,
+  gl: null, stageEl: null, canvas: null, lastHudStep: -1, hudSummary: null
+};
+const OUT_ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+const OUT_ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>';
+const OUT_ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5.5 5.5 0 1 1-5.4 6.6H4.4A7.9 7.9 0 1 0 12 5z"/></svg>';
+
+function outDraw(now){
+  if (!outState.gl) return;
+  const cs = cubeStateAt(outState.moves, outState.progress, true);
+  outState.gl.draw(cs, outState.yaw, outState.elev, 0.98);
+}
+function outSyncHUD(force){
+  const step = Math.min(outState.moves.length, Math.floor(outState.progress + 1e-6));
+  if (!force && step === outState.lastHudStep) return;
+  outState.lastHudStep = step;
+  const cs = cubeStateAt(outState.moves, step, true);
+  const sum = cubeSummary(cs);
+  outState.hudSummary = sum;
+  $("#hud-home").textContent = sum.home;
+  $("#hud-stickers").textContent = sum.stickers;
+  $("#hud-flips").textContent = sum.flips;
+}
+function outSyncUI(){
+  const total = outState.moves.length;
+  const whole = Math.min(total, Math.floor(outState.progress + 1e-6));
+  const onBoundary = Math.abs(outState.progress - Math.round(outState.progress)) < 1e-4;
+  const cur = !onBoundary && whole < total ? whole : -1;
+  $("#seq-count").textContent = whole;
+  $$("#seq-grid .seq-tok").forEach((el, i) => {
+    el.classList.toggle("done", i < whole || (i === total - 1 && whole === total));
+    el.classList.toggle("cur", i === cur);
+  });
+  const range = $("#out-range");
+  if (document.activeElement !== range || true) range.value = String(outState.progress);
+  range.setAttribute("aria-valuetext", `${Math.round(outState.progress)} of ${total} moves applied`);
+  $("#out-start").disabled = outState.progress <= 1e-4;
+  $("#out-back").disabled = outState.progress <= 1e-4;
+  $("#out-fwd").disabled = outState.progress >= total - 1e-4;
+  $("#out-end").disabled = outState.progress >= total - 1e-4;
+  const play = $("#out-play");
+  let icon, label;
+  if (outState.playing){ icon = OUT_ICON_PAUSE; label = "Pause the cube"; }
+  else if (outState.progress >= total - 1e-4){ icon = OUT_ICON_REPLAY; label = "Replay from solved"; }
+  else { icon = OUT_ICON_PLAY; label = outState.progress > 1e-4 ? "Resume" : "Play from solved"; }
+  if (play.dataset.icon !== icon){ play.innerHTML = icon; play.dataset.icon = icon; }
+  play.setAttribute("aria-label", label);
+  play.title = label;
+}
+function outSetProgress(p, stopPlayback = true){
+  const total = outState.moves.length;
+  if (stopPlayback) outStopPlayback();
+  outState.progress = clamp(p, 0, total);
+  outSyncHUD(false);
+  outSyncUI();
+  outDraw(performance.now());
+}
+function outStopPlayback(){
+  if (outState.raf){ cancelAnimationFrame(outState.raf); outState.raf = 0; }
+  outState.playing = false;
+}
+function outSetPlaying(play){
+  const total = outState.moves.length;
+  if (!play){
+    outStopPlayback(); outSyncUI(); return;
+  }
+  if (outState.progress >= total - 1e-4){
+    outState.progress = 0; outState.lastHudStep = -1;
+    outSyncHUD(false);
+  }
+  outState.playing = true;
+  outState.lastT = 0;
+  outSyncUI();
+  outState.raf = requestAnimationFrame(outTick);
+}
+function outTick(now){
+  outState.raf = 0;
+  if (!outState.playing) return;
+  if (!outState.lastT) outState.lastT = now;
+  const dt = Math.min(80, Math.max(0, now - outState.lastT));
+  outState.lastT = now;
+  const total = outState.moves.length;
+  outState.progress = Math.min(total, outState.progress + dt * outState.speed / 480);
+  outSyncHUD(false);
+  outSyncUI();
+  outDraw(now);
+  if (outState.progress >= total - 1e-6){
+    outState.progress = total;
+    outState.playing = false;
+    outSyncHUD(false); outSyncUI(); outDraw(now);
+    return;
+  }
+  outState.raf = requestAnimationFrame(outTick);
+}
+function outBuildSequence(){
+  const grid = $("#seq-grid");
+  grid.innerHTML = outState.moves.map((m, i) =>
+    `<button type="button" class="seq-tok" data-i="${i}" aria-label="Move ${i + 1}: ${m.label}">${m.label}</button>`
+  ).join("");
+}
+function outSetMode(mode){
+  const cfg = OUT_CUBES[mode];
+  if (!cfg) return;
+  outStopPlayback();
+  outState.mode = mode;
+  outState.moves = parseAlg(cfg.alg);
+  outState.lastHudStep = -1;
+  outState.progress = outState.moves.length;
+  outState.yaw = 0.62; outState.elev = 0.36;
+  $$(".cube-tabs button").forEach(b => {
+    const on = b.dataset.cube === mode;
+    b.setAttribute("aria-selected", String(on));
+    b.setAttribute("aria-pressed", String(on));
+  });
+  outState.stageEl.style.setProperty("--c", cfg.color);
+  $(".player").style.setProperty("--c", cfg.color);
+  $("#stage-badge-text").textContent = cfg.badge;
+  $("#out-kicker").textContent = cfg.kicker;
+  $("#out-title").textContent = cfg.title;
+  $("#out-desc").innerHTML = cfg.desc;
+  $("#out-facts").innerHTML = cfg.facts.map(f => `<span class="fact">${f}</span>`).join("");
+  $("#out-note").textContent = cfg.note;
+  $$(".cube-tabs button").forEach(b => { b.style.setProperty("--c", OUT_CUBES[b.dataset.cube].color); });
+  outBuildSequence();
+  $("#out-range").max = String(outState.moves.length);
+  outSyncHUD(true);
+  outSyncUI();
+  outDraw(performance.now());
+}
+function initOutliers(){
+  outState.stageEl = $("#cube-stage");
+  outState.canvas = $("#out-cube");
+  outState.stageEl.style.setProperty("--c", OUT_CUBES[outState.mode].color);
+  outState.gl = createCubeGL(outState.canvas);
+  if (!outState.gl){
+    $("#out-fallback").classList.add("show");
+  }
+  outSetMode("superflip");
+
+  $$(".cube-tabs button").forEach(btn => btn.addEventListener("click", () => outSetMode(btn.dataset.cube)));
+  $("#seq-grid").addEventListener("click", e => {
+    const tok = e.target.closest(".seq-tok");
+    if (!tok) return;
+    outSetProgress(+tok.dataset.i + 1, true);
+  });
+  $("#out-start").addEventListener("click", () => outSetProgress(0, true));
+  $("#out-end").addEventListener("click", () => outSetProgress(outState.moves.length, true));
+  $("#out-back").addEventListener("click", () => {
+    const p = Math.ceil(outState.progress - 1e-4) - 1;
+    outSetProgress(Math.max(0, p), true);
+  });
+  $("#out-fwd").addEventListener("click", () => {
+    const p = Math.floor(outState.progress + 1e-4) + 1;
+    outSetProgress(Math.min(outState.moves.length, p), true);
+  });
+  $("#out-play").addEventListener("click", () => outSetPlaying(!outState.playing));
+  $("#out-speed").addEventListener("click", () => {
+    outState.speed = outState.speed === 1 ? 2 : outState.speed === 2 ? 4 : 1;
+    $("#out-speed").textContent = outState.speed + "×";
+    if (outState.playing){ outState.lastT = 0; }
+  });
+  $("#out-range").addEventListener("input", e => {
+    outSetProgress(parseFloat(e.target.value), true);
+    if (outState.gl) outDraw(performance.now());
+  });
+
+  const stage = outState.stageEl;
+  stage.addEventListener("pointerdown", e => {
+    if (e.button != null && e.button !== 0) return;
+    if (e.target.closest("button, a")) return;
+    outState.dragging = true;
+    outState.dragX = e.clientX; outState.dragY = e.clientY;
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    stage.style.cursor = "grabbing";
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!outState.dragging) return;
+    const dx = e.clientX - outState.dragX, dy = e.clientY - outState.dragY;
+    outState.dragX = e.clientX; outState.dragY = e.clientY;
+    outState.yaw -= dx * 0.008;
+    outState.elev = clamp(outState.elev + dy * 0.008, 0.04, 1.15);
+    outDraw(performance.now());
+  });
+  function endDrag(e){
+    if (!outState.dragging) return;
+    outState.dragging = false;
+    stage.style.cursor = "";
+    if (e && e.pointerId != null){ try { stage.releasePointerCapture(e.pointerId); } catch (err) {} }
+  }
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+  stage.addEventListener("lostpointercapture", () => { outState.dragging = false; stage.style.cursor = ""; });
+  if (window.ResizeObserver){
+    const ro = new ResizeObserver(() => { if (!outState.playing) outDraw(performance.now()); });
+    ro.observe(stage);
+  } else {
+    window.addEventListener("resize", () => { if (!outState.playing) outDraw(performance.now()); });
+  }
+}
+
+/* ============================================================
+   Proof section — tile diagrams and solution-rate comparison
+   ============================================================ */
+const RATE_STATES = {
+  optimal: {
+    values: ["0.36", "2,000,000"],
+    widths: [5.6, 73.0],
+    note: "Finding truly <b>optimal</b> solutions is slow: under one random position per second, or 2 million per second inside a coset."
+  },
+  bounded: {
+    values: ["3,900", "1,000,000,000"],
+    widths: [45.9, 100],
+    note: "Finding <b>any</b> solution of 20 moves or fewer is about <b>10,800×</b> faster on a random position, and <b>500×</b> faster inside a coset."
+  }
+};
+function setRateState(state, animate){
+  const cfg = RATE_STATES[state];
+  const card = $("#rate-card");
+  card.classList.toggle("optimal", state === "optimal");
+  $$("[data-rate]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rate === state)));
+  for (let i = 0; i < 2; i++){
+    $("#rate-val-" + (i + 1)).innerHTML = cfg.values[i] + ' <small>pos / sec</small>';
+    const fill = $("#rate-fill-" + (i + 1));
+    if (!animate) fill.style.transition = "none";
+    fill.style.width = cfg.widths[i] + "%";
+    if (!animate) requestAnimationFrame(() => { fill.style.transition = ""; });
+  }
+  $("#rate-note").innerHTML = cfg.note;
+}
+function initProof(){
+  const buildTiles = (sel, lit) => {
+    const el = $(sel); if (!el) return;
+    let s = "";
+    for (let i = 0; i < 96; i++) s += `<i${lit.has(i) ? ' class="on"' : ""}></i>`;
+    el.innerHTML = s;
+  };
+  buildTiles("#tiles-a", new Set([19, 58, 83]));
+  buildTiles("#tiles-b", new Set([31, 76]));
+  buildTiles("#tiles-c", new Set([10, 11, 12, 13, 25, 26, 27, 28, 39, 40, 41, 54, 55, 68, 69]));
+  setRateState("bounded", false);
+  $$("[data-rate]").forEach(btn => btn.addEventListener("click", () => {
+    if (btn.getAttribute("aria-pressed") === "true") return;
+    setRateState(btn.dataset.rate, true);
+  }));
+}
+
+/* ============================================================
+   06 — The four fixed points (symmetry)
+   ============================================================ */
+const SYM_ITEMS = [
+  { id: "solved", name: "Solved", sub: "The starting point", htm: 0, qtm: 0, color: "#b8c0d0",
+    copy: "The solved cube is fixed by every symmetry, trivially. <b>0 moves</b> from solved in both metrics." },
+  { id: "pons", name: "Pons Asinorum", sub: "Turn every face twice", htm: 6, qtm: 12, color: "#ffd23f",
+    copy: "The classic <em>bridge of asses</em> pattern, reached by turning all six faces twice. It is only <b>6 half-turns</b> from solved, but <b>12 quarter turns</b>." },
+  { id: "ponsflip", name: "Pons ∘ Superflip", sub: "The two patterns combined", htm: 19, qtm: 20, color: "#ff9a3d",
+    copy: "Compose the Pons pattern with the superflip and the distance jumps to <b>19 half-turns</b> — one move short of the limit — while quarter turns push it to <b>20</b>." },
+  { id: "superflip", name: "Superflip", sub: "Every edge home, flipped", htm: 20, qtm: 24, color: "#ff5a6a",
+    copy: "The first position proven to need 20 moves. Still fixed by all 48 symmetries, and still at the far edge of cube space: <b>20 half-turns</b>, <b>24 quarter turns</b>." }
+];
+const symState = { metric: "htm", sel: 3 };
+function initSymmetry(){
+  const wall = $("#orbit-wall");
+  if (!wall) return;
+  const glyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7 19.5 7v10L12 21.3 4.5 17V7z"/><path d="M12 2.7V12m0 0 7.5-5M12 12l-7.5-5M12 12v9.3" stroke-width="1.1"/><circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none"/></svg>';
+  let wallHtml = "";
+  for (let i = 0; i < 48; i++) wallHtml += `<span class="orbit-tile">${glyph}</span>`;
+  wall.innerHTML = wallHtml;
+
+  // rail ticks
+  let tickHtml = "";
+  for (let v = 0; v <= 24; v += 4){
+    tickHtml += `<div class="sym-tick" style="left:${v / 24 * 100}%"><span>${v}</span></div>`;
+  }
+  $("#sym-ticks").innerHTML = tickHtml;
+
+  const list = $("#sym-list");
+  list.innerHTML = SYM_ITEMS.map((it, i) => `
+    <button type="button" class="sym-item" data-sym="${i}" aria-pressed="false" style="--c:${it.color}">
+      <span class="si-num">0${i + 1}</span>
+      <span><h4>${it.name}</h4><p>${it.sub}</p></span>
+      <span class="si-d"><b>${it.htm} <small>HTM</small></b><span>${it.qtm} QTM</span></span>
+    </button>`).join("");
+  $("#sym-dots").innerHTML = SYM_ITEMS.map((it, i) =>
+    `<button type="button" class="sym-dot" data-sym="${i}" style="--c:${it.color};--x:${(symState.metric === "htm" ? it.htm : it.qtm) / 24 * 100}%;left:${(symState.metric === "htm" ? it.htm : it.qtm) / 24 * 100}%" aria-label="${it.name}: ${it.htm} half-turn, ${it.qtm} quarter-turn distance"></button>`
+  ).join("");
+
+  function renderSym(){
+    $$(".sym-item").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.sym === symState.sel)));
+    const metric = symState.metric;
+    $$(".sym-dot").forEach(b => {
+      const i = +b.dataset.sym, it = SYM_ITEMS[i];
+      const d = metric === "htm" ? it.htm : it.qtm;
+      b.style.left = (d / 24 * 100) + "%";
+      b.classList.toggle("active", i === symState.sel);
+      b.style.opacity = i === symState.sel ? "1" : ".78";
+    });
+    $$("[data-sym-metric]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.symMetric === metric)));
+    const it = SYM_ITEMS[symState.sel];
+    const d = metric === "htm" ? it.htm : it.qtm;
+    $("#sym-copy").innerHTML = `<b>${it.name} — ${d} ${metric === "htm" ? "half-turns" : "quarter turns"} from solved.</b> ${it.copy}`;
+  }
+  function selectSym(i){ symState.sel = i; renderSym(); }
+  $$("[data-sym-metric]").forEach(btn => btn.addEventListener("click", () => {
+    symState.metric = btn.dataset.symMetric; renderSym();
+  }));
+  list.addEventListener("click", e => { const b = e.target.closest("[data-sym]"); if (b) selectSym(+b.dataset.sym); });
+  $("#sym-dots").addEventListener("click", e => { const b = e.target.closest("[data-sym]"); if (b) selectSym(+b.dataset.sym); });
+  renderSym();
+}
+
+/* ============================================================
+   07 — Rubik's Clock distribution
+   ============================================================ */
+const CLOCK_TOTAL_N = 1283918464548864;
+const CLOCK_DS = (() => {
+  const raw = ["1", "330", "51651", "4947912", "317141342", "14054473232", "428862722294", "8621633953202", "101600180118726", "528107928328516", "613251601892918", "31893880879492", "39248"];
+  const rows = []; let cum = 0, mean = 0, peakD = 0;
+  raw.forEach((s, d) => {
+    const n = Number(s);
+    cum += n; mean += d * n;
+    if (n > Number(raw[peakD])) peakD = d;
+    rows.push({ d, rawStr: s, rawN: n, display: groupDigits(s), share: n / CLOCK_TOTAL_N, cum: cum / CLOCK_TOTAL_N, exact: true });
+  });
+  mean /= CLOCK_TOTAL_N;
+  return { label: "Rubik's Clock", rows, peakD, maxD: rows.length - 1, mean, total: CLOCK_TOTAL_N };
+})();
+const clockState = { scale: "log", pinned: null, hover: null };
+function clockActive(){ return clockState.hover != null ? clockState.hover : clockState.pinned != null ? clockState.pinned : CLOCK_DS.peakD; }
+function clockLogFrac(n){ return clamp(Math.log10(Math.max(1, n)) / 15, 0, 1); }
+function clockHeightFrac(row){
+  return clockState.scale === "log" ? clockLogFrac(row.rawN) * 0.86 : (row.rawN / 7e14) * 0.86;
+}
+function renderClockGrid(){
+  let html = "";
+  if (clockState.scale === "log"){
+    for (const [v, lab] of [[1, "1"], [1e3, "10³"], [1e6, "10⁶"], [1e9, "10⁹"], [1e12, "10¹²"], [1e15, "10¹⁵"]]){
+      const pct = clockLogFrac(v) * 86;
+      html += `<div class="gline${v === 1 ? " base" : ""}" style="bottom:${pct}%"><span class="glabel${v === 1e15 ? " top" : ""}">${lab}</span></div>`;
+    }
+  } else {
+    for (const [v, lab] of [[0, "0"], [2e14, "200T"], [4e14, "400T"], [6e14, "600T"]]){
+      html += `<div class="gline${v === 0 ? " base" : ""}" style="bottom:${(v / 7e14) * 86}%"><span class="glabel${v === 6e14 ? " top" : ""}">${lab}</span></div>`;
+    }
+  }
+  $("#clock-grid").innerHTML = html;
+}
+function buildClockBars(){
+  const ds = CLOCK_DS;
+  const bars = $("#clock-bars");
+  bars.style.setProperty("--n", ds.rows.length);
+  let html = "";
+  for (const row of ds.rows){
+    const col = distColor(row.d, ds);
+    let tag = "";
+    if (row.d === ds.peakD) tag = "<em>the peak</em>";
+    else if (row.d === ds.maxD) tag = "<em>39,248</em>";
+    const edge = row.d >= ds.maxD - 2 ? " edge-r" : "";
+    html += `<button type="button" class="bar-col" data-cd="${row.d}" style="--c1:${col.c1};--c2:${col.c2};--h:0" aria-label="Distance ${row.d}: ${row.display} positions">` +
+      `<span class="bar-track"><span class="bar"></span>${tag ? `<span class="bar-tag${edge}">${tag}</span>` : ""}</span><span class="xlab">${row.d}</span></button>`;
+  }
+  bars.innerHTML = html;
+  requestAnimationFrame(() => requestAnimationFrame(() => applyClockHeights(true)));
+}
+function applyClockHeights(animate){
+  for (const col of $$(".bar-col", $("#clock-bars"))){
+    const d = +col.dataset.cd;
+    col.style.setProperty("--h", (clockHeightFrac(CLOCK_DS.rows[d]) * 100).toFixed(3));
+  }
+}
+function updateClockInspector(){
+  const ds = CLOCK_DS, d = clockActive(), row = ds.rows[d], col = distColor(d, ds);
+  $("#clock-insp-badge").style.setProperty("--c1", col.c1);
+  $("#clock-insp-d").textContent = d;
+  $("#clock-insp-count").textContent = row.display;
+  $("#clock-insp-sub").innerHTML = `Rubik's Clock positions at exactly distance <b>${d}</b> · exact count`;
+  $("#clock-insp-share").textContent = fmtShare(row.share).replace(/^≈ /, "");
+  $("#clock-insp-cum").textContent = d === ds.maxD ? "100% · all Clocks" : fmtCum(row.cum).replace(/^≈ /, "≈ ");
+  $("#clock-insp-ratio").textContent = d === 0 ? "—" : fmtRatio(row.rawN / ds.rows[d - 1].rawN);
+}
+function syncClockActive(){
+  const active = clockActive();
+  for (const col of $$(".bar-col", $("#clock-bars"))){
+    const d = +col.dataset.cd;
+    col.classList.toggle("active", d === active);
+    col.setAttribute("aria-pressed", String(clockState.pinned === d));
+  }
+  $("#clock-bars").classList.toggle("bars-hovering", clockState.hover != null);
+  updateClockInspector();
+}
+function setClockScale(scale){
+  if (clockState.scale === scale) return;
+  clockState.scale = scale;
+  $$("[data-clock-scale]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.clockScale === scale)));
+  renderClockGrid();
+  applyClockHeights(true);
+  syncClockActive();
+}
+function dialSVG(v, size){
+  const a = v * 30 * Math.PI / 180;
+  const x = 16 + Math.sin(a) * 8.3, y = 16 - Math.cos(a) * 8.3;
+  const col = v === 0 ? "#6f788b" : "#ff9a3d";
+  return `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.3" fill="rgba(255,255,255,.025)" stroke="rgba(255,255,255,.19)" stroke-width="1.2"/><path d="M16 4.7v2.1M16 25.2v2.1M4.7 16h2.1M25.2 16h2.1" stroke="rgba(255,255,255,.3)" stroke-width="1.2" stroke-linecap="round"/><line x1="16" y1="16" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${col}" stroke-width="2.1" stroke-linecap="round"/><circle cx="16" cy="16" r="1.7" fill="#fff"/></svg>`;
+}
+function initClockDials(){
+  for (const el of $$("[data-dials]")){
+    const vals = el.dataset.dials.trim().split(/\s+/).map(Number);
+    const front = vals.slice(0, 9), back = vals.slice(9);
+    el.innerHTML = `<div class="dial-front">${front.map(v => dialSVG(v)).join("")}</div><div class="dial-back">${back.map(v => dialSVG(v)).join("")}</div>`;
+  }
+}
+function initClock(){
+  if (!$("#clock-bars")) return;
+  initClockDials();
+  renderClockGrid();
+  buildClockBars();
+  syncClockActive();
+  $$("[data-clock-scale]").forEach(btn => btn.addEventListener("click", () => setClockScale(btn.dataset.clockScale)));
+  const bars = $("#clock-bars");
+  bars.addEventListener("pointerover", e => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    const col = e.target.closest(".bar-col"); if (!col) return;
+    const d = +col.dataset.cd; if (clockState.hover === d) return;
+    clockState.hover = d; syncClockActive();
+  });
+  bars.addEventListener("pointerout", e => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    const col = e.target.closest(".bar-col"); if (!col) return;
+    if (e.relatedTarget && col.contains(e.relatedTarget)) return;
+    clockState.hover = null; syncClockActive();
+  });
+  bars.addEventListener("pointerleave", () => { if (clockState.hover != null){ clockState.hover = null; syncClockActive(); } });
+  bars.addEventListener("click", e => {
+    const col = e.target.closest(".bar-col"); if (!col) return;
+    clockState.pinned = +col.dataset.cd; clockState.hover = null; syncClockActive();
+  });
+  bars.addEventListener("focusin", e => { const col = e.target.closest(".bar-col"); if (col){ clockState.hover = +col.dataset.cd; syncClockActive(); } });
+  bars.addEventListener("focusout", e => { const col = e.target.closest(".bar-col"); if (!col) return; if (e.relatedTarget && bars.contains(e.relatedTarget)) return; clockState.hover = null; syncClockActive(); });
+  bars.addEventListener("keydown", e => {
+    const col = e.target.closest(".bar-col"); if (!col) return;
+    const ds = CLOCK_DS; let d = +col.dataset.cd;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft"){
+      e.preventDefault(); d = clamp(d + (e.key === "ArrowRight" ? 1 : -1), 0, ds.maxD);
+      const nx = $(`.bar-col[data-cd="${d}"]`, bars); if (nx) nx.focus();
+    } else if (e.key === "Home" || e.key === "End"){
+      e.preventDefault(); d = e.key === "Home" ? 0 : ds.maxD;
+      const nx = $(`.bar-col[data-cd="${d}"]`, bars); if (nx) nx.focus();
+    } else if (e.key === "Escape"){ clockState.pinned = null; syncClockActive(); }
+  });
+}
+
+/* ============================================================
+   07b — The 32-way fold (front-cross cosets of Rubik's Clock)
+   ============================================================ */
+const foldState = { ready: false, folded: false, hoverIdx: null, pinnedIdx: null, orbitCount: 0, maxOrbit: 32 };
+function hslToRgb(h, s, l){
+  h = ((h % 360) + 360) % 360 / 360;
+  const q = l < .5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const conv = t => {
+    if (t < 0) t += 1; if (t > 1) t -= 1;
+    if (t < 1/6) return p + (q - p) * 6 * t;
+    if (t < 1/2) return q;
+    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+    return p;
+  };
+  return [Math.round(conv(h + 1/3) * 255), Math.round(conv(h) * 255), Math.round(conv(h - 1/3) * 255)];
+}
+function initFold(){
+  if (!$("#fold-stage") || foldState.ready) return;
+  const N = 248832, W = 576, H = 432;
+  // D4 action on the four arms [N,E,S,W], times units mod 12.
+  const units = [1, 5, 7, 11];
+  const perms = [];
+  for (let refl = 0; refl < 2; refl++) for (let rot = 0; rot < 4; rot++){
+    const perm = [];
+    for (let i = 0; i < 4; i++){
+      let src = refl ? (-i + 4) % 4 : i;
+      src = (src + rot) % 4;
+      perm.push(src);
+    }
+    perms.push(perm);
+  }
+  const repOf = new Int32Array(N).fill(-1);
+  const orbitRep = [];
+  const orbitSize = [];
+  const orbitMembers = [];
+  const digits = new Int32Array(5);
+  for (let idx = 0; idx < N; idx++){
+    if (repOf[idx] >= 0) continue;
+    let x = idx;
+    for (let i = 4; i >= 0; i--){ digits[i] = x % 12; x = Math.floor(x / 12); }
+    const members = new Set();
+    for (const u of units) for (const p of perms){
+      const v0 = (digits[0] * u) % 12;
+      const v1 = (digits[1 + p[0]] * u) % 12;
+      const v2 = (digits[1 + p[1]] * u) % 12;
+      const v3 = (digits[1 + p[2]] * u) % 12;
+      const v4 = (digits[1 + p[3]] * u) % 12;
+      members.add(((((v0 * 12 + v1) * 12 + v2) * 12 + v3) * 12) + v4);
+    }
+    const id = orbitRep.length;
+    const membersArr = Array.from(members);
+    for (const m of membersArr) repOf[m] = id;
+    // Any member can represent an orbit; pick a scattered one so the folded
+    // field stays visually spread across the whole 576×432 grid.
+    orbitRep.push(membersArr[(id * 7 + Math.floor(membersArr.length / 2)) % membersArr.length]);
+    orbitSize.push(membersArr.length);
+    orbitMembers.push(membersArr);
+  }
+  foldState.orbitCount = orbitRep.length;
+  foldState.maxOrbit = Math.max(...orbitSize);
+  foldState.repOf = repOf;
+  foldState.orbitRep = orbitRep;
+  foldState.orbitSize = orbitSize;
+  foldState.orbitMembers = orbitMembers;
+  foldState.W = W; foldState.H = H;
+
+  // Colour per orbit — a cool/warm mosaic, same hue for every alias.
+  const palette = [[81,214,255], [255,138,61], [255,210,63], [139,125,255], [52,214,176], [255,90,106], [255,176,32], [107,140,255]];
+  const orbitColor = new Array(orbitRep.length);
+  for (let id = 0; id < orbitRep.length; id++){
+    const base = palette[(id * 7 + Math.floor(id / 13)) % palette.length];
+    const k = ((id * 2654435761) >>> 0) % 100 / 100;
+    const f = 0.72 + k * 0.36;
+    orbitColor[id] = base.map(v => clamp(Math.round(v * f + 6), 0, 255));
+  }
+  foldState.orbitColor = orbitColor;
+
+  // Layer 1: all 248,832 cells. Layer 2: one bright representative per orbit.
+  const allC = $("#fold-all"), repC = $("#fold-reps"), ovC = $("#fold-overlay");
+  const actx = allC.getContext("2d"), rctx = repC.getContext("2d"), octx = ovC.getContext("2d");
+  const allImg = actx.createImageData(W, H), repImg = rctx.createImageData(W, H);
+  for (let idx = 0; idx < N; idx++){
+    const o = idx * 4;
+    const id = repOf[idx];
+    const c = orbitColor[id];
+    // Muted mosaic underneath; bright representatives stand out after folding.
+    const shadeK = 0.30 + (((idx * 37) % 17) / 17) * 0.16;
+    allImg.data[o] = clamp(Math.round(c[0] * shadeK + 7), 0, 255);
+    allImg.data[o + 1] = clamp(Math.round(c[1] * shadeK + 7), 0, 255);
+    allImg.data[o + 2] = clamp(Math.round(c[2] * shadeK + 7), 0, 255);
+    allImg.data[o + 3] = 255;
+  }
+  for (let id = 0; id < orbitRep.length; id++){
+    const idx = orbitRep[id], o = idx * 4, c = orbitColor[id];
+    repImg.data[o] = c[0]; repImg.data[o + 1] = c[1]; repImg.data[o + 2] = c[2]; repImg.data[o + 3] = 255;
+  }
+  actx.putImageData(allImg, 0, 0);
+  rctx.putImageData(repImg, 0, 0);
+
+  const stage = $("#fold-stage");
+  function drawFoldOverlay(idx){
+    octx.clearRect(0, 0, W, H);
+    if (idx == null) return;
+    const id = repOf[idx];
+    for (const m of orbitMembers[id]){
+      const mx = m % W, my = Math.floor(m / W);
+      octx.fillStyle = "rgba(255,255,255,.22)";
+      octx.fillRect(mx - 2, my - 2, 5, 5);
+      octx.fillStyle = "#ffffff";
+      octx.fillRect(mx - 1, my - 1, 3, 3);
+    }
+  }
+  function decodeFront(idx){
+    const v = [0, 0, 0, 0, 0];
+    let x = idx;
+    for (let i = 4; i >= 0; i--){ v[i] = x % 12; x = Math.floor(x / 12); }
+    return v; // center, N, E, S, W
+  }
+  function renderFoldReadout(idx){
+    if (idx == null){
+      $("#fold-glyph").innerHTML = "";
+      $("#fold-read-title").textContent = "Pick a front cross";
+      $("#fold-read-copy").textContent = "Its 32-or-fewer rotated, mirrored and rescaled aliases light up in the field. Each alias gives the same distance distribution.";
+      return;
+    }
+    const v = decodeFront(idx), id = repOf[idx], size = orbitSize[id];
+    const [c, n, e, s, w] = v;
+    // 3x3 cross: N top-centre, W left, C centre, E right, S bottom-centre.
+    const cells = [null, n, null, w, c, e, null, s, null];
+    $("#fold-glyph").innerHTML = cells.map((val, i) => {
+      if (val == null) return `<span class="dial-cell"></span>`;
+      return `<span class="dial-cell has${i === 4 ? " center" : ""}">${dialSVG(val, 20)}</span>`;
+    }).join("");
+    $("#fold-read-title").textContent = `${size} front cross${size === 1 ? "" : "es"} → 1 coset run`;
+    $("#fold-read-copy").textContent = `Center ${c} · N ${n} · E ${e} · S ${s} · W ${w}. ${size === 1 ? "No other setting is equivalent under symmetry or scaling." : "Every highlighted cell shares this run's distance distribution."}`;
+  }
+  function cellFromEvent(e){
+    const r = ovC.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return null;
+    const x = Math.floor((e.clientX - r.left) / r.width * W);
+    const y = Math.floor((e.clientY - r.top) / r.height * H);
+    if (x < 0 || y < 0 || x >= W || y >= H) return null;
+    return y * W + x;
+  }
+  function showFoldIdx(idx){
+    drawFoldOverlay(idx);
+    renderFoldReadout(idx);
+  }
+  function syncFoldFromState(){
+    const idx = foldState.hoverIdx != null ? foldState.hoverIdx : foldState.pinnedIdx;
+    showFoldIdx(idx);
+  }
+  ovC.addEventListener("pointermove", e => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    const idx = cellFromEvent(e);
+    if (idx === foldState.hoverIdx) return;
+    foldState.hoverIdx = idx;
+    syncFoldFromState();
+  });
+  ovC.addEventListener("pointerleave", () => { foldState.hoverIdx = null; syncFoldFromState(); });
+  ovC.addEventListener("click", e => {
+    const idx = cellFromEvent(e);
+    if (idx == null) return;
+    foldState.pinnedIdx = foldState.pinnedIdx === idx ? null : idx;
+    syncFoldFromState();
+  });
+  function setFoldUI(folded){
+    foldState.folded = folded;
+    stage.classList.toggle("folded", folded);
+    $("#fold-btn").textContent = folded ? "Unfold the field" : "Fold the aliases";
+    $("#fold-note").textContent = folded
+      ? "9,906 representatives remain — one per coset run. Hover or tap any cell to see its aliases across the dim field."
+      : "Every cell is one of the 12⁵ = 248,832 possible front-cross readings.";
+    $("#fold-count-label").textContent = folded ? "coset runs" : "front-cross settings";
+    const counter = $("#fold-count");
+    if (REDUCED){ counter.textContent = folded ? "9,906" : "248,832"; return; }
+    const from = folded ? 248832 : 9906, to = folded ? 9906 : 248832;
+    const t0 = performance.now(), dur = 900;
+    if (foldState.countRaf) cancelAnimationFrame(foldState.countRaf);
+    function step(now){
+      const t = clamp((now - t0) / dur, 0, 1), v = Math.round(lerp(from, to, easeInOut(t)));
+      counter.textContent = fmtInt(v);
+      if (t < 1) foldState.countRaf = requestAnimationFrame(step);
+      else foldState.countRaf = 0;
+    }
+    foldState.countRaf = requestAnimationFrame(step);
+  }
+  $("#fold-btn").addEventListener("click", () => setFoldUI(!foldState.folded));
+  foldState.ready = true;
+  showFoldIdx(null);
+}
+
+/* ============================================================
+   06–07 init helpers + debug/test API
+   ============================================================ */
+function initBeyond(){
+  initSymmetry();
+  initClock();
+  initFold();
+}
+
+/* INIT_PLACEHOLDER */
+initChrome();
+initDistribution();
+initTimeline();
+initHeroCube();
+initOutliers();
+initProof();
+initBeyond();
+window.__godsNumber = {
+  total: TOTAL.toString(),
+  htm: DATASETS.htm,
+  qtm: DATASETS.qtm,
+  clock: CLOCK_DS,
+  get fold(){ return { orbits: foldState.orbitCount, maxOrbit: foldState.maxOrbit, ready: foldState.ready }; }
+};
+})();
+</script>
+</body>
+</html>

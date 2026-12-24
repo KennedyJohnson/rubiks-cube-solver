@@ -27,6 +27,7 @@ Open `index.html` in a browser — no server, no dependencies.
 | `rubiks-solve-stress.js` | solver on 30 random states, each solved in 20 moves or fewer |
 | `rubiks-axis-search.js` | searching the other phase-1 axes and the inverse cube turns a 20-move pass into 17 moves |
 | `superflip-player.js` | Superflip player opens, steps, scrubs, plays/pauses, and closes with Escape |
+| `gods-number.js` | God's-number atlas: exact/estimate tables, distribution + Clock charts, bounds timeline, 3D superflip/"hardest" player, symmetry rail, the 248,832 → 9,906 fold, and mobile overflow |
 | `rubiks-inv2.js` | solve of scramble inverses |
 | `rubiks-bounds2.js` | layout at six viewports × four rotations |
 | `rubiks-manual-check.js` | turn pad + status counts |
@@ -100,6 +101,16 @@ fewer appears, and keeps the shortest solution it finds; if no solution within
 number. Re-run with
 `node experiments/histogram/rubiks-hist.js 1000 out.json`, plot with
 `python3 experiments/histogram/rubiks-hist-plot.py out.json`.
+
+## God's Number visualization & film
+
+[`experiments/gods-number/index.html`](experiments/gods-number/index.html) is a self-contained interactive atlas of Rubik's Cube space built on cube20.org — no build, no dependencies; open it directly from disk. It covers the HTM and QTM distance distributions (log/linear with a layer inspector), the summit contrast (~490 million at distance 20 vs 3 known at distance 26), an interactive WebGL Superflip and "hardest" cube player, the 1981–2014 lower/upper-bound timeline, the coset proof and `hcoset` source facts, the four fully symmetric fixed points, Rubik's Clock's exact distance map and two extreme specimens, and a live 248,832 → 9,906 front-cross orbit fold. Sources and data notes are at the bottom of the page; estimated layers are marked ≈ and rescaled for shares.
+
+[![The Last Layer film poster](experiments/gods-number/film/poster.jpg)](experiments/gods-number/film/the-last-layer.mp4)
+
+[`experiments/gods-number/film/the-last-layer.mp4`](experiments/gods-number/film/the-last-layer.mp4) is a 42-second, 1920×1080, 30 fps silent data film made from the same data. The source lives in [`film/index.html`](experiments/gods-number/film/index.html) (open it in a browser for a real-time preview) and [`film/render.cjs`](experiments/gods-number/film/render.cjs): `node experiments/gods-number/film/render.cjs` captures every frame through Playwright and pipes it into ffmpeg. Pass `--preview 1.2,10,39.5` for PNG stills, `--fps 60` for 60 fps, or `--limit 30 --out /tmp/test.mp4` for a short test.
+
+`node tests/gods-number.js` checks the atlas data and interactions, including the fold count and a 390 px mobile overflow pass.
 
 ## Photo phone-shot test
 
