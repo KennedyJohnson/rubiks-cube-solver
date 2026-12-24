@@ -11,6 +11,7 @@ Open `index.html` in a browser — no server, no dependencies.
 ## What it does
 
 - **Scramble & solve** — 20-move random scramble; a two-phase solver enumerates every way into the 10-move subgroup, then solves those endpoints cheapest-first and keeps the shortest total. It tries the three cube axes and the inverse cube to shorten its first solution (stopping early once a solution of 12 moves or fewer appears); a one-move peel fallback covers passes that need more than 20 moves. The independent searches run in parallel web workers, and Scramble & Solve starts solving during the scramble animation, so the cube keeps animating and live progress (moves left, stickers correct, faces done) stays current.
+- **High-def WebGL cube** — the main cube is rendered with the same black-plastic WebGL style as the Superflip player, with drag-to-orbit, hover highlights, x-ray, and flat-net mode.
 - **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button lights every sticker on the layer it turns (and the same band in the flat net), and if that layer is on the far side of your view the cube goes x-ray so you can see it.
 - **Photo input** — point a camera (or upload / drop / paste a photo) at the six faces of a real cube, one at a time. Each photo is decoded to a 3x3 grid of sticker colours, matched against the six face centres, and turned into the same 20-piece state the solver uses; then the normal solve runs and the 3D cube animates the answer.
 - **Move tape** — kept after solving, split into labelled scramble/solve sections with move counts.
