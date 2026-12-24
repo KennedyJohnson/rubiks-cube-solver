@@ -10,7 +10,7 @@ Open `index.html` in a browser — no server, no dependencies.
 
 ## What it does
 
-- **Scramble & solve** — 20-move random scramble; a two-phase solver enumerates every way into the 10-move subgroup, then solves those endpoints cheapest-first and keeps the shortest total. If that pass needs more than 20 moves, it retries on the other two cube axes and with one last move peeled off, so crunched solutions stay within God's number: 20 moves. The search runs in a web worker, so the cube keeps animating; live progress (moves left, stickers correct, faces done).
+- **Scramble & solve** — 20-move random scramble; a two-phase solver enumerates every way into the 10-move subgroup, then solves those endpoints cheapest-first and keeps the shortest total. It tries the three cube axes and the inverse cube to shorten its first solution (stopping early once a solution of 12 moves or fewer appears); a one-move peel fallback covers passes that need more than 20 moves. The independent searches run in parallel web workers, and Scramble & Solve starts solving during the scramble animation, so the cube keeps animating and live progress (moves left, stickers correct, faces done) stays current.
 - **Manual turns** — per-face R L U D F B × CW/CCW/180 buttons; hovering a button lights every sticker on the layer it turns (and the same band in the flat net), and if that layer is on the far side of your view the cube goes x-ray so you can see it.
 - **Photo input** — point a camera (or upload / drop / paste a photo) at the six faces of a real cube, one at a time. Each photo is decoded to a 3x3 grid of sticker colours, matched against the six face centres, and turned into the same 20-piece state the solver uses; then the normal solve runs and the 3D cube animates the answer.
 - **Move tape** — kept after solving, split into labelled scramble/solve sections with move counts.
@@ -23,6 +23,7 @@ Open `index.html` in a browser — no server, no dependencies.
 | script | checks |
 |---|---|
 | `rubiks-solve-stress.js` | solver on 30 random states, each solved in 20 moves or fewer |
+| `rubiks-axis-search.js` | searching the other phase-1 axes and the inverse cube turns a 20-move pass into 17 moves |
 | `rubiks-inv2.js` | solve of scramble inverses |
 | `rubiks-bounds2.js` | layout at six viewports × four rotations |
 | `rubiks-manual-check.js` | turn pad + status counts |
@@ -87,12 +88,13 @@ during that load. Regenerate with `node tools/gen-tables.js`.
 ## Solver experiment
 
 `experiments/histogram/` ran 1,000 random 20-move scrambles through the solver and
-recorded its move count: 0 failures, min 10, median 20, mean 19.27, max 20
-([histogram](experiments/histogram/rubiks-hist.png?v=5)). Some scrambles cancel
-in the word itself, which is where the short tail comes from, and the inverse
-scramble is always a 20-move solution. When the two-phase pass alone needs 21 or
-22 moves, the solver retries on the other two phase-1 axes and with one last move
-peeled off, so it stays within God's number. Re-run with
+recorded its move count: 0 failures, min 12, median 19, mean 18.57, max 20
+([histogram](experiments/histogram/rubiks-hist.png?v=6)). Some scrambles cancel
+in the word itself, which is where the short tail comes from. The solver tries
+the phase-1 axes and the inverse cube, stopping once a solution of 12 moves or
+fewer appears, and keeps the shortest solution it finds; if no solution within
+20 moves is found, it peels one last move and retries so it stays within God's
+number. Re-run with
 `node experiments/histogram/rubiks-hist.js 1000 out.json`, plot with
 `python3 experiments/histogram/rubiks-hist-plot.py out.json`.
 

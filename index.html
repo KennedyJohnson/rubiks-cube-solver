@@ -555,7 +555,7 @@
         <a href="https://github.com/cs0x7f/min2phase.js" target="_blank" rel="noopener">min2phase</a>. Background:
         <a href="https://www.cube20.org/" target="_blank" rel="noopener">cube20.org</a>,
         <a href="https://arxiv.org/abs/2501.00144" target="_blank" rel="noopener">“A Demigod's Number for the Rubik's Cube”</a>.
-        Lengths: <a href="experiments/histogram/rubiks-hist.png?v=5" target="_blank" rel="noopener">1,000 random scrambles, median 20</a>.</p>
+        Lengths: <a href="experiments/histogram/rubiks-hist.png?v=6" target="_blank" rel="noopener">1,000 random scrambles, median 19</a>.</p>
     </div>
   </div>
   <p class="legal">Rubik's Cube is a trademark of Spin Master. Unofficial project, not affiliated with or endorsed by Spin Master or Rubik's Brand Ltd.</p>
@@ -606,10 +606,14 @@ function installTables(t){
   rawTables=t; CORE.setTables(t);
 }
 
-// ---------- solver worker ----------
-// A Blob URL worker runs the same core source, so a solve never freezes the
-// page. If workers are unavailable (or the worker fails) every path falls back
-// to the synchronous solver on the main thread.
+// ---------- solver worker pool ----------
+// Several Blob URL workers run the same core source, so the independent
+// phase-1 searches (three subgroup axes, forward and inverse) run in parallel
+// and a solve never freezes the page. If workers are unavailable (or any
+// worker fails) every path falls back to the synchronous solver on the main
+// thread; the tables are passed to workers by postMessage, never fetched again.
+const SOLVER_WORKERS=6;
+const SOLVE_CAP=20, EARLY_CAP=12;
 const WORKER_BODY=`
 self.onmessage=function(ev){
   const d=ev.data;
@@ -625,61 +629,122 @@ self.onmessage=function(ev){
     try{ moves=CORE.solve(d.state); }catch(e){ moves=null; }
     postMessage({cmd:"solution",id:d.id,moves:moves});
   }
+  else if(d.cmd==="task"){
+    let moves=null, failed=false;
+    try{
+      if(d.kind==="axis") moves=CORE.axisSolution(d.state,d.k,d.inv,d.limit);
+      else if(d.kind==="peel") moves=CORE.peelSolution(d.state,d.k,d.gi,d.limit);
+      else if(d.kind==="base") moves=CORE.baseSolution(d.state);
+    }catch(e){ failed=true; }
+    postMessage({cmd:"solution",id:d.id,moves:moves,failed:failed});
+  }
 };
 `;
-let worker=null, workerStart=null, workerUp=false, workerSeq=0;
-let workerReadyResolve=null, workerTables=null;
+let pool=[], poolStart=null, workerUp=false, workerSeq=0, poolBroken=false;
+let workerTables=null;
 const workerPending=new Map();
 function workerSource(){
   return "const CORE=(" + createCubeCore.toString() + ")();\n" + WORKER_BODY;
 }
-function onWorkerMessage(ev){
+function onWorkerMessage(entry,ev){
   const d=ev.data;
   if(d.cmd==="ready"){
-    workerUp=true;
-    if(workerReadyResolve){ workerReadyResolve(true); workerReadyResolve=null; }
+    entry.ready=true;
+    if(entry.readyResolve){ entry.readyResolve(true); entry.readyResolve=null; }
   }else if(d.cmd==="tables"){
     if(workerTables) workerTables(d.tables);
   }else if(d.cmd==="solution"){
     const done=workerPending.get(d.id);
-    if(done){ workerPending.delete(d.id); done(d.moves); }
+    if(done){ workerPending.delete(d.id); done(d.failed?undefined:d.moves); }
   }
 }
-function workerFailed(){
-  workerUp=false; worker=null;
-  if(workerReadyResolve){ workerReadyResolve(false); workerReadyResolve=null; }
+function stopPool(broken){
+  if(broken) poolBroken=true;
+  workerUp=false;
+  const dead=pool; pool=[]; poolStart=null;
+  for(const e of dead){
+    e.dead=true;
+    if(e.readyResolve){ e.readyResolve(false); e.readyResolve=null; }
+    e.w.onmessage=null; e.w.onerror=null;
+    try{ e.w.terminate(); }catch(err){}
+  }
   for(const done of workerPending.values()) done(undefined);
   workerPending.clear();
+  workerTables=null;
 }
-function startWorker(){
-  if(workerStart) return workerStart;
-  workerStart=Promise.resolve().then(()=>{
-    if(typeof Worker!=="function"||typeof Blob!=="function"||!window.URL) return null;
-    let w;
-    try{
-      w=new Worker(URL.createObjectURL(new Blob([workerSource()],{type:"text/javascript"})));
-    }catch(e){ return null; }
-    w.onmessage=onWorkerMessage;
-    w.onerror=workerFailed;
-    worker=w;
-    return w;
+function workerFailed(){ stopPool(true); }
+function abortPool(){ stopPool(false); }
+let workerURL=null;
+function workerURLFor(){
+  if(!workerURL) workerURL=URL.createObjectURL(new Blob([workerSource()],{type:"text/javascript"}));
+  return workerURL;
+}
+function newWorker(){
+  if(typeof Worker!=="function"||typeof Blob!=="function"||!window.URL) return null;
+  let w;
+  try{
+    w=new Worker(workerURLFor());
+  }catch(e){ return null; }
+  const entry={w,ready:false,dead:false,readyResolve:null};
+  w.onmessage=ev=>onWorkerMessage(entry,ev);
+  w.onerror=()=>workerFailed();
+  return entry;
+}
+function waitReady(entry,msg){
+  return new Promise(res=>{
+    entry.readyResolve=res;
+    if(entry.dead){ res(false); return; }
+    entry.w.postMessage(msg);
   });
-  return workerStart;
 }
-// hand the worker the tables the page already fetched and wait for its derived
+// hand a worker the tables the page already fetched and wait for its derived
 // (widened phase-1 + phase-2) tables
-function initWorker(w){
-  const ready=new Promise(res=>{ workerReadyResolve=res; });
-  w.postMessage({cmd:"tables",tables:rawTables});
-  return ready;
+function initWorker(entry){
+  return waitReady(entry,{cmd:"tables",tables:rawTables});
 }
-// offline: the worker builds the pattern databases and hands them back, so the
+// offline: one worker builds the pattern databases and hands them back, so the
 // blocking BFS never runs on the main thread (and the page keeps a sync solver)
-function buildInWorker(w){
-  const ready=new Promise(res=>{ workerReadyResolve=res; });
+function buildInWorker(entry){
   workerTables=t=>{ installTables(t); workerTables=null; };
-  w.postMessage({cmd:"build"});
-  return ready;
+  return waitReady(entry,{cmd:"build"});
+}
+function startPool(){
+  if(poolBroken) return Promise.resolve(false);
+  if(poolStart) return poolStart;
+  poolStart=(async()=>{
+    await Promise.resolve();
+    if(typeof Worker!=="function"||typeof Blob!=="function"||!window.URL){ poolBroken=true; return false; }
+    const count=Math.max(1,Math.min(SOLVER_WORKERS,navigator.hardwareConcurrency||SOLVER_WORKERS));
+    if(rawTables){
+      for(let i=0;i<count;i++){
+        const e=newWorker();
+        if(!e){ workerFailed(); return false; }
+        pool.push(e);
+      }
+      const oks=await Promise.all(pool.map(initWorker));
+      if(oks.some(ok=>!ok)||pool.length!==count){ workerFailed(); return false; }
+    }else{
+      const builder=newWorker();
+      if(!builder) return false;
+      pool.push(builder);
+      const built=await buildInWorker(builder);
+      if(!built||!rawTables){ workerFailed(); return false; }
+      const first=pool.length;
+      for(let i=1;i<count;i++){
+        const e=newWorker();
+        if(!e){ workerFailed(); return false; }
+        pool.push(e);
+      }
+      const extras=pool.slice(first);
+      if(extras.length){
+        const oks=await Promise.all(extras.map(initWorker));
+        if(oks.some(ok=>!ok)||pool.length!==count){ workerFailed(); return false; }
+      }
+    }
+    workerUp=true;
+    return true;
+  })();
+  return poolStart;
 }
 async function ensureTables(){
   if(tablesPromise) return tablesPromise;
@@ -688,29 +753,76 @@ async function ensureTables(){
     if(served&&typeof DecompressionStream==="function"){
       try{ installTables(await fetchTables()); }catch(e){ rawTables=null; }
     }
-    const w=await startWorker();
-    if(w){
-      if(rawTables) await initWorker(w);
-      else if(!await buildInWorker(w) && !rawTables){
-        await CORE.buildTables();              // worker died: last resort
-        rawTables=CORE.tables();
-      }
-    }else if(!rawTables){
-      await CORE.buildTables();                // no workers: block, as before
+    const ok=await startPool();
+    if(!ok&&!rawTables){
+      await CORE.buildTables();                // no pool: block, as before
       rawTables=CORE.tables();
     }
-    // only now is the page ready: the worker (when there is one) has its tables
-    // too, so the first solve after this point runs off the main thread
+    if(rawTables) installTables(rawTables);    // keep the sync solver ready too
     if(rawTables) tablesReady=true;
   })().catch(()=>{});
   return tablesPromise;
 }
-async function workerSolve(){
-  if(!worker||!workerUp) return undefined;
-  const id=++workerSeq;
-  const done=new Promise(res=>{ workerPending.set(id,res); });
-  worker.postMessage({cmd:"solve",id,state:CORE.stateFromCube(cubies)});
-  return done;
+function taskOnWorker(entry,msg){
+  if(!entry||entry.dead||!workerUp) return Promise.resolve(undefined);
+  return new Promise(res=>{
+    const id=++workerSeq;
+    workerPending.set(id,res);
+    entry.w.postMessage({cmd:"task",id,...msg});
+  });
+}
+function waitJobs(tasks,earlyLen){
+  return new Promise(resolve=>{
+    let remaining=tasks.length, best=null, done=false;
+    const finish=(value,all)=>{ if(done) return; done=true; resolve({value,all}); };
+    for(const t of tasks){
+      t.then(r=>{
+        if(done) return;
+        remaining--;
+        if(r===undefined){ finish(undefined,false); return; }
+        if(Array.isArray(r)){
+          if(!best||r.length<best.length) best=r;
+          if(r.length>0&&r.length<=earlyLen){ finish(best,remaining===0); return; }
+        }
+        if(remaining===0) finish(best,true);
+      });
+    }
+  });
+}
+async function poolSolve(state){
+  if(!workerUp||!pool.length) return undefined;
+  const entries=pool.filter(e=>!e.dead);
+  if(entries.length!==pool.length) return undefined;
+  const st=state||CORE.stateFromCube(cubies);
+  // six independent phase-1 searches: three subgroup axes, forward and inverse
+  const jobs=[];
+  for(let k=0;k<3;k++) jobs.push({kind:"axis",k,inv:false,limit:SOLVE_CAP,state:st});
+  for(let k=0;k<3;k++) jobs.push({kind:"axis",k,inv:true,limit:SOLVE_CAP,state:st});
+  const axes=jobs.map((job,i)=>taskOnWorker(entries[i%entries.length],job));
+  const runs=await waitJobs(axes,EARLY_CAP);
+  if(runs.value===undefined) return undefined;
+  if(runs.value){                            // [] is a valid solved-state answer
+    if(!runs.all){ abortPool(); await startPool(); }
+    return runs.value;
+  }
+  // no axis found a <=20 solution: peel one last move, in small parallel batches
+  const peels=[];
+  for(let k=0;k<3;k++) for(let gi=0;gi<GEN.length;gi++) peels.push({k,gi});
+  const n=entries.length;
+  for(let i=0;i<peels.length;i+=n){
+    const batch=peels.slice(i,i+n);
+    const tasks=batch.map((p,j)=>taskOnWorker(entries[j],{
+      kind:"peel",k:p.k,gi:p.gi,limit:SOLVE_CAP-1,state:st
+    }));
+    const res=await waitJobs(tasks,SOLVE_CAP);
+    if(res.value===undefined) return undefined;
+    if(Array.isArray(res.value)){
+      if(!res.all){ abortPool(); await startPool(); }
+      return res.value;
+    }
+  }
+  // last resort: any valid solution rather than none
+  return taskOnWorker(entries[0],{kind:"base",state:st});
 }
 function stateFromCubies(){ return CORE.stateFromCube(cubies); }
 // synchronous solver: tests, the worker fallback, and every error path
@@ -719,13 +831,18 @@ function solveCube(){
   const idx=CORE.solve(stateFromCubies());
   return idx?idx.map(i=>GEN[i]):null;
 }
-// what the page uses: the worker when it is up, otherwise the synchronous solver
-async function solveCurrentCube(){
+// asynchronous solver: state defaults to the live cube; the worker pool when
+// it is up, otherwise undefined so the caller can use the synchronous solver
+async function workerSolve(state){
   await ensureTables();
-  if(workerUp){
-    const idx=await workerSolve();
-    if(idx!==undefined) return idx?idx.map(i=>GEN[i]):null;
-  }
+  if(!workerUp&&!poolBroken&&rawTables) await startPool();
+  if(!workerUp) return undefined;
+  return poolSolve(state);
+}
+// what the page uses: the worker pool when it is up, otherwise the sync solver
+async function solveCurrentCube(){
+  const idx=await workerSolve();
+  if(idx!==undefined) return idx?idx.map(i=>GEN[i]):null;
   return solveCube();
 }
 
@@ -1554,6 +1671,21 @@ function createCubeCore(){
       st.atC=nC; st.atE=nE;
     }
   }
+  const MOVE_BY_LABEL={};
+  for(let i=0;i<NGEN;i++) MOVE_BY_LABEL[GEN[i].label]=i;
+  // Clone a solver state and apply the given move objects/labels without
+  // touching the live cubies.
+  function applyLabels(st, moves){
+    const idxs=moves.map(m=>{
+      const label=typeof m==="string"?m:m.label;
+      const gi=MOVE_BY_LABEL[label];
+      if(gi===undefined) throw new Error("unknown move "+label);
+      return gi;
+    });
+    const c=cloneState(st);
+    applyMoves(c,idxs);
+    return c;
+  }
   function coordsOf(st){
     let c=0, e=0;
     for(let q=0;q<8;q++){
@@ -1611,21 +1743,33 @@ function createCubeCore(){
     ALLOW18.push(a); ALLOW10.push(b);
   }
   // phase-1 coordinate tables as typed arrays, and the pruning tables widened to
-  // a 512 stride so indexing them is a shift: ~19M of these lookups per solve
+  // a 512 stride so indexing them is a shift: ~19M of these lookups per solve.
+  // Corner twist and edge flip coordinates are stored in their compressed
+  // reachable subspaces (2187 twist, 2048 flip), so transitions and pruning
+  // lookups need no TWIST_IDX/FLIP_IDX indirection and touch smaller tables.
   let p1C=null, p1E=null, p1S=null, prC=null, prE=null;
   function phase1Tables(){
     if(p1C) return;
     orientMaps();
     p1C=[]; p1E=[]; p1S=[];
     for(let m=0;m<NGEN;m++){
-      p1C.push(Uint16Array.from(C_TABLE[m]));
-      p1E.push(Uint16Array.from(E_TABLE[m]));
+      const ct=C_TABLE[m], et=E_TABLE[m];
+      const tc=new Uint16Array(T_SPACE), te=new Uint16Array(F_SPACE);
+      for(let i=0;i<T_SPACE;i++) tc[i]=TWIST_IDX[ct[TWIST_REV[i]]];
+      for(let i=0;i<F_SPACE;i++) te[i]=FLIP_IDX[et[FLIP_REV[i]]];
+      p1C.push(tc); p1E.push(te);
       p1S.push(Uint16Array.from(SLICE_TRANS[m]));
     }
-    prC=new Uint8Array(C_SPACE*512);
-    for(let c=0;c<C_SPACE;c++) prC.set(pruneC.subarray(c*S_SPACE,c*S_SPACE+S_SPACE),c*512);
-    prE=new Uint8Array(E_SPACE*512);
-    for(let e=0;e<E_SPACE;e++) prE.set(pruneE.subarray(e*S_SPACE,e*S_SPACE+S_SPACE),e*512);
+    prC=new Uint8Array(T_SPACE*512);
+    for(let i=0;i<T_SPACE;i++){
+      const c=TWIST_REV[i];
+      prC.set(pruneC.subarray(c*S_SPACE,c*S_SPACE+S_SPACE),i*512);
+    }
+    prE=new Uint8Array(F_SPACE*512);
+    for(let i=0;i<F_SPACE;i++){
+      const e=FLIP_REV[i];
+      prE.set(pruneE.subarray(e*S_SPACE,e*S_SPACE+S_SPACE),i*512);
+    }
   }
   // Phase 2 runs on integers: corner permutation rank, UD-edge permutation rank
   // and slice permutation rank. A move is three lookups, and the heuristic is the
@@ -1660,13 +1804,13 @@ function createCubeCore(){
   }
   // Phase-2 IDA* from a G2 state: the move list when one exists within `limit`
   // moves, otherwise the next bound that has to be tried.
-  function phase2(cr,er,sr,limit,lastFace){
+  function phase2(cr,er,sr,limit,lastFace,startBound){
     const {CT,ET,ST,dbCS}=p2t;
     const path=[];
     const h0=Math.max(dbCS[cr*24+sr],dbE[er*24+sr]);
     if(h0===0) return path;
     if(h0>limit) return h0;
-    let bound=h0;
+    let bound=startBound===undefined?h0:Math.max(h0,startBound);
     for(;;){
       const dfs=(g,last,c,e,s)=>{
         let min=Infinity;
@@ -1703,10 +1847,11 @@ function createCubeCore(){
     const st0=st;
     if(isSolvedState(st0)) return [];
     const co=coordsOf(st0);
+    const c0=TWIST_IDX[co.c], e0=FLIP_IDX[co.e], s0=co.s;
     // phase-1 lower bound: slice x twist, slice x flip and twist x flip
     const h1=(c,e,s)=>Math.max(prC[(c<<9)+s],prE[(e<<9)+s],
-                               pruneF[(TWIST_IDX[c]<<11)+FLIP_IDX[e]]);
-    const h1root=h1(co.c,co.e,co.s);
+                               pruneF[(c<<11)+e]);
+    const h1root=h1(c0,e0,s0);
     const mv=new Int8Array(16);        // current phase-1 path, one move per depth
     let len=0;
     const permC=new Int8Array(8), permE=new Int8Array(12), tmpC=new Int8Array(8), tmpE=new Int8Array(12);
@@ -1742,13 +1887,17 @@ function createCubeCore(){
         for(let i=0;i<list.length;i++){
           const m=list[i];
           const nc=p1C[m][c], ne=p1E[m][e], ns=p1S[m][s];
-          if(g+1+h1(nc,ne,ns)>d1) continue;
+          const a=prC[(nc<<9)+ns], b=prE[(ne<<9)+ns];
+          let nh=a>b?a:b;
+          const f=pruneF[(nc<<11)+ne];
+          if(f>nh) nh=f;
+          if(g+1+nh>d1) continue;
           mv[g]=m;
           dfs(nc,ne,ns,g+1,FACE_OF[m]);
           if(hit) return;
         }
       };
-      dfs(co.c,co.e,co.s,0,-1);
+      dfs(c0,e0,s0,0,-1);
     }
     BUDGET.nodeCap=ENUM_NODES; BUDGET.msCap=ENUM_MS;
     // endpoint candidates, smallest possible total first
@@ -1775,27 +1924,31 @@ function createCubeCore(){
     };
     // nodes visited here are never in G2: a child that ends phase 1 is recorded
     // by its parent, so the deepest level costs no call
+    let enumNodes=BUDGET.nodes;
     const dfsAll=(c,e,s,g,last)=>{
-      const g1=g+1, list=ALLOW18[last+1];
+      const g1=g+1, room=D1CAP-g1, list=ALLOW18[last+1];
       for(let i=0;i<list.length;i++){
         const m=list[i];
         const nc=p1C[m][c], ne=p1E[m][e], ns=p1S[m][s];
-        if(nc===0&&ne===0&&ns===GS){ mv[g]=m; visit(g1,FACE_OF[m]); }
-        else if(g1<D1CAP){
+        if((nc|ne)===0&&ns===GS){ mv[g]=m; visit(g1,FACE_OF[m]); }
+        else if(room>0){
           // slice tables first: they are small and prune most branches, so the
           // twist x flip lookup (a 4.5 MB table) only runs when it can matter
           const a=prC[(nc<<9)+ns], b=prE[(ne<<9)+ns];
-          let nh=a>b?a:b;
-          if(g1+nh<=D1CAP){
-            const f=pruneF[(TWIST_IDX[nc]<<11)+FLIP_IDX[ne]];
-            if(f>nh) nh=f;
+          const nh=a>b?a:b;
+          if(nh<=room){
+            const f=pruneF[(nc<<11)+ne];
+            if(f<=room){ mv[g]=m; dfsAll(nc,ne,ns,g1,FACE_OF[m]); }
           }
-          if(g1+nh<=D1CAP){ mv[g]=m; dfsAll(nc,ne,ns,g1,FACE_OF[m]); }
         }
-        if((++BUDGET.nodes&8191)===0&&spent()){ BUDGET.out=true; return; }
+        if((++enumNodes&8191)===0){
+          BUDGET.nodes=enumNodes;
+          if(spent()){ BUDGET.out=true; return; }
+        }
       }
     };
-    if(co.c===0&&co.e===0&&co.s===GS) visit(0,-1); else dfsAll(co.c,co.e,co.s,0,-1);
+    if(c0===0&&e0===0&&s0===GS) visit(0,-1); else dfsAll(c0,e0,s0,0,-1);
+    BUDGET.nodes=enumNodes;
     BUDGET.nodeCap=ENUM_NODES+P2_NODES; BUDGET.msCap=P2_MS; BUDGET.out=false;
     // walk each endpoint's phase 2 in order of the total it could reach
     if(!bestSol) bestTotal=capped?limit+1:30;
@@ -1806,7 +1959,7 @@ function createCubeCore(){
         const cd=cands[i];
         let guard=0;
         while(cd.nextB<=T-cd.d1&&guard++<20){
-          const r=phase2(cd.cr,cd.er,cd.sr,cd.nextB,cd.last);
+          const r=phase2(cd.cr,cd.er,cd.sr,cd.nextB,cd.last,cd.nextB);
           if(Array.isArray(r)){
             const total=cd.d1+r.length;
             if(total<bestTotal){ bestTotal=total; bestSol=cd.moves.concat(r); }
@@ -1911,17 +2064,59 @@ function createCubeCore(){
     const c=cloneState(st); applyMoves(c,idxs);
     return isSolvedState(c);
   }
+  const INV_MOVE=GEN.map((g,i)=>(i%3===0?i+1:i%3===1?i-1:i));
+  // Inverse cube: each piece goes back to the slot it came from with its
+  // orientation reversed. A solution of the inverse, inverted and reversed,
+  // solves the original state.
+  function invertState(st){
+    const atC=new Array(8), atE=new Array(12), rotC=new Array(8), rotE=new Array(12);
+    for(let s=0;s<8;s++){ const q=st.atC[s]; atC[q]=s; rotC[s]=transpose3(st.rotC[q]); }
+    for(let s=0;s<12;s++){ const q=st.atE[s]; atE[q]=s; rotE[s]=transpose3(st.rotE[q]); }
+    return {atC,atE,rotC,rotE};
+  }
+  // one independent search: rotate to subgroup k (optionally on the inverse
+  // cube), solve within `limit`, map back and verify on the original state
+  function axisSolution(st,k,inv,limit){
+    if(!tablesReady||!st) return null;
+    const src=inv?invertState(st):st;
+    const r=solveBase(rotateState(src,k),limit);
+    if(!r) return null;
+    const mapped=inv
+      ? r.map(m=>SYM_BACK[k][m]).reverse().map(m=>INV_MOVE[m])
+      : r.map(m=>SYM_BACK[k][m]);
+    return solutionSolves(st,mapped)?mapped:null;
+  }
+  function peelSolution(st,k,gi,limit){
+    if(!tablesReady||!st) return null;
+    const r=solveBase(leftPeel(rotateState(st,k),gi),limit);
+    if(!r) return null;
+    const mapped=r.map(m=>SYM_BACK[k][m]).concat(SYM_BACK[k][gi]);
+    return solutionSolves(st,mapped)?mapped:null;
+  }
+  function baseSolution(st){
+    if(!tablesReady||!st) return null;
+    return solveBase(st);
+  }
   function solve(st){
     if(!tablesReady||!st) return null;
-    let best=solveBase(st,SOLVE_LIMIT);
+    let best=null;
+    const attempt=(state,back)=>{
+      for(let k=0;k<3;k++){
+        if(best&&best.length<=D1CAP) break;
+        const lim=best?Math.min(SOLVE_LIMIT,best.length-1):SOLVE_LIMIT;
+        if(lim<1) break;
+        const r=solveBase(rotateState(state,k),lim);
+        if(!r) continue;
+        const mapped=back(r.map(m=>SYM_BACK[k][m]));
+        if(solutionSolves(st,mapped)&&(!best||mapped.length<best.length)) best=mapped;
+      }
+    };
+    // all phase-1 subgroups, then the same on the inverse cube
+    attempt(st,r=>r);
+    if(best&&best.length<=D1CAP) return best;
+    const inv=invertState(st);
+    attempt(inv,r=>r.reverse().map(m=>INV_MOVE[m]));
     if(best) return best;
-    // other two phase-1 subgroups
-    for(let k=1;k<3;k++){
-      const r=solveBase(rotateState(st,k),SOLVE_LIMIT);
-      if(!r) continue;
-      const mapped=r.map(m=>SYM_BACK[k][m]);
-      if(solutionSolves(st,mapped)) return mapped;
-    }
     // peel one last move, on each subgroup axis
     for(let k=0;k<3;k++){
       const stR=rotateState(st,k);
@@ -1946,13 +2141,15 @@ function createCubeCore(){
   function evalH1(st){
     phase1Tables();
     const co=coordsOf(st);
+    const tc=TWIST_IDX[co.c], fe=FLIP_IDX[co.e];
     return {c:co.c, e:co.e, s:co.s,
-            pC:prC[(co.c<<9)+co.s], pE:prE[(co.e<<9)+co.s],
-            pF:pruneF[(TWIST_IDX[co.c]<<11)+FLIP_IDX[co.e]]};
+            pC:prC[(tc<<9)+co.s], pE:prE[(fe<<9)+co.s],
+            pF:pruneF[(tc<<11)+fe]};
   }
   return {FACES, FACE_NAMES, identity, matMul, matVec, rotMat,
     CORNER_POS, EDGE_POS, CORNER_REF, E_REF, GEN, P2_MOVES, CORNER_MAP, EDGE_MAP,
-    stateFromCube, solve, setTables, buildTables, evalH1, phase1Tables,
+    stateFromCube, solve, axisSolution, peelSolution, baseSolution,
+    setTables, buildTables, evalH1, phase1Tables, applyLabels,
     hasTables:()=>tablesReady,
     tables:()=>({pruneC,pruneE,pruneF,dbE}),
     p2Tables:()=>p2t||(p2t=buildP2Tables())};
@@ -1963,6 +2160,17 @@ async function run(){
   setBusy(true);
   userMoves=[];
   const scramble=randomScramble(20);
+  // Snapshot the logical post-scramble state now, then warm tables and let
+  // the worker solve it while the scramble animates. Never solve on the main
+  // thread here: without a worker, the existing post-animation fallback runs.
+  const preState=CORE.applyLabels(stateFromCubies(),scramble);
+  const prefetched=(async()=>{
+    if(typeof Worker!=="function"||typeof Blob!=="function"||!window.URL) return undefined;
+    await ensureTables();
+    if(!workerUp) return undefined;
+    const idx=await workerSolve(preState);
+    return idx===undefined?undefined:idx?idx.map(i=>GEN[i]):null;
+  })().catch(()=>undefined);
   await playSequence(scramble,SCRAMBLE_DUR,"Scrambling…");
   await sleep(300);
   if(!tablesReady){
@@ -1972,7 +2180,11 @@ async function run(){
   statusEl.textContent="Solving…";
   stepsEl.textContent="";
   let sol=null;
-  try{ sol=await solveCurrentCube(); }catch(e){ sol=null; }
+  const pre=await prefetched;
+  if(pre!==undefined) sol=pre;
+  else{
+    try{ sol=await solveCurrentCube(); }catch(e){ sol=null; }
+  }
   if(!sol){
     statusEl.classList.add("err");
     statusEl.textContent="Solver gave up — replaying the scramble";
